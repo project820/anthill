@@ -5,6 +5,8 @@ import { sha256 } from './seal.ts';
 /** Who answers questions about this address: the mail address in LOGIN_CONTACT, or the project on GitHub. */
 export const contactOf = (mail = '') => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail) ? { href: 'mailto:' + mail, label: mail } : { href: 'https://github.com/project820', label: 'github.com/project820' };
 type Contact = ReturnType<typeof contactOf>;
+/** Where people get their own Anthill. */
+const PROJECT = 'https://github.com/project820/anthill';
 
 const escape = (text: string) => text.replace(/[&<>"']/g, (letter) => `&#${letter.charCodeAt(0)};`);
 const MARK = '<rect x="1.5" y="3" width="8" height="6" rx="1.5"/><rect x="12.5" y="13" width="8" height="6" rx="1.5"/><path d="M9.5 6C15 6 7 16 12.5 16" fill="none"';
@@ -70,9 +72,10 @@ export function confirmPage(locale: LoginLocale, { back, state, challenge }: { b
 export const messagePage = (locale: LoginLocale, title: string, text: string, link?: { href: string; label: string }) => page(locale, title, `<h1>${escape(title)}</h1>${text && `<p>${escape(text)}</p>`}${link ? `<a class="button" href="${escape(link.href)}">${escape(link.label)}</a>` : ''}`);
 
 export function homePage(locale: LoginLocale, { href }: Contact, explicit?: LoginLocale) {
-  const { brand, homeTitle, homeText, privacy, contact } = loginText[locale];
+  const { brand, homeTitle, homeText, getAnthill, privacy, contact } = loginText[locale];
   return page(locale, brand, `<h1>${escape(homeTitle)}</h1>
 <p>${escape(homeText)}</p>
+<a class="button" href="${PROJECT}">${escape(getAnthill)}</a>
 <nav><a href="${loginPagePath('/privacy', explicit)}">${escape(privacy.title)}</a><a href="${escape(href)}">${escape(contact)}</a></nav>`);
 }
 

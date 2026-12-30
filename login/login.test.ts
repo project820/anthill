@@ -271,6 +271,7 @@ test('without its settings it refuses to sign anyone in and does not say their v
 test('the pages say what this is and what happens to the data', async () => {
   const w = world(), home = await (await w.send('/')).text(), privacy = await (await w.send('/privacy')).text();
   assert.match(home, /href="\/privacy"/);
+  assert.ok(!privacy.includes('github.com/project820/anthill'));
   for (const said of ['이름, 이메일, 프로필 사진 주소', '저장하지 않습니다', '쿠키', 'Vercel', 'help@example.com', 'lang="en"']) assert.ok(privacy.includes(said), said);
   const head = await w.send('/', { method: 'HEAD' });
   assert.equal(head.status, 200);
@@ -292,18 +293,18 @@ test('without a mail address the pages lead to the project, and nothing else get
 
 test('home, privacy and confirmation pages speak the selected browser language', async () => {
   const w = world(), confirmation = '/google?' + new URLSearchParams(ask());
-  for (const [preference, lang, brand, privacy, year, button] of [
-    ['ko-KR', 'ko', 'Anthill 로그인', '개인정보 안내', '1년 동안', 'Google로 계속하기'],
-    ['en-GB', 'en', 'Anthill sign-in', 'Privacy', 'for one year', 'Continue with Google'],
-    ['ja-JP', 'ja', 'Anthill ログイン', 'プライバシーについて', '1年間', 'Google で続行'],
-    ['zh-CN', 'zh-Hans', 'Anthill 登录', '隐私说明', '一年', '使用 Google 继续'],
-    ['zh-HK', 'zh-Hant', 'Anthill 登入', '隱私權說明', '一年', '使用 Google 繼續'],
-    ['es-MX', 'es', 'Inicio de sesión en Anthill', 'Aviso de privacidad', 'durante un año', 'Continuar con Google'],
-    ['fr-CA', 'fr', 'Connexion à Anthill', 'Avis de confidentialité', 'pendant un an', 'Continuer avec Google'],
+  for (const [preference, lang, brand, privacy, year, button, get] of [
+    ['ko-KR', 'ko', 'Anthill 로그인', '개인정보 안내', '1년 동안', 'Google로 계속하기', 'Anthill 받기'],
+    ['en-GB', 'en', 'Anthill sign-in', 'Privacy', 'for one year', 'Continue with Google', 'Get Anthill'],
+    ['ja-JP', 'ja', 'Anthill ログイン', 'プライバシーについて', '1年間', 'Google で続行', 'Anthill を入手'],
+    ['zh-CN', 'zh-Hans', 'Anthill 登录', '隐私说明', '一年', '使用 Google 继续', '获取 Anthill'],
+    ['zh-HK', 'zh-Hant', 'Anthill 登入', '隱私權說明', '一年', '使用 Google 繼續', '取得 Anthill'],
+    ['es-MX', 'es', 'Inicio de sesión en Anthill', 'Aviso de privacidad', 'durante un año', 'Continuar con Google', 'Obtener Anthill'],
+    ['fr-CA', 'fr', 'Connexion à Anthill', 'Avis de confidentialité', 'pendant un an', 'Continuer avec Google', 'Obtenir Anthill'],
   ]) {
     const headers = { 'accept-language': preference };
     for (const [path, fragments] of [
-      ['/', [`<title>${brand}</title>`, `<a href="/privacy">${privacy}</a>`]],
+      ['/', [`<title>${brand}</title>`, `<a href="/privacy">${privacy}</a>`, `<a class="button" href="https://github.com/project820/anthill">${get}</a>`]],
       ['/privacy', [`<h1>${privacy}</h1>`, year, 'mailto:help@example.com', 'Vercel']],
       [confirmation, [`${button}</button>`, `<h1 class="host">${new URL(HOME).host}</h1>`, 'height="20" alt=""']],
     ] as const) {
