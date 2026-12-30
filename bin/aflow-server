@@ -1,0 +1,26 @@
+#!/bin/zsh
+# The background service starts here. How a working node is found is written once, in scripts/aflow-server.
+# This folder is only changed by bin/aflow-deploy. Versions that Anthill fetched itself stand beside it, each in a folder of its own,
+# and update/current names the one to open and the one before it. Opening another one means replacing that small file, never moving folders or boards.
+APP="${0:A:h:h}"
+HOME_DIR="$HOME/.local/share/agentic-flow"
+UP="$HOME_DIR/update"
+RUN="$APP"
+
+folder() { [[ "$1" == [0-9a-f](#c40) && -x "$UP/versions/$1/scripts/aflow-server" ]] && print -r -- "$UP/versions/$1" || print -r -- "$APP"; }
+
+setopt extendedglob
+if [[ "$XPC_SERVICE_NAME" == com.local.agentic-flow && "$APP" == "$HOME_DIR/app" && -f "$UP/current" ]]; then
+  read -r now before < "$UP/current"
+  RUN="$(folder "$now")"
+  # The server removes "trying" once it has stayed open for a while. The fifth start in a row without that opens the version before.
+  if [[ -f "$UP/trying" ]]; then
+    n="$(<"$UP/trying")"
+    if [[ "$n" == <0-3> ]] && print -r -- $(( n + 1 )) > "$UP/trying"; then :; else
+      RUN="$(folder "$before")"
+      print -u2 "새 버전이 켜지지 않아 이전 버전을 켭니다."
+      print -r -- "$now" > "$UP/returned" && print -r -- "$before app" > "$UP/current.part" && mv -f "$UP/current.part" "$UP/current" && rm -f "$UP/trying"
+    fi
+  fi
+fi
+exec "$RUN/scripts/aflow-server"

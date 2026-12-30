@@ -1,0 +1,80 @@
+/* The first screen. Its colors are those of the app, and the board behind the door is drawn like a new board. */
+.landing{position:relative;height:100dvh;min-height:100%;display:grid;grid-template-rows:minmax(20px,var(--above,1fr)) auto minmax(20px,1fr);justify-items:center;overflow:hidden auto;background:var(--bg);
+  --landing-plug:color-mix(in srgb,var(--text) 46%,var(--surface))}
+/* It takes the look of a board from the app, and none of its place on the screen. */
+.landing .landing-board{position:absolute;inset:0;height:auto;min-height:0;max-width:none;background:none;pointer-events:none;user-select:none;--canvas:var(--bg);--canvas-ink:var(--text);--shadow-a1:.1;--shadow-a2:.12;animation:landing-in 1.1s var(--ease) both}
+.landing-board[data-tone=dark]{--shadow-a1:.5;--shadow-a2:.45}
+/* The floor fades toward the edges. */
+.landing-floor{mask-image:radial-gradient(ellipse 78% 78% at 50% 50%,#000 38%,transparent 100%)}
+.landing-board canvas{position:absolute;inset:0;width:100%;height:100%}
+@keyframes landing-in{from{opacity:0}}
+
+/* Desaturate idle nodes without fading the writing on the cards. */
+.landing-node{position:absolute;left:0;top:0;width:176px;height:64px;transform-origin:0 0;filter:saturate(.2);transition:filter 1.2s var(--ease)}
+.landing-node[data-state]:not([data-state=""]){filter:none}
+.landing-node .flow-node{transition:transform .9s var(--ease)}
+.landing-node:not([data-state=on],[data-state=done]) .flow-node{transform:scale(.975)}
+.landing-node .node-ring{transition:border-color .7s var(--ease)}
+.landing-node[data-state=on] .node-ring{border-color:color-mix(in srgb,var(--node-fill) 70%,transparent)}
+.landing-node .done-mark{opacity:0;scale:.6;transition:opacity .5s var(--ease),scale .5s var(--ease)}
+.landing-node[data-state=done] .done-mark{opacity:1;scale:1}
+.landing-plug{position:absolute;z-index:4;display:block;width:14px;height:14px;top:calc(50% - 7px)}
+.landing-plug.is-in{left:-7px}.landing-plug.is-out{right:-7px}
+:is(.is-down,[data-flow=down] .landing-door)>.landing-plug{top:auto;left:calc(50% - 7px);right:auto;rotate:90deg}
+:is(.is-down,[data-flow=down] .landing-door)>.landing-plug.is-in{top:-7px}:is(.is-down,[data-flow=down] .landing-door)>.landing-plug.is-out{bottom:-7px}
+
+/* The door */
+.landing-door{grid-row:2;position:relative;z-index:1;width:min(372px,calc(100% - 32px));display:grid;justify-items:center;gap:0;padding:36px 30px 30px;text-align:center;
+  background:var(--surface);border:1px solid var(--line-2);border-radius:26px;box-shadow:0 1px 2px rgb(0 0 0 / .05),0 18px 50px -12px rgb(0 0 0 / .18);
+  transition:border-color .9s var(--ease),box-shadow .9s var(--ease);animation:landing-in .7s var(--ease) both}
+.landing[data-state=on] .landing-door{border-color:color-mix(in srgb,var(--accent) 55%,var(--line-2));box-shadow:0 1px 2px rgb(0 0 0 / .05),0 18px 50px -12px rgb(0 0 0 / .18),0 0 0 4px var(--accent-soft)}
+.landing-mark{color:var(--text)}
+.landing-door h1{margin:14px 0 26px;font-size:21px;line-height:1.3;font-weight:650;letter-spacing:-.01em}
+.landing-ways{width:100%;display:grid;gap:10px}
+.landing-ways>button:not(.link-button){width:100%;min-height:46px;border-radius:12px;font-size:14px}
+/* Google asks for its mark on white or on near black, with these lines and inks. */
+.landing .landing-google{gap:10px;padding:0 14px;background:#fff;color:#1f1f1f;border-color:#747775;font-weight:550}
+.landing .landing-google:hover:not(:disabled){background:#f3f5f8}
+.landing-known{justify-content:flex-start;gap:11px;padding:6px 14px 6px 10px;text-align:left}
+.landing-known:not(.primary){background:transparent}
+.landing-known>span{display:grid;min-width:0;line-height:1.3}
+.landing-known :is(b,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.landing-known b{font-weight:600;font-size:13.5px}.landing-known small{font-size:12px;color:var(--text-2)}
+.landing-known.primary small{color:inherit;opacity:.72}
+.landing-face{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--raised);color:var(--text-2);font:650 12.5px/1 var(--font);font-style:normal}
+.landing-known.primary .landing-face{background:color-mix(in srgb,var(--on-primary) 18%,transparent);color:inherit}
+.landing-none{margin:0;color:var(--text-2);font-size:13.5px;line-height:1.6}
+.landing .landing-invited{margin:4px auto 0;min-height:32px;padding:0 8px;font-size:12.5px;color:var(--text-2)}
+.landing .landing-invited:hover:not(:disabled){background:none;color:var(--text)}
+.landing-invite{display:flex;gap:8px;margin-top:4px}
+.landing-invite input:not([type=checkbox]){min-height:40px;border-radius:10px;font-size:14px}
+.landing-invite button{flex:none;min-height:40px;border-radius:10px;padding:0 14px;font-size:13px}
+.landing-door .field-error{margin:14px 0 0;font-size:12.5px;line-height:1.5}
+.landing-door > .app-language{width:auto;max-width:100%;margin-top:16px;min-height:36px;padding-left:10px;border-color:transparent;background-color:transparent;color:var(--text-2);font-size:13px}
+.landing-door > .app-language:hover{border-color:var(--field-line);color:var(--text)}
+.landing-loading{width:100%;height:46px;margin:0;border-radius:12px;background:var(--raised);animation:landing-breathe 1.6s ease-in-out infinite}
+.landing-loading span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.landing-wait{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid color-mix(in srgb,currentColor 25%,transparent);border-top-color:currentColor;animation:landing-turn .8s linear infinite}
+.landing-known .landing-wait{margin:0 5px}
+@keyframes landing-turn{to{rotate:1turn}}
+@keyframes landing-breathe{50%{opacity:.5}}
+
+@media (prefers-color-scheme:dark){
+  .landing-door{box-shadow:0 1px 0 rgb(255 255 255 / .04) inset,0 24px 60px -12px rgb(0 0 0 / .6)}
+  .landing[data-state=on] .landing-door{box-shadow:0 1px 0 rgb(255 255 255 / .04) inset,0 24px 60px -12px rgb(0 0 0 / .6),0 0 0 4px var(--accent-soft)}
+  .landing .landing-google{background:#131314;color:#e3e3e3;border-color:#8e918f}
+  .landing .landing-google:hover:not(:disabled){background:#1f2021}
+}
+/* On a phone the board stands above the door. */
+@media (max-width:759px){
+  .landing{--above:2.2fr}
+  .landing-door{padding:26px 20px 22px;border-radius:22px}
+  .landing-door h1{margin:10px 0 20px;font-size:19px}
+  .landing-mark{width:38px;height:38px}
+  .landing-invite input:not([type=checkbox]),.landing-door > .app-language{font-size:16px}
+}
+@media (prefers-reduced-motion:reduce){
+  .landing-board,.landing-door,.landing-loading{animation:none}
+  .landing-node,.landing-node *,.landing-door{transition:none}
+  .landing-wait{animation-duration:2.4s}
+}

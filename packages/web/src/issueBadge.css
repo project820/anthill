@@ -1,0 +1,30 @@
+/* React Flow sets color-scheme independently of the surrounding workspace. */
+[data-issue="risk"], :is(.flow-node, .flow-group):has(> .discussion-marker[data-issue="risk"]) {
+  --issue-color: light-dark(#a44300, #ffad65);
+}
+[data-issue="question"], :is(.flow-node, .flow-group):has(> .discussion-marker[data-issue="question"]) {
+  --issue-color: light-dark(#164fbe, #8abaff);
+}
+[data-issue="discussion"], :is(.flow-node, .flow-group):has(> .discussion-marker[data-issue="discussion"]) {
+  --issue-color: light-dark(#7132b5, #c9a1ff);
+}
+[data-issue="alternative"], :is(.flow-node, .flow-group):has(> .discussion-marker[data-issue="alternative"]) {
+  --issue-color: light-dark(#006971, #64d9e1);
+}
+[data-issue="discuss"], :is(.flow-node, .flow-group):has(> .discussion-marker[data-issue="discuss"]) {
+  --issue-color: light-dark(#aa2659, #ff97be);
+}
+[data-issue="keep"], :is(.flow-node, .flow-group):has(> .discussion-marker[data-issue="keep"]) {
+  --issue-color: light-dark(#156c39, #80dda1);
+}
+
+.issue-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--issue-color);
+  font-weight: 650;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.issue-badge > svg { flex: none; }

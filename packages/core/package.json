@@ -1,0 +1,13 @@
+{
+  "name": "@aflow/core",
+  "version": "1.8.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./register-messages": "./src/register-messages.ts"
+  },
+  "scripts": {
+    "test": "node --import tsx --import @aflow/core/register-messages --test src/*.test.ts"
+  }
+}

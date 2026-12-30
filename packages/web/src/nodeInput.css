@@ -1,0 +1,10 @@
+.node-form { position: absolute; left: 50%; top: 100%; margin-top: 13px; transform-origin: 50% 0; z-index: 8; }
+.react-flow__node.dragging .node-form { display: none; }
+/* It hangs from its node. */
+.node-form::before { content: ""; position: absolute; left: 50%; top: -6px; width: 12px; height: 12px; margin-left: -6px; border-radius: 3px 0 0; background: inherit; border: 1px solid var(--pick-light, var(--accent)); border-width: 1px 0 0 1px; rotate: 45deg; }
+.node-form { display: grid; gap: 10px; width: 300px; padding: 10px 12px 12px; border: 1px solid var(--pick-light, var(--accent)); border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: var(--shadow-pop); font: 400 12.5px/1.5 var(--font); text-align: left; cursor: default; animation: fill-in 180ms cubic-bezier(.2, .9, .25, 1); }
+@keyframes fill-in { from { opacity: 0; margin-top: 4px; } }
+.node-form > header { overflow-wrap:anywhere; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.node-form > header select { flex: 1; min-width: 0; min-height: 30px; font-size: 12.5px; font-weight: 600; }
+.node-form textarea { width: 100%; max-height: 220px; field-sizing: content; font-size: 13px; line-height: 1.55; }
+@media (prefers-reduced-motion: reduce) { .node-form { animation: none; } }

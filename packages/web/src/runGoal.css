@@ -1,0 +1,110 @@
+.work-makes { display: grid; gap: 6px; }
+.make-row { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 6px; }
+.goal-field { display: grid; gap: 8px; }
+.run-goal > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.run-goal > header > label { min-width: 0; overflow-wrap: anywhere; font-size: 14px; font-weight: 600; }
+.run-goal > header > span { min-width: 0; max-width: 100%; }
+.run-goal > header .model-button { min-height: 28px; padding-block: 4px; font-size: 12px; white-space: normal; }
+.run-goal > header .model-button b { white-space: normal; overflow-wrap: anywhere; }
+.goal-field textarea { min-height: 92px; font-size: 13px; line-height: 1.6; resize: vertical; field-sizing: content; max-height: 40vh; }
+.goal-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.goal-actions > span { flex: 1; }
+.goal-actions button { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding-inline: 10px; font-size: 12.5px; }
+.goal-actions .ghost { border-color: transparent; background: var(--raised); }
+.goal-working { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; font-size: 12.5px; color: var(--text-2); }
+.goal-working .link-button { margin-left: auto; }
+.goal-asks { display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--r-card); background: var(--raised); }
+.goal-asks > p { font-size: 11.5px; color: var(--text-2); }
+.goal-asks label, .goal-plan label { display: grid; gap: 4px; font-size: 12.5px; }
+.goal-scope { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 4px 10px; border-radius: var(--r-control); font-size: 12px; color: var(--accent-ink); background: var(--accent-soft); }
+.goal-scope .icon-button { width: 24px; min-height: 24px; height: 24px; padding: 0; border: 0; background: none; }
+.goal-plan { display: grid; gap: 10px; }
+.goal-plan h3 { font-size: 13px; }
+.goal-plan ol, .run-progress ol { display: grid; margin: 0; padding: 0; list-style: none; }
+.goal-plan li, .run-progress li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.goal-plan li > div, .run-progress li > div { display: grid; gap: 5px; min-width: 0; }
+.goal-plan li[data-who="note"] { opacity: .6; }
+.plan-title, .run-step { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.plan-title b, .run-step b { min-width: 0; font-size: 13px; font-weight: 550; overflow-wrap: anywhere; }
+.plan-title small, .run-step small { flex: none; font-size: 11.5px; color: var(--text-2); }
+/* What a step makes can be long to say. It goes below the title before it squeezes it. */
+.plan-title { flex-wrap: wrap; gap: 2px 8px; }
+.plan-title b:lang(ko) { word-break: keep-all; }
+.plan-title small, .run-step small { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+li[data-who="write"] .plan-title small, li[data-who="approval"] .plan-title small { color: var(--accent-ink); }
+.plan-task { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; width: 100%; min-height: 0; padding: 0; border: 0; background: none; text-align: left; white-space: pre-wrap; font-size: 12px; line-height: 1.55; font-weight: 400; color: var(--text-2); }
+.plan-task[data-open] { display: block; }
+.run-progress > header, .run-result > header { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; justify-content: space-between; }
+.run-progress > header .link-button { margin-left: auto; margin-right: 8px; font-size: 12px; }
+.run-result { display: grid; gap: 10px; padding: 12px; border-radius: var(--r-card); background: var(--raised); }
+.run-result b { font-size: 13px; }
+.run-result { border: 1.5px solid var(--positive); scroll-margin-top: 12px; }
+li[data-final] > div { margin: -6px -10px; padding: 8px 10px 10px; border-radius: var(--r-card); background: color-mix(in srgb, var(--positive) 9%, transparent); box-shadow: inset 0 0 0 1.5px var(--positive); }
+[data-fresh] :is(.run-result, li[data-final] > div) { animation: answer-here 1.5s ease-in-out infinite; }
+@keyframes answer-here { 50% { border-color: #ffd34d; box-shadow: inset 0 0 0 1.5px #ffd34d, 0 0 0 4px rgb(255 211 77 / .22), 0 0 26px rgb(255 211 77 / .38); } }
+body:has(dialog[open]) [data-fresh] :is(.run-result, li[data-final] > div) { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { [data-fresh] :is(.run-result, li[data-final] > div) { animation: none; } }
+.run-words { font-size: 12.5px; line-height: 1.65; overflow-wrap: anywhere; color: var(--text); }
+.run-words > p + p, .run-words > div, .run-words > div + p { margin-top: 5px; }
+.run-words .said-head { margin-top: 12px; font-weight: 600; }
+.run-words .said-head:first-child { margin-top: 0; }
+.said-item { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px; }
+.said-item > span:first-child { min-width: 10px; color: var(--text-3); }
+.said-table { overflow-x: auto; margin: 6px 0; }
+.said-table table { width: 100%; border-collapse: collapse; font-size: .92em; }
+.said-table :is(th, td) { min-width: 64px; padding: 7px 9px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.said-table th { color: var(--text-2); font-weight: 600; border-bottom-color: var(--line-2); white-space: nowrap; }
+.said-table td:first-child { font-weight: 600; }
+.said-table [data-right] { text-align: right; white-space: nowrap; }
+.said-flow { overflow-x: auto; margin: 8px 0; }
+.said-flow svg { display: block; max-width: 100%; height: auto; margin: auto; }
+.said-flow .fl { fill: none; stroke: var(--text-3); stroke-width: 1.5; }
+.said-flow .fa { fill: var(--text-3); }
+.said-flow .fb { fill: var(--raised); stroke: var(--field-line); stroke-width: 1.2; }
+.said-flow .fd { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+.said-flow .fw { fill: var(--surface); }
+.said-flow .ft { font: 500 13px var(--font); text-anchor: middle; fill: var(--text); }
+.said-code { overflow-x: auto; padding: 8px 10px; border-radius: var(--r-control); background: var(--sunken); font-size: .9em; }
+.run-words code { padding: 1px 4px; border-radius: 4px; background: var(--raised); font-size: .92em; }
+.run-words[data-opens] { position: relative; cursor: zoom-in; border-radius: var(--r-control); }
+.run-words[data-opens]:hover { color: var(--text); }
+.words-open { position: absolute; right: 0; bottom: 0; display: inline-flex; align-items: center; gap: 4px; min-height: 24px; height: 24px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--surface); font-size: 11px; opacity: 0; transition: opacity 120ms var(--ease); }
+.run-words[data-opens]:is(:hover, :focus-within) .words-open { opacity: 1; }
+.run-words[data-short][data-opens]:is(:hover, :focus-within) { mask-image: none; }
+.metal:has(.result-open) { display: block; margin: 8px 0 6px; }
+.metal .result-open { margin: 0; }
+.run-step small .agent-mark, .plan-title small .agent-mark { vertical-align: bottom; }
+.result-open { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin: 8px 0 4px; }
+.plan-title i { margin-right: 6px; padding: 1px 6px; border-radius: 9px; background: var(--accent-soft); color: var(--accent-ink); font-size: 11px; font-style: normal; font-weight: 600; }
+.run-words[data-short] { max-height: 62px; overflow: hidden; color: var(--text-2); font-size: 12px; mask-image: linear-gradient(#000 60%, transparent); }
+.run-words a { color: var(--accent-ink); text-underline-offset: 2px; }
+.run-step { flex-wrap: wrap; width: 100%; min-height: 20px; padding: 0; border: 0; background: none; text-align: left; }
+.run-mark { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-size: 11px; font-weight: 600; color: var(--text-3); box-shadow: inset 0 0 0 1.5px var(--line-2); }
+li[data-mark="done"] .run-mark { color: var(--on-primary); background: var(--positive); box-shadow: none; }
+li[data-mark="failed"] .run-mark { color: #fff; background: var(--negative); box-shadow: none; }
+li[data-mark="busy"] .run-mark { color: var(--on-accent); background: var(--accent); box-shadow: none; }
+li[data-mark="ask"] .run-mark { box-shadow: none; }
+li[data-mark="ask"] .run-step small { color: var(--warning); font-weight: 600; }
+.run-live { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; width: 100%; min-height: 84px; padding: 10px 14px 10px 10px; border: 0; border-radius: var(--r-card); background: var(--raised); text-align: left; font-weight: 400; }
+.run-live:hover { background: var(--hover); }
+.run-live > span { display: grid; gap: 3px; min-width: 0; }
+.run-live b { font-size: 13px; font-weight: 550; }
+.run-live small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; color: var(--text-3); }
+.run-live small[data-now] { color: var(--text-2); }
+.run-progress li[data-here] { background: linear-gradient(90deg, var(--accent-soft), transparent 70%); }
+.brain-thinking { display: flex; align-items: center; gap: 8px; }
+li[data-mark="next"] .run-step b, li[data-mark="skipped"] .run-step b { color: var(--text-2); font-weight: 450; }
+.run-progress .approval-card { margin: 4px 0 0; }
+.run-record > summary, .run-manual > summary { padding: 12px 16px; font-size: 13px; cursor: pointer; border-bottom: 1px solid var(--line); }
+.group-bar .propose { display: inline-flex; align-items: center; gap: 5px; }
+.goal-plan > .goal-actions { position: sticky; bottom: 0; z-index: 2; margin: 0 -16px -16px; padding: 10px 16px; border-top: 1px solid var(--line); background: var(--surface); }
+.approval-card .run-words p { margin: 0; }
+.approval-card .run-words > p + p { margin-top: 4px; }
+.approval-card textarea { width: 100%; margin-bottom: 8px; }
+
+/* The request is where everything starts, so it never scrolls away. */
+.run-goal { position: sticky; top: 0; z-index: 4; padding-top: 12px; padding-bottom: 12px; background: var(--surface); box-shadow: 0 10px 18px -14px rgb(0 0 0 / .55); }
+.run-goal .goal-field textarea { min-height: 58px; max-height: 26vh; }
+.goal-actions .model-button { max-width: 180px; min-height: 32px; }
+.goal-plan > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.run-goal .danger, .run-goal .danger:hover:not(:disabled) { border-color: color-mix(in srgb, var(--negative) 55%, transparent); background: transparent; color: var(--negative); }

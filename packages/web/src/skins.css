@@ -1,0 +1,175 @@
+/*
+ * Skins. The place and size of a node never depend on one, so only what is inside its box is drawn here.
+ * --node-fill is the color of the kind of node, --node-text the ink of the board.
+ */
+.canvas[data-skin]{--s-card:#2b2b30;--s-well:#1b1b1f;--s-line:#404048;--s-soft:#b0afb9;--s-room:#ffffff08;--s-room-line:#ffffff1c;--s-on:#17171a;--s-shade:0 1px 1px #0006,0 6px 14px #0005}
+.canvas[data-skin][data-tone=light]{--s-card:#fff;--s-well:#eeeef2;--s-line:#d9d9e0;--s-soft:#5f5e68;--s-room:#0000000a;--s-room-line:#0000001a;--s-on:#fff;--s-shade:0 1px 1px #0001,0 4px 12px #0000001f}
+.skinned{--k:var(--node-fill)}
+.skinned>.face{position:absolute;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-content:center;align-items:center;gap:1px 9px;padding:0 12px;text-align:left;min-width:0;border-radius:12px}
+:where(.canvas .skinned:not(:has(>.skin-hull))>.face){background:var(--s-card);box-shadow:var(--s-shade),inset 0 0 0 1px var(--s-line)}
+.face-sign{grid-row:1/3;display:grid;place-items:center;color:var(--k)}
+.face-name{min-width:0}.face .node-title{font-size:13px;font-weight:600;-webkit-line-clamp:1;display:block;white-space:nowrap;text-overflow:ellipsis}.face.is-lone .node-title{white-space:normal;display:-webkit-box;-webkit-line-clamp:2}.face.is-lone .face-name{grid-row:1/3}
+.face :is(.face-who,.face-turn,.face-pick,.face-words){grid-column:2;min-width:0;font-size:12.5px;line-height:1.3}
+.face .face-who{font-size:11.5px}.face-who{color:var(--s-soft);display:flex;white-space:nowrap}.face-who .agent-mark{gap:4px}.face-who+*{display:none}
+.face-words{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--s-soft)}
+.face-pick{position:relative;display:flex;align-items:center;gap:6px;font-weight:600}.face-pick b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:inherit}
+.face-pick:has(>button)::after{content:"";flex:none;width:5px;height:5px;margin-left:auto;border:solid var(--s-soft);border-width:0 1.5px 1.5px 0;rotate:45deg;translate:0 -2px}
+.canvas .face-pick>button{position:absolute;inset:-4px;width:auto;min-height:0;opacity:0;cursor:pointer;padding:0}.face-pick:has(>button:focus-visible){outline:2px solid var(--focus);outline-offset:3px;border-radius:4px}
+.face-turn{--bar:7px;display:flex;align-items:center;gap:9px;height:20px;font-weight:600;touch-action:none}.face-turn.nodrag{cursor:ew-resize}.face-turn b{font-weight:inherit;min-width:24px;white-space:nowrap}
+.face-turn::after{content:"";flex:1;height:var(--bar);border-radius:9px;background:linear-gradient(90deg,var(--k) var(--v),color-mix(in srgb,var(--k) 24%,transparent) var(--v))}
+.face-turn:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:6px}
+.skinned .node-files{z-index:1}.skinned .face:has(.inline-title:not([data-title-ready])){z-index:3}
+.skinned.is-live>.face{visibility:hidden}.skinned.is-live:not(:has(>.skin-hull))::before{content:"";position:absolute;inset:0;border-radius:var(--round);background:var(--s-card)}
+.skin-hull path{fill:var(--s-skin)!important;stroke:none!important}
+.canvas[data-skin]{--g-round:18px}.canvas[data-skin=hobbyist]{--g-round:12px}.canvas[data-skin=colony]{--g-round:34px}.canvas[data-skin=paragraphic]{--g-round:12px}.canvas[data-skin=stack]{--g-round:26px}.canvas[data-skin=blueprint]{--g-round:0px}.canvas[data-skin=editorial]{--g-round:0px}.canvas[data-skin=rack]{--g-round:8px}.canvas[data-skin=metro]{--g-round:22px}
+.canvas[data-skin] .flow-group{border-radius:var(--g-round)}.canvas[data-skin] .flow-group.is-collapsed{--g-round:var(--g-fold)}.canvas[data-skin]{--g-fold:14px}.canvas[data-skin=capsule]{--g-fold:26px}.canvas:is([data-skin=colony],[data-skin=stack]){--g-fold:24px}.canvas:is([data-skin=blueprint],[data-skin=editorial]){--g-fold:0px}.canvas:is([data-skin=rack]){--g-fold:6px}.canvas[data-skin=metro]{--g-fold:18px}
+.canvas[data-skin] .flow-group .group-frame{background:var(--s-room);border:1px solid var(--s-room-line);box-shadow:none;border-radius:var(--g-round)}
+.canvas[data-skin] .flow-group>.node-ring{border-radius:calc(var(--g-round) + 4px)}.canvas:is([data-skin=blueprint],[data-skin=editorial]) :is(.flow-group,.skinned)>.node-ring{border-radius:0}
+.canvas[data-skin] .flow-group .group-head{background:none;color:var(--node-text)}.canvas[data-skin] .flow-group.is-collapsed .group-frame{background:var(--g-card,var(--s-card));border:1px solid var(--s-line);box-shadow:0 7px 0 -4px color-mix(in srgb,var(--g-card,var(--s-card)) 70%,var(--canvas)),0 7px 0 -3px var(--s-line),var(--s-shade)}
+
+/* A file, and sockets with names, lie on the same card as the name. */
+.skinned:is(.has-files,.has-rows,.has-bands):not(:has(>.skin-hull))::before{content:"";position:absolute;inset:0;border-radius:var(--round);background:var(--s-card);box-shadow:var(--s-shade),inset 0 0 0 1px var(--s-line)}
+.canvas[data-skin] .skinned:is(.has-files,.has-rows,.has-bands):not(:has(>.skin-hull))>.face{background:none;box-shadow:none}
+
+/* Hobbyist: a colored head, the value below */
+.canvas[data-skin=hobbyist] .skinned>.face{padding:0;gap:0 7px;grid-template-rows:26px 1fr;align-content:stretch;overflow:hidden;border-radius:9px}
+.canvas[data-skin=hobbyist] .face::before{content:"";position:absolute;inset:0 0 auto;height:26px;background:color-mix(in srgb,var(--k) 34%,var(--s-card));z-index:-1}.canvas[data-skin=hobbyist] .face{z-index:0}
+.canvas[data-skin=hobbyist] .face-sign{grid-row:1;padding-left:9px;color:inherit}.canvas[data-skin=hobbyist] .face-name{padding-right:8px}.canvas[data-skin=hobbyist] .face .node-title{font-size:12.5px}
+.canvas[data-skin=hobbyist] .face>:is(.face-who,.face-turn,.face-pick,.face-words){grid-column:1/3;margin:0 8px;padding:0 9px;height:24px;border-radius:6px;background:var(--s-well);align-items:center}.canvas[data-skin=hobbyist] .face-words{line-height:24px}
+.canvas[data-skin=hobbyist] .face-turn{background:linear-gradient(90deg,color-mix(in srgb,var(--k) 38%,transparent) var(--v),transparent var(--v)),var(--s-well)!important;justify-content:flex-end}.canvas[data-skin=hobbyist] .face-turn::after{display:none}
+.canvas[data-skin=hobbyist] .face.is-lone{grid-template-rows:1fr}.canvas[data-skin=hobbyist] .face.is-lone::before{height:100%}.canvas[data-skin=hobbyist] .face.is-lone :is(.face-sign,.face-name){grid-row:1}
+
+/* Capsule: one line */
+.canvas[data-skin=capsule] .skinned>.face{border-radius:26px;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto;padding:0 14px 0 6px;overflow:hidden}
+.canvas[data-skin=capsule] .skinned:not(.has-files,.has-rows)>.face{top:11px!important;bottom:11px!important}
+.canvas[data-skin=capsule] .face-sign{grid-row:1;width:30px;height:30px;border-radius:50%;background:var(--k);color:var(--s-on);z-index:1}.canvas[data-skin=capsule] .face-name{grid-row:1!important;z-index:1}.canvas[data-skin=capsule] .face .node-title{font-size:12.5px}
+.canvas[data-skin=capsule] .face>:is(.face-turn,.face-pick,.face-words){grid-column:3;grid-row:1;max-width:76px;color:var(--k);font-weight:700}.canvas[data-skin=capsule] .face-pick::after{display:none!important}
+.canvas[data-skin=capsule] .face>.face-turn{position:absolute;inset:0;grid-area:auto;max-width:none!important;height:auto;justify-content:flex-end;padding-right:14px;background:linear-gradient(90deg,color-mix(in srgb,var(--k) 30%,transparent) var(--v),transparent var(--v));color:inherit!important}.canvas[data-skin=capsule] .face-turn::after{display:none}.canvas[data-skin=capsule] .face:has(.face-turn) .face-name{width:fit-content;max-width:calc(100% - 26px)}
+.canvas[data-skin=capsule] .face:has(.face-who){grid-template-rows:auto auto}.canvas[data-skin=capsule] .face:has(.face-who) .face-sign{grid-row:1/3}.canvas[data-skin=capsule] .face-who{grid-column:2;font-size:11px}
+.canvas[data-skin=capsule] .node-ring{inset:6px -5px}.canvas[data-skin=capsule] :is(.has-files,.has-rows)>.node-ring{inset:-5px}
+
+/* Modern: the name outside, the value large */
+.canvas[data-skin=modern] .skinned>.face{background:none;box-shadow:none;grid-template-rows:17px 1fr;padding:0;gap:4px 5px;align-content:stretch}
+.canvas[data-skin=modern] .face-sign{grid-row:1}.canvas[data-skin=modern] .face-sign svg{width:13px;height:13px}.canvas[data-skin=modern] .face .node-title{font-size:11.5px;color:var(--s-soft)}
+.canvas[data-skin=modern] .face>:is(.face-who,.face-turn,.face-pick,.face-words){grid-column:1/3;height:100%;border-radius:12px;background:var(--s-card);box-shadow:var(--s-shade);padding:0 14px;align-items:center;justify-content:center;font-size:15px;color:inherit;display:flex;font-weight:600}
+.canvas[data-skin=modern] .face-words{display:block!important;font-size:12.5px!important;line-height:42px!important;font-weight:500!important}.canvas[data-skin=modern] .face-pick::after{position:absolute;right:12px}.canvas[data-skin=modern] .face-who+*{display:none!important}
+.canvas[data-skin=modern] .face-turn{overflow:hidden;background:linear-gradient(90deg,color-mix(in srgb,var(--k) 34%,transparent) var(--v),transparent var(--v)),var(--s-card)!important;font-size:18px!important}.canvas[data-skin=modern] .face-turn::after{display:none}
+.canvas[data-skin=modern] .face.is-lone{grid-template-rows:1fr;background:var(--s-card);box-shadow:var(--s-shade);border-radius:14px;padding:0 14px}.canvas[data-skin=modern] .face.is-lone .node-title{font-size:13.5px;color:inherit}.canvas[data-skin=modern] .face.is-lone :is(.face-sign,.face-name){grid-row:1}
+.canvas[data-skin=modern] .flow-group:not(.is-collapsed) .group-frame{background:none;border-style:dashed}
+
+/* Colony and Modern Stack: rooms and burrows */
+.canvas:is([data-skin=colony],[data-skin=stack]) .skinned{--s-skin:color-mix(in srgb,var(--k) 15%,var(--s-card))}.canvas:is([data-skin=colony],[data-skin=stack])[data-tone=light] .skinned{--s-skin:color-mix(in srgb,var(--k) 8%,#fff)}
+.canvas:is([data-skin=colony],[data-skin=stack]) .skin-hull{filter:drop-shadow(0 1px 1px #0005) drop-shadow(0 5px 8px #0004)}.canvas:is([data-skin=colony],[data-skin=stack])[data-tone=light] .skin-hull{filter:drop-shadow(0 1px 1px #0002) drop-shadow(0 4px 8px #0002)}
+.canvas:is([data-skin=colony],[data-skin=stack]) .face{gap:1px 8px;padding:0 9px}.canvas:is([data-skin=colony],[data-skin=stack]) .face-sign{width:32px;height:32px;border-radius:50% 46% 52% 48%;background:radial-gradient(circle at 35% 28%,color-mix(in srgb,var(--k) 78%,#fff),var(--k) 70%);color:var(--s-on);box-shadow:0 2px 5px #0003}
+.canvas:is([data-skin=colony],[data-skin=stack]) .face:not(.is-lone) .node-title{font-size:12px;font-weight:500;color:var(--s-soft)}.canvas:is([data-skin=colony],[data-skin=stack]) .face:has(.face-who) .node-title{font-size:13px;font-weight:600;color:inherit}
+.canvas[data-skin=colony] .flow-group:not(.is-collapsed) .group-frame{border:0;background:color-mix(in srgb,var(--canvas) 55%,#000);box-shadow:inset 0 2px 9px #0008,0 1px 0 #ffffff12}.canvas[data-skin=colony][data-tone=light] .flow-group:not(.is-collapsed) .group-frame{background:color-mix(in srgb,var(--canvas) 90%,#1a1a3a);box-shadow:inset 0 2px 8px #0002,0 1px 0 #fff}
+.canvas[data-skin=colony] .flow-group .group-head{padding-left:14px}
+
+/* Paragraphic and Modern Stack: the inside of a group is one sheet, and a note lies on it by its content. An empty one keeps its card, or nothing of it would show. */
+.canvas:is([data-skin=paragraphic],[data-skin=stack]) .flow-group:not(.is-collapsed) .group-frame{background:var(--s-card);border-color:var(--s-line);box-shadow:var(--s-shade)}
+.canvas:is([data-skin=paragraphic],[data-skin=stack]) .skinned.in-group.f-note:not(:has(>.is-lone))>.face{background:none;box-shadow:none;padding:0 2px;border-radius:0}.canvas:is([data-skin=paragraphic],[data-skin=stack]) .skinned.in-group.f-note:not(:has(>.is-lone))>.skin-hull{display:none}
+.canvas:is([data-skin=paragraphic],[data-skin=stack]) .in-group.f-note:not(:has(>.is-lone)) .face{gap:5px 8px}.canvas:is([data-skin=paragraphic],[data-skin=stack]) .in-group.f-note:not(:has(>.is-lone)) .face-sign{grid-row:1;width:auto;height:auto;background:none;box-shadow:none;color:var(--k)}.canvas:is([data-skin=paragraphic],[data-skin=stack]) .in-group.f-note:not(:has(>.is-lone)) .face .node-title{font-size:12.5px;font-weight:500;color:inherit}
+.canvas:is([data-skin=paragraphic],[data-skin=stack]) .in-group.f-note:not(:has(>.is-lone)) .face>:is(.face-turn,.face-pick,.face-words){grid-column:1/3;height:27px;line-height:27px;padding:0 10px;border-radius:7px;background:var(--s-well);color:inherit}
+.canvas:is([data-skin=paragraphic],[data-skin=stack]) .in-group.f-note:not(:has(>.is-lone)) .face-turn{background:linear-gradient(90deg,color-mix(in srgb,var(--k) 34%,transparent) var(--v),transparent var(--v)),var(--s-well)!important;justify-content:flex-end}.canvas:is([data-skin=paragraphic],[data-skin=stack]) .in-group.f-note:not(:has(>.is-lone)) .face-turn::after{display:none}
+.canvas[data-skin=stack] .in-group.f-note:not(:has(>.is-lone)) .face>:is(.face-turn,.face-pick,.face-words){border-radius:14px;overflow:hidden}.canvas[data-skin=stack] .in-group.f-note:not(:has(>.is-lone)) .face-pick>button{inset:0}
+.canvas[data-skin=paragraphic] .flow-group:not(.is-collapsed) .group-head{border-bottom:1px solid var(--s-line)}.canvas[data-skin=stack] .flow-group .group-head{padding-left:14px}
+.canvas[data-skin=paragraphic] .skinned>.face{border-radius:10px}
+
+/* Blueprint */
+.canvas[data-skin=blueprint]{--s-card:#0f3157;--s-well:#0a2440;--s-line:#8fc0ea99;--s-soft:#a5caea;--s-room:transparent;--s-room-line:#8fc0ea66;--s-on:#0d2a4a;--s-shade:0 0 0 0 #0000}.canvas[data-skin=blueprint][data-tone=light]{--s-room:transparent;--s-shade:0 0 0 0 #0000;--s-card:#fff;--s-well:#eaf1f9;--s-line:#2b5c9499;--s-soft:#3f6a98;--s-room-line:#2b5c9466;--s-on:#fff}
+.canvas[data-skin=blueprint] .skinned>.face,.canvas[data-skin=blueprint] .skinned::before{border-radius:0!important}.canvas[data-skin=blueprint] .skinned.has-files>.face{bottom:0!important;align-content:start;padding-top:17px}.canvas[data-skin=blueprint] .flow-group:not(.is-collapsed) .group-frame{border-color:var(--s-line);background:color-mix(in srgb,var(--s-card) 45%,transparent)}.canvas[data-skin=blueprint] .flow-group:not(.is-collapsed) .group-head{height:34px;border-bottom:1px solid var(--s-line)}
+.canvas[data-skin=blueprint] .flow-group .group-frame::before,
+.canvas[data-skin=blueprint] .skinned>.face::before{content:"";position:absolute;inset:-4px;pointer-events:none;background:linear-gradient(var(--k),var(--k)) 0 0/8px 1.5px,linear-gradient(var(--k),var(--k)) 0 0/1.5px 8px,linear-gradient(var(--k),var(--k)) 100% 0/8px 1.5px,linear-gradient(var(--k),var(--k)) 100% 0/1.5px 8px,linear-gradient(var(--k),var(--k)) 0 100%/8px 1.5px,linear-gradient(var(--k),var(--k)) 0 100%/1.5px 8px,linear-gradient(var(--k),var(--k)) 100% 100%/8px 1.5px,linear-gradient(var(--k),var(--k)) 100% 100%/1.5px 8px;background-repeat:no-repeat}
+.canvas[data-skin=blueprint] .flow-group{--k:var(--s-soft)}.canvas[data-skin=blueprint] :is(.flow-group,.skinned).is-selected>.node-ring{border-width:1px;inset:-8px;box-shadow:none;border-style:dashed}
+.canvas[data-skin=blueprint] .face:not(.is-lone,:has(.face-who)) .node-title{font-size:11.5px;font-weight:500;color:var(--s-soft)}.canvas[data-skin=blueprint] .face-turn::after{height:9px;border-radius:0;background:repeating-linear-gradient(90deg,var(--s-soft) 0 1px,transparent 1px 10%),linear-gradient(90deg,color-mix(in srgb,var(--k) 60%,transparent) var(--v),transparent var(--v));border-bottom:1px solid var(--s-soft)}
+
+/* Editorial */
+.canvas[data-skin=editorial]{--s-card:transparent;--s-line:#efe8dc40;--s-soft:#b5ab9a;--s-room:transparent;--s-room-line:var(--s-line);--s-on:#191714;--s-well:#25221d}.canvas[data-skin=editorial][data-tone=light]{--s-card:transparent;--s-room:transparent;--s-room-line:var(--s-line);--s-line:#1d1a1640;--s-soft:#665f54;--s-on:#faf7f1;--s-well:#f0ebe1}
+.canvas[data-skin=editorial] .skinned>.face{background:var(--canvas);box-shadow:none;border-radius:0;border-top:2px solid var(--k);grid-template-columns:minmax(0,1fr);padding:0 10px;align-content:start;padding-top:8px;gap:3px}.canvas[data-skin=editorial] .in-group>.face{border-top:1px solid var(--s-line)}
+.canvas[data-skin=editorial] .skinned:is(.has-files,.has-rows,.has-bands)::before{display:none}.canvas[data-skin=editorial] .face-sign{display:none}.canvas[data-skin=editorial] .face>*{grid-column:1!important}.canvas[data-skin=editorial] .face :is(.node-title,b),[data-skin=editorial] .group-name strong{font-family:var(--skin-serif,AppleMyungjo,"Nanum Myeongjo",serif);font-weight:700}.canvas[data-skin=editorial] .face .node-title{font-size:15px}.canvas[data-skin=editorial] .group-name strong{font-size:18px}
+[data-skin=editorial]:lang(en,es,fr){--skin-serif:Georgia,"Times New Roman",serif}
+[data-skin=editorial]:lang(ja){--skin-serif:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}
+[data-skin=editorial]:lang(zh-Hans){--skin-serif:"Songti SC",SimSun,"Noto Serif SC",serif}
+[data-skin=editorial]:lang(zh-Hant){--skin-serif:"Songti TC","PMingLiU","Noto Serif TC",serif}
+.canvas[data-skin=editorial] .face:not(.is-lone,:has(.face-who)) .node-title{font:500 11.5px var(--font);color:var(--s-soft)}.canvas[data-skin=editorial] :is(.face-pick,.face-turn) b{font-size:15px}.canvas[data-skin=editorial] .face-turn::after{height:2px;background:linear-gradient(90deg,var(--s-ink,#b3341f) var(--v),var(--s-line) var(--v))}.canvas[data-skin=editorial][data-tone=dark] .face-turn{--s-ink:#ff8a70}
+.canvas[data-skin=editorial] .flow-group.is-collapsed .group-frame{background:var(--canvas);border:0;border-top:4px double var(--node-text);box-shadow:none}.canvas[data-skin=editorial] .flow-group.is-collapsed .group-head{padding-left:0}
+
+/* Studio Rack */
+.canvas[data-skin=rack]{--s-card:#2a282e;--s-well:#131215;--s-line:#0b0a0c;--s-soft:#b3ab9d;--s-room:#242227;--s-room-line:#0b0a0c;--s-on:#17161a;--s-shade:inset 0 1px 0 #ffffff24,0 8px 18px #0007}.canvas[data-skin=rack][data-tone=light]{--s-card:#f2eee4;--s-well:#dcd6c9;--s-line:#b9b2a3;--s-soft:#5d5647;--s-room:#e6e1d6;--s-room-line:#b3ac9d;--s-on:#fff;--s-shade:inset 0 1px 0 #fff,0 6px 12px #0003}
+.canvas[data-skin=rack] .skinned>.face{border-radius:6px}.canvas[data-skin=rack] .flow-group:not(.is-collapsed) .group-frame{box-shadow:var(--s-shade)}
+.canvas[data-skin=rack] .flow-group:not(.is-collapsed) .group-frame::after{content:"";position:absolute;inset:9px;pointer-events:none;--b:radial-gradient(circle,#0a090b 0 2.5px,#77727d 3px 4.5px,transparent 5px);background:var(--b) 100% 0/10px 10px no-repeat,var(--b) 0 100%/10px 10px no-repeat,var(--b) 100% 100%/10px 10px no-repeat}
+.canvas[data-skin=rack] .face-sign{width:9px;height:9px;border-radius:50%;background:var(--k);box-shadow:0 0 8px var(--k)}.canvas[data-skin=rack] .face-sign svg{display:none}
+.canvas[data-skin=rack] .face:has(.face-turn){grid-template-columns:54px minmax(0,1fr);padding-left:6px}.canvas[data-skin=rack] .in-group>.face:has(.face-turn){background:none;box-shadow:none}.canvas[data-skin=rack] .face:has(.face-turn) .face-sign{display:none}.canvas[data-skin=rack] .face:has(.face-turn) .face-name{grid-column:2;grid-row:1/3}
+.canvas[data-skin=rack] .face-turn{--knob:1;position:relative;grid-column:1!important;grid-row:1/3;width:54px;height:54px;cursor:grab!important;justify-content:center;border-radius:50%;background:conic-gradient(from 225deg,var(--k) calc(var(--n)*2.7deg),#0a090b calc(var(--n)*2.7deg) 270deg,transparent 270deg)}
+.canvas[data-skin=rack] .face-turn::before{content:"";position:absolute;inset:4px;border-radius:50%;background:radial-gradient(circle at 38% 30%,#5e5a65,#2d2b31 62%,#1c1a1f);box-shadow:inset 0 1px 1px #ffffff40}
+.canvas[data-skin=rack] .face-turn::after{position:absolute;flex:none;left:50%;top:50%;width:2.5px;height:17px;margin:-21px 0 0 -1.25px;border-radius:2px;background:var(--k);transform-origin:50% 21px;rotate:calc(-135deg + var(--n)*2.7deg)}
+.canvas[data-skin=rack] .face-turn b{position:relative;z-index:1;min-width:0;color:#fff;font-size:11.5px;translate:0 9px}.canvas[data-skin=rack] .react-flow__edge-path{filter:drop-shadow(0 5px 4px #0007)}
+
+/* Metro: stations */
+.canvas[data-skin=metro]{--s-card:#23262d;--s-line:#3b3f49;--s-soft:#adb2bc;--s-room:#1f2228;--s-room-line:var(--s-line);--s-on:#fff;--s-well:#2c3038}.canvas[data-skin=metro][data-tone=light]{--s-card:#fff;--s-line:#dcd9d0;--s-soft:#565b64;--s-room:#f0eee8;--s-well:#e9e6de}
+.canvas[data-skin=metro] .skinned:not(.in-group,.has-files,.has-rows,.has-bands,.kind-gate)>.face{background:none;box-shadow:none;grid-template-columns:minmax(0,1fr);grid-template-rows:18px 28px 18px;justify-items:center;align-items:center;text-align:center;padding:0;gap:0;align-content:center;overflow:visible}
+.canvas[data-skin=metro] .skinned:not(.in-group,.has-files,.has-rows,.has-bands,.kind-gate)>.face::before{content:"";position:absolute;left:0;right:0;top:28px;height:8px;background:var(--k);z-index:-1;opacity:0}.canvas[data-skin=metro] .skinned.has-neck-in:not(.in-group,.has-files,.has-rows,.has-bands,.kind-gate)>.face::before{opacity:1;left:-9px;right:50%}.canvas[data-skin=metro] .skinned.has-neck-in.has-neck-out:not(.in-group,.has-files,.has-rows,.has-bands,.kind-gate)>.face::before{right:-9px}.canvas[data-skin=metro] .skinned.has-neck-out:not(.in-group,.has-files,.has-rows,.has-bands,.kind-gate,.has-neck-in)>.face::before{opacity:1;left:50%;right:-9px}
+.canvas[data-skin=metro] .skinned:not(.in-group,.has-files,.has-rows,.has-bands,.kind-gate) .face{z-index:0}.canvas[data-skin=metro] .skinned:not(.in-group,.has-files,.has-rows,.has-bands,.kind-gate) .face>*{grid-column:1!important;grid-row:3!important}.canvas[data-skin=metro] .skinned:not(.in-group,.has-files,.has-rows,.has-bands,.kind-gate) .face>.face-sign{grid-row:2!important}.canvas[data-skin=metro] .skinned:not(.in-group,.has-files,.has-rows,.has-bands,.kind-gate) .face>.face-name{grid-row:1!important}.canvas[data-skin=metro] .skinned:not(.in-group,.has-files,.has-rows,.has-bands,.kind-gate){--ring-in:-8px}.canvas[data-skin=metro] .skinned:not(.in-group,.has-files,.has-rows,.has-bands,.kind-gate)>.node-ring{inset:-9px -6px}.canvas[data-skin=metro] .face-sign svg{display:none}
+.canvas[data-skin=metro] .face-sign{width:28px;height:28px;border-radius:50%;border:6.5px solid var(--k);background:var(--canvas)}.canvas[data-skin=metro] :is(.in-group,.has-files,.has-rows,.has-bands) .face-sign{width:13px;height:13px;border-width:3px;border-color:var(--node-text)}
+.canvas[data-skin=metro] .skinned:not(.in-group,.has-files,.has-rows,.has-bands,.kind-gate) .face-name{max-width:100%;padding:0 4px}.canvas[data-skin=metro] .skinned:not(.in-group,.has-files,.has-rows,.has-bands,.kind-gate) .node-title{font-weight:700;font-size:13px;line-height:18px}.canvas[data-skin=metro] .in-group:not(.kind-gate,.has-files,.has-rows,.has-bands)>.face{background:var(--s-well)}.canvas[data-skin=metro][data-tone=light] .in-group:not(.kind-gate,.has-files,.has-rows,.has-bands)>.face{background:var(--s-card)}
+.canvas[data-skin=metro] .skinned:not(.in-group,.has-files,.has-rows,.has-bands,.kind-gate)>.face-who{font-size:11px}.canvas[data-skin=metro] .has-neck-in:not(.in-group,.has-files,.has-rows,.has-bands,:hover,.is-selected)>.react-flow__handle.target,.canvas[data-skin=metro] .has-neck-out:not(.in-group,.has-files,.has-rows,.has-bands,:hover,.is-selected)>.react-flow__handle.source{opacity:0}
+
+.canvas[data-skin=metro] .skinned:not(.in-group,.has-files,.has-rows,.has-bands,.kind-gate) .face-turn{width:112px}
+/* Downwards the line runs through the middle and the name stands to its right, over the empty half of the next station. */
+.canvas[data-skin=metro] .skinned.is-down:not(.in-group,.has-files,.has-rows,.has-bands,.kind-gate)>.face{left:50%!important;right:auto!important;width:130px;margin-left:-14px;grid-template:auto auto/28px minmax(0,1fr);gap:0 8px;justify-items:start;text-align:left}.canvas[data-skin=metro] .skinned.is-down:not(.in-group,.has-files,.has-rows,.has-bands,.kind-gate) .face>.face-sign{grid-area:1/1/3/2!important}.canvas[data-skin=metro] .skinned.is-down:not(.in-group,.has-files,.has-rows,.has-bands,.kind-gate) .face>.face-name{grid-area:1/2!important;align-self:end;padding:0}.canvas[data-skin=metro] .skinned.is-down:not(.in-group,.has-files,.has-rows,.has-bands,.kind-gate) .face.is-lone>.face-name{grid-area:1/2/3/3!important;align-self:center}.canvas[data-skin=metro] .skinned.is-down:not(.in-group,.has-files,.has-rows,.has-bands,.kind-gate) .face>:not(.face-sign,.face-name){grid-area:2/2!important;align-self:start}.canvas[data-skin=metro] .skinned.is-down:not(.in-group,.has-files,.has-rows,.has-bands,.kind-gate)>.face::before{left:10px!important;right:auto!important;top:-9px;bottom:-9px;width:8px;height:auto}.canvas[data-skin=metro] .skinned.is-down:not(.in-group,.has-files,.has-rows,.has-bands,.kind-gate).has-neck-in:not(.has-neck-out)>.face::before{bottom:50%}.canvas[data-skin=metro] .skinned.is-down:not(.in-group,.has-files,.has-rows,.has-bands,.kind-gate).has-neck-out:not(.has-neck-in)>.face::before{top:50%}
+
+.canvas[data-skin=metro] .skinned:not(.in-group,.has-files,.has-rows,.has-bands).is-final>.done-mark{bottom:-25px}
+/* Above named sockets there is room for the name and one small line. */
+.canvas:is([data-skin=hobbyist],[data-skin=modern],[data-skin=editorial],[data-skin=metro]) .skinned.has-rows>.face{grid-template:auto auto/auto minmax(0,1fr);align-content:center;align-items:center;gap:0 8px;padding:0 10px;overflow:visible}.canvas:is([data-skin=hobbyist],[data-skin=modern],[data-skin=editorial],[data-skin=metro]) .skinned.has-rows>.face::before,.canvas[data-skin=blueprint] .skinned.has-rows>.face::before{display:none}.canvas:is([data-skin=hobbyist],[data-skin=modern],[data-skin=editorial],[data-skin=metro]) .skinned.has-rows>.face>*{margin:0;padding:0}.canvas:is([data-skin=hobbyist],[data-skin=modern],[data-skin=editorial],[data-skin=metro]) .skinned.has-rows>.face .face-sign{grid-row:1/3!important}.canvas:is([data-skin=hobbyist],[data-skin=modern],[data-skin=editorial],[data-skin=metro]) .skinned.has-rows>.face .face-name{grid-area:1/2!important}.canvas:is([data-skin=hobbyist],[data-skin=modern],[data-skin=editorial],[data-skin=metro]) .skinned.has-rows>.face:is(.is-lone) .face-name{grid-row:1/3!important}.canvas:is([data-skin=hobbyist],[data-skin=modern],[data-skin=editorial],[data-skin=metro]) .skinned.has-rows>.face>:is(.face-who,.face-turn,.face-pick,.face-words){grid-area:2/2!important;height:auto;line-height:1.3!important;background:none;box-shadow:none;justify-content:flex-start;font-size:11.5px!important;font-weight:500}.canvas:is([data-skin=hobbyist],[data-skin=modern],[data-skin=editorial],[data-skin=metro]) .skinned.has-rows>.face .node-title{font-size:13px;font-weight:600;color:inherit}
+
+/* A gate is a small card of its own: a sign and one word. */
+.canvas[data-skin] .face.is-gate{display:flex;align-items:center;justify-content:center;gap:5px;padding:0 9px;grid-template:none;top:8px!important;bottom:8px!important;overflow:hidden;font:700 12.5px/1 var(--font)}
+.canvas[data-skin] .kind-gate.skinned{--k:var(--node-border)}.canvas[data-skin]:not([data-skin=blueprint]) .face.is-gate::before{display:none}.canvas[data-skin] .face.is-gate .face-sign{display:grid;width:auto;height:auto;padding:0;border:0;background:none;box-shadow:none;color:var(--k)}.canvas[data-skin] .face.is-gate .face-sign svg{display:block;width:16px;height:16px}
+.canvas[data-skin] .kind-gate.skinned>.node-ring{inset:3px -5px;border-radius:calc(var(--round) + 4px)}
+.canvas:is([data-skin=colony],[data-skin=stack]) .face.is-gate{top:0!important;bottom:0!important}.canvas:is([data-skin=colony],[data-skin=stack]) .kind-gate.skinned>.node-ring{inset:-5px}
+.canvas[data-skin=capsule] .face.is-gate{border-radius:26px}.canvas[data-skin=capsule] .kind-gate.skinned>.node-ring{border-radius:30px}
+.canvas[data-skin=modern] .face.is-gate{background:var(--s-card);box-shadow:var(--s-shade);border-radius:12px}
+.canvas[data-skin=hobbyist] .face.is-gate{background:color-mix(in srgb,var(--k) 34%,var(--s-card))}
+.canvas[data-skin=editorial] .face.is-gate{top:10px!important;bottom:10px!important;border-top:0;border-radius:99px;box-shadow:inset 0 0 0 1px var(--k);padding:0 9px}.canvas[data-skin=editorial] .face.is-gate .face-sign{display:none}.canvas[data-skin=editorial] .kind-gate.skinned>.node-ring{border-radius:99px;inset:5px -5px}
+.canvas[data-skin=metro] .face.is-gate{background:var(--canvas);box-shadow:inset 0 0 0 5px var(--k);border-radius:99px}.canvas[data-skin=metro] .face.is-gate .face-sign{display:none}.canvas[data-skin=metro] .kind-gate.skinned>.node-ring{border-radius:99px}
+
+/* Who does the step stands on the edge of the card, away from its name */
+.canvas[data-skin] .skinned>.kind-chip{left:14px;z-index:5}
+.canvas .flow-node.is-down>.kind-chip.is-agent{left:auto;right:calc(50% + 13px);max-width:130px}.canvas .flow-node.is-down>.kind-chip.is-agent i{display:none}
+.canvas[data-skin=capsule] .skinned:not(.has-files,.has-rows)>.kind-chip{top:-3px;left:22px}
+.canvas[data-skin=modern] .skinned>.kind-chip{left:12px}
+.canvas:is([data-skin=blueprint],[data-skin=editorial]) .skinned>.kind-chip{border-radius:0;left:10px}.canvas[data-skin=rack] .skinned>.kind-chip{border-radius:4px}
+.canvas[data-skin=metro] .skinned:not(.in-group,.has-files,.has-rows,.has-bands,.is-down)>.kind-chip{left:50%;translate:-50% 0;top:49px}
+.canvas[data-skin=metro] .skinned.is-down:not(.in-group,.has-files,.has-rows,.has-bands)>.kind-chip{left:calc(50% + 20px);right:auto;top:-1px}
+
+.canvas[data-skin] .skinned.has-rows>.kind-chip{top:-15px}
+.canvas[data-skin=editorial] .skinned:has(>.kind-chip):not(.has-rows)>.face{padding-top:17px}
+
+/* Picking one */
+.skin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.inspect .skin-grid button{display:grid;gap:5px;padding:4px 4px 7px;min-width:0;min-height:0;justify-content:stretch;justify-items:start;align-content:start;text-align:start;border-radius:10px;border:1px solid var(--line-2);background:var(--surface);font-weight:600;white-space:normal;overflow-wrap:anywhere}
+.skin-grid img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:7px;background:var(--raised)}.skin-grid :is(span,small){padding:0 5px;font-size:12px}.skin-grid small{font-size:11px;font-weight:400;line-height:1.35;color:var(--text-2)}.inspect .skin-grid button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+
+.inspect :is(.appearance-action,.inspect-swatch-apply,.inspect-theme-card,.appearance-reset,.appearance-theme-current .inspect-reset) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.inspect .appearance-action > svg,
+.inspect .appearance-theme-current .inspect-reset > svg {
+  flex: none;
+}
+.inspect .appearance-theme-current > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.inspect :is(.inspect-theme-group,.inspect-type) > summary {
+  padding-block: 5px;
+  overflow-wrap: anywhere;
+}
+.inspect .inspect-type-role {
+  min-width: 0;
+  white-space: normal;
+}
+.inspect .inspect-type-fields .check-row {
+  white-space: normal;
+}

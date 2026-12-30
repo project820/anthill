@@ -1,0 +1,45 @@
+.brain-node-popover {
+  position: fixed;
+  z-index: 80;
+  box-sizing: border-box;
+  width: 330px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-pop);
+  color: var(--text);
+  font: 13px/1.55 var(--font);
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+}
+.brain-node-popover[data-pinned=true] { width: 380px; }
+.brain-node-popover:focus-visible { outline: 2px solid var(--focus); }
+.brain-node-popover header, .brain-node-popover footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.brain-node-popover header { justify-content: space-between; margin-bottom: 6px; font-size: 15px; }
+.brain-node-popover header button { flex: none; font-size: 18px; }
+.brain-node-popover small { color: var(--text-2); font-size: 12px; }
+.brain-node-popover :is(p,blockquote) { white-space: pre-wrap; margin: 4px 0 8px; }
+.brain-node-popover blockquote { padding-left: 10px; border-left: 2px solid var(--accent); }
+.brain-node-popover section { margin: 10px 0; padding: 10px; border-radius: var(--r-control); background: var(--raised); }
+.brain-node-popover section p { margin-bottom: 0; }
+.brain-node-popover summary { cursor: pointer; color: var(--accent-ink); }
+.brain-node-popover mark { color: var(--accent-ink); background: var(--accent-soft); }
+.brain-node-popover footer { flex-wrap: wrap; margin-top: 14px; }
+.brain-node-popover[data-pinned=false] :is(blockquote,p,strong) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.brain-node-popover .usage-list{display:grid;gap:4px}
+.brain-node-popover .usage-list strong{font-size:12px;color:var(--accent-ink)}
+.brain-node-popover .usage-list p{margin:0}
+.brain-node-popover .usage-list button{font-size:13px;text-align:left;justify-content:flex-start;white-space:normal}

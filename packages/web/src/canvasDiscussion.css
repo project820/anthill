@@ -1,0 +1,32 @@
+@import './issueBadge.css';
+
+/* Follow the original path without replacing the shape's shadow or the shared state ring. */
+.flow-node:has(> .discussion-marker) > .node-shape > path:first-child {
+  filter: drop-shadow(0 0 1px var(--issue-color)) drop-shadow(0 0 2px var(--issue-color));
+}
+.flow-group:has(> .discussion-marker) > .group-frame {
+  outline: 2px solid var(--issue-color);
+}
+
+.canvas .discussion-marker {
+  position: absolute;
+  z-index: 3;
+  bottom: -10px;
+  width: max-content;
+  min-height: 24px;
+  scale: var(--discussion-scale, 1);
+  padding: 0 6px;
+  border: 1px solid color-mix(in srgb, var(--issue-color) 62%, transparent);
+  border-radius: 7px;
+  --issue-paper: light-dark(#fff, #202024);
+  background: color-mix(in srgb, var(--issue-color) 6%, var(--issue-paper));
+  box-shadow: 0 1px 3px #10121629;
+  font: 650 11px/1 var(--font);
+}
+.canvas .discussion-marker:hover:not(:disabled),
+.canvas .discussion-marker:focus-visible {
+  background: color-mix(in srgb, var(--issue-color) 11%, var(--issue-paper));
+  outline: 2px solid var(--canvas-ink);
+  outline-offset: 1px;
+}
+.react-flow__node.dragging .discussion-marker { pointer-events: none; opacity: .5; }

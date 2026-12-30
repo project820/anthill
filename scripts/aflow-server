@@ -1,0 +1,20 @@
+#!/bin/bash
+# Agentic Flow 실행기. 어느 폴더에서 불러도 app 폴더 기준으로 실행한다.
+# 에이전트 앱이 주는 PATH의 node가 깨져 있을 수 있어(2026-11-23: Homebrew node 25가 libsimdjson 누락으로 실행 불가)
+# 실제로 실행되는 node를 골라 쓴다. AFLOW_NODE로 직접 지정할 수 있다.
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+. "$DIR/scripts/aflow-install-messages.sh"
+pick_node() {
+  for c in "$AFLOW_NODE" /opt/homebrew/opt/node@24/bin/node /opt/homebrew/opt/node@22/bin/node "$(command -v node)"; do
+    [ -n "$c" ] && [ -x "$c" ] && "$c" -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22||a===22&&b>=13?0:1)' >/dev/null 2>&1 && { echo "$c"; return; }
+  done
+  printf 'Agentic Flow: ' >&2
+  aflow_install_message node >&2
+  return 1
+}
+NODE="$(pick_node)" || exit 1
+cd "$DIR" || exit 1
+case "$(basename "$0")" in
+  aflow-server) exec "$NODE" --disable-warning=ExperimentalWarning --import tsx packages/server/src/main.ts ;;
+  *) exec "$NODE" --disable-warning=ExperimentalWarning --import tsx packages/mcp/src/main.ts ;;
+esac

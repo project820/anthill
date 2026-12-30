@@ -1,0 +1,76 @@
+/* A board linked on another board. Two lines in a color no other group has: dashed around it, solid at its edge. */
+.canvas{--link-ink:light-dark(#a12a86,#f08fd4);--link-line:2px;--link-gap:5px}
+/* The canvas can be dark while the system is light. */
+.canvas[data-tone=dark]>.board-drop{color-scheme:dark}.canvas[data-tone=light]>.board-drop{color-scheme:light}
+/* From afar thin lines run into each other. */
+.canvas[data-zoomed-out]{--link-line:3px;--link-gap:6px}
+
+.canvas .flow-group.is-linked{--link-tint:color-mix(in srgb,var(--link-ink) 13%,transparent);--link-out:calc(var(--link-line) + var(--link-gap))}
+.canvas .flow-group.is-linked:is([data-link-state=missing],[data-link-state=loop],[data-link-state=deep],[data-link-state=large]){--link-ink:light-dark(#a44300,#ffad65)}
+.link-frame{position:absolute;z-index:1;inset:calc(var(--link-out)*-1);pointer-events:none;border:var(--link-line) dashed var(--link-ink);border-radius:calc(var(--g-round,14px) + var(--link-out))}
+.link-frame>i{position:absolute;inset:var(--link-gap);border:var(--link-line) solid var(--link-ink);border-radius:var(--g-round,14px);background:color-mix(in srgb,var(--link-ink) 5%,transparent)}
+.canvas:is([data-skin=blueprint],[data-skin=editorial]) .link-frame{border-radius:0}
+.is-linked[data-link-state=loading]>.link-frame{opacity:.5}
+
+/* The inner line takes the place of the group's own, and the second line that of the stack under a closed group. */
+.canvas .flow-group.is-linked[data-link-state]>.group-frame{border-color:transparent}
+.canvas .flow-group.is-linked[data-link-state].is-collapsed>.group-frame{border:0;box-shadow:none}
+.canvas[data-skin=blueprint] .flow-group.is-linked[data-link-state]>.group-frame::before{display:none}
+.canvas .flow-group.is-linked[data-link-state]>.group-head{background-image:linear-gradient(var(--link-tint),var(--link-tint));border-radius:var(--g-round,14px) var(--g-round,14px) 0 0}
+.canvas .flow-group.is-linked[data-link-state].is-collapsed>.group-head{border-radius:var(--g-round,14px)}
+.canvas[data-skin=editorial] .flow-group.is-linked.is-collapsed>.group-head{padding-left:8px}
+
+/* Marks for the whole group stand outside both lines. */
+.canvas .flow-group.is-linked[data-link-state]>.node-ring{inset:calc((var(--link-out) + 5px)*-1);border-radius:calc(var(--g-round,14px) + var(--link-out) + 5px)}
+.canvas .flow-group.is-linked::after{inset:calc((var(--link-out) + 3px)*-1);border-radius:calc(var(--g-round,14px) + var(--link-out) + 3px)}
+.canvas:is([data-skin=blueprint],[data-skin=editorial]) .flow-group.is-linked[data-link-state]>.node-ring,.canvas:is([data-skin=blueprint],[data-skin=editorial]) .flow-group.is-linked::after{border-radius:0}
+.canvas[data-skin=blueprint] .flow-group.is-linked[data-link-state].is-selected>.node-ring{border-width:2px;border-style:solid}
+.canvas .react-flow__node:is(.wire-source,.wire-target,.wire-cycle):has(>.is-linked){outline-offset:11px}
+
+.link-mark{flex:none;align-self:center;display:grid;place-items:center;width:20px;height:20px;border-radius:6px;color:var(--canvas);background:var(--link-ink)}
+.link-mark svg{width:13px;height:13px;stroke-width:1.8}
+/* A closed group needs its width for the name, so the mark stands on the two lines. */
+.canvas .is-linked.is-collapsed .link-mark{position:absolute;z-index:2;left:calc(var(--g-round,14px)*.5 + 8px);top:-13px;box-shadow:0 0 0 3px var(--canvas)}
+.canvas:is([data-skin=blueprint],[data-skin=editorial]) .link-mark{border-radius:0}
+.link-note{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:550;color:color-mix(in srgb,var(--link-ink) 72%,var(--node-text))}
+
+/* What came with the board cannot be changed here: its colors step back, its words stay as they are. */
+.canvas .is-quoted :is(.flow-node:not(.is-selected,.is-live)>:is(.node-shape,.face,.node-body),.flow-group>:is(.group-frame,.group-head)){filter:saturate(.5)}
+.canvas .is-quoted .flow-node:not(.is-selected,.is-live)>.node-shape{opacity:.82}
+.canvas .is-quoted .link-frame{opacity:.6}
+.canvas .react-flow__edge.is-quoted:not(.focus-on,.focus-off){opacity:.75}
+
+/* Where a board that is being dragged will land, in the pixels of the screen */
+.canvas>.board-drop{--link-line:2px;--link-gap:5px}
+.board-drop{position:absolute;z-index:270;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:6px;padding:12px;pointer-events:none;overflow-wrap:anywhere;text-align:center;font:600 14px/1.4 var(--font);color:var(--link-ink);
+  border:var(--link-line) solid var(--link-ink);border-radius:14px;background:color-mix(in srgb,var(--link-ink) 14%,color-mix(in srgb,var(--canvas) 72%,transparent))}
+.board-drop::before{content:"";position:absolute;inset:calc((var(--link-line)*2 + var(--link-gap))*-1);border:var(--link-line) dashed var(--link-ink);border-radius:calc(14px + var(--link-line) + var(--link-gap))}
+.board-drop>span{font-weight:500;color:var(--canvas-ink)}
+
+/* The card under the pointer while a board leaves the list */
+.board-ghost{position:fixed;left:0;top:-120px;max-width:220px;padding:8px 12px 8px 14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 12.5px/1.4 var(--font);color:var(--text);background:var(--surface);border:1px solid var(--line-2);border-left:4px solid light-dark(#a12a86,#f08fd4);border-radius:8px}
+
+/* Picking a board in the menu */
+.link-picker{display:grid;gap:4px;min-width:0}
+.link-find{position:relative;display:flex;align-items:center;color:var(--text-3)}
+.link-find>svg{position:absolute;left:8px;pointer-events:none}
+.link-picker .link-find input:not([type=checkbox]):not([type=color]):not([type=range]){min-height:32px;padding:4px 8px 4px 28px;font-size:12px}
+.link-picker :is(ul,p){height:calc(var(--rows)*32px);max-height:42vh}
+.link-picker ul{overflow:auto;overscroll-behavior:contain;list-style:none;scrollbar-width:thin}
+.link-picker li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 8px;min-height:32px;padding:4px 8px;border-radius:6px;cursor:pointer;content-visibility:auto;contain-intrinsic-size:auto 32px}
+.link-picker li[aria-selected=true]{background:var(--hover)}
+.link-picker li>svg{color:var(--text-3)}
+.link-picker li b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.link-picker li time{font-size:10.5px}
+.link-picker li small{grid-column:2/-1;overflow-wrap:anywhere;font-size:11px;line-height:1.35;color:var(--text-2)}
+.link-picker li[aria-disabled]{cursor:default}
+.link-picker li[aria-disabled] :is(b,svg){opacity:.55}
+.link-picker mark{color:inherit;background:color-mix(in srgb,var(--warning) 32%,transparent);border-radius:2px}
+.link-picker p{display:grid;place-content:center;padding:8px;text-align:center;overflow:auto;overflow-wrap:anywhere;line-height:1.5;color:var(--text-2)}
+
+/* Leaving for the original */
+.edit-original .original-name{--link-ink:light-dark(#a12a86,#f08fd4);position:relative;display:flex;align-items:center;gap:8px;margin:20px 7px 18px;padding:9px 12px;font-size:13px;border:1.5px solid var(--link-ink);border-radius:8px;background:color-mix(in srgb,var(--link-ink) 7%,transparent)}
+.edit-original .original-name::before{content:"";position:absolute;inset:-7px;border:1.5px dashed var(--link-ink);border-radius:13px;pointer-events:none}
+.edit-original .original-name svg{flex:none;color:var(--link-ink)}
+.edit-original .original-name b{min-width:0;font-weight:600;overflow-wrap:anywhere}
+.edit-original strong{font-weight:600;color:var(--text)}

@@ -1,0 +1,85 @@
+/* Agent conversation: the log scrolls, the composer stays at the bottom of the inspector. */
+.assistant { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.conversation-intake { flex: none; padding: 8px 12px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.conversation-fields { display: grid; gap: 8px; padding-top: 8px; max-height: 35dvh; overflow-y: auto; scrollbar-width: thin; }
+.conversation-fields > .segmented { justify-self: start; }
+.conversation-fields textarea { width: 100%; min-height: 68px; resize: vertical; }
+.conversation-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.conversation-select { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; color: var(--text-2); font-size: 11px; cursor: pointer; }
+.assistant-log { list-style: none; flex: 1; min-height: 0; overflow: auto; padding: 14px 14px 8px; display: flex; flex-direction: column; gap: 12px; scrollbar-width: thin; }
+.assistant-empty { display: grid; gap: 8px; padding: 6px 2px; color: var(--text-2); }
+.assistant-empty p:first-child { color: var(--text); font-weight: 600; }
+.assistant-examples { display: grid; gap: 6px; margin-top: 4px; }
+.assistant-examples button { text-align: left; justify-content: flex-start; min-height: 34px; padding: 6px 10px; white-space: normal; line-height: 1.4;
+  background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-control); color: var(--text-2); }
+.assistant-examples button:hover { color: var(--text); border-color: var(--field-line); }
+
+.assistant-message { display: grid; gap: 6px; max-width: 100%; }
+.assistant-message p { white-space: pre-wrap; }
+.assistant-message time { font-size: 10px; color: var(--text-3); }
+.assistant-message.from-user { justify-self: end; max-width: 88%; justify-items: end; }
+.assistant-message.from-user p { background: var(--primary-fill); color: var(--on-primary); padding: 8px 11px; border-radius: 12px 12px 4px 12px; }
+.assistant-message.from-agent { padding: 10px 12px; border: 1px solid var(--line); background: var(--surface); border-radius: 4px 12px 12px 12px; }
+.assistant-message.status-error { border-color: color-mix(in srgb, var(--negative) 40%, transparent); }
+.assistant-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.assistant-meta strong { font-size: 11px; letter-spacing: .02em; }
+.assistant-focus { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; font-size: 11px; color: var(--text-2); }
+.assistant-focus > span { min-width: 0; overflow-wrap: anywhere; white-space: normal; text-align: left; }
+.assistant-focus > svg, .assistant-focus > button { flex: none; }
+.assistant-focus details { min-width: 0; overflow-wrap: anywhere; }
+.assistant-focus summary { cursor: pointer; color: var(--accent-ink); }
+.assistant-focus details > div { margin-top: 5px; white-space: pre-wrap; max-height: 10em; overflow: auto; }
+.assistant-focus.pinned, .assistant-focus.attach { padding: 5px 8px; border: 1px solid var(--line); border-radius: var(--r-control); }
+.assistant-focus.pinned { color: var(--accent-ink); background: var(--raised); }
+.assistant-focus.pinned > span { flex: 1; }
+.assistant-focus.attach { justify-content: flex-start; }
+.assistant-composer .assistant-focus > span { max-height: 4.5em; overflow-y: auto; scrollbar-width: thin; }
+
+.assistant-working { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--text-2); font-size: 12px; }
+
+:where(.assistant) .link-button { display: inline-flex; align-items: center; gap: 4px; padding: 0; min-height: 0; border: 0; background: none; color: var(--accent-ink); font-size: 12px; }
+:where(.assistant) .link-button:hover:not(:disabled) { background: none; text-decoration: underline; }
+
+.assistant-questions { display: grid; gap: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+.assistant-questions ol { list-style: none; display: grid; gap: 12px; }
+.assistant-questions li { display: grid; gap: 6px; }
+.assistant-questions li > p { display: flex; gap: 8px; font-weight: 500; }
+.assistant-questions li > p b { flex: none; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: var(--raised); font-size: 10px; }
+.question-target { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--text-3); margin-left: 26px; }
+.question-options { display: flex; flex-wrap: wrap; gap: 6px; margin-left: 26px; }
+.question-options button { min-height: 28px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); font-size: 12px; }
+.question-options button[aria-pressed=true] { background: var(--primary-fill); color: var(--on-primary); border-color: transparent; }
+.question-options input { flex: 1 1 140px; min-height: 28px; font-size: 12px; }
+.assistant-questions > .primary { justify-self: start; }
+
+.assistant-proposal { display: grid; gap: 8px; padding: 10px; border-radius: var(--r-control); background: var(--raised); border: 1px solid var(--line); }
+.assistant-proposal header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.proposal-counts { display: inline-flex; gap: 6px; font-size: 11px; font-weight: 600; }
+.proposal-counts .added { color: var(--positive); } .proposal-counts .updated { color: var(--warning); } .proposal-counts .deleted { color: var(--negative); }
+.assistant-proposal .operation-list { display: grid; gap: 2px; font-size: 11px; color: var(--text-2); max-height: 180px; overflow: auto; }
+.assistant-proposal .button-row { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.assistant-composer { flex: none; display: grid; gap: 6px; padding: 10px 12px 12px; border-top: 1px solid var(--line); background: var(--surface); }
+.assistant-hint { font-size: 11px; color: var(--text-3); }
+.assistant-quick { display: flex; align-items: center; gap: 5px; color: var(--accent-ink); font-size: 11px; overflow-wrap: anywhere; }
+.assistant-quick svg { flex: none; }
+.assistant-input { display: flex; gap: 6px; align-items: flex-end; }
+.assistant-input textarea { flex: 1; resize: none; min-height: 64px; max-height: 180px; font-size: 13px; line-height: 1.45; }
+.assistant-input button { flex: none; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border-radius: 50%; }
+.assistant-more { display: flex; justify-content: flex-end; gap: 14px; }
+.assistant-more .assistant-clear { color: var(--text-3); }
+.flow-kind { margin-left: auto; font-size: 10px; padding: 0 5px; border-radius: var(--r-small); background: var(--raised); color: var(--text-2); flex: none; }
+
+/* Submarine shares this list and this field while its talk is open. */
+.assistant-submarine { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; font-size: 11px; color: var(--text-2); }
+/* Allow longer translations to wrap while the board target stays in its own row. */
+.assistant-submarine > p { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: flex-end; gap: 2px 10px; margin: 0; white-space: normal; overflow-wrap: anywhere; }
+.assistant-submarine > p > span { margin-right: auto; }
+.assistant-submarine .submarine-map { justify-content: flex-start; font-size: 11px; }
+.assistant-submarine .submarine-map > .submarine-place { margin-right: 0; }
+.assistant-submarine .submarine-map:has(.submarine-place) > span:first-child { display: none; }
+.assistant-edit { display: flex; align-items: baseline; gap: 6px; font-size: 12px; color: var(--text-2); overflow-wrap: anywhere; }
+.assistant-edit .badge { flex: none; }
+.assistant-card { border-color: #17b3b3; }
+.submarine-details { display: grid; gap: 4px; font-size: 12px; color: var(--text-2); overflow-wrap: anywhere; }
+.submarine-details > b { color: var(--text); }

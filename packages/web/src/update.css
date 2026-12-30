@@ -1,0 +1,6 @@
+.update-note { color: var(--accent-ink); background: var(--accent-soft); border-color: transparent; font-weight: 600; white-space: nowrap; }
+.update-popover { display: none; position: fixed; inset: auto; margin: 0; padding: 14px; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; overflow: auto; overscroll-behavior: contain; overflow-wrap: anywhere; color: var(--text); background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-card); box-shadow: var(--shadow-pop); }
+.update-popover:popover-open { display: grid; }
+.update-popover[data-above] { translate: 0 -100%; }
+.update-panel p { margin: 0; font-size: 13px; line-height: 1.5; }
+.update-buttons { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }

@@ -1,0 +1,90 @@
+.settings-dialog { text-align: start; width: min(820px, calc(100vw - 32px)); height: min(600px, calc(100dvh - 48px)); max-width: none; max-height: none; padding: 0; grid-template-columns: 232px minmax(0, 1fr); overflow: hidden; color: var(--text); background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-panel); box-shadow: var(--shadow-pop); }
+.settings-dialog[open] { display: grid; animation: pop-in 180ms var(--ease); }
+.settings-dialog[data-local] { width: min(540px, calc(100% - 24px)); height: auto; max-height: calc(100dvh - 24px); grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.settings-dialog[data-local] .settings-main > header { padding-right: 48px; }
+.settings-dialog::backdrop { background: rgb(12 14 18 / 48%); }
+.settings-nav { min-width: 0; padding: 20px 10px; background: var(--sunken); border-right: 1px solid var(--line); }
+.settings-nav h2 { padding: 0 10px 16px; font-size: 17px; font-weight: 650; letter-spacing: -.02em; }
+.settings-nav [role=tablist] { display: grid; gap: 2px; }
+.settings-nav [role=tab] { justify-content: flex-start; gap: 10px; min-height: 36px; padding: 0 10px; border: 0; background: transparent; color: var(--text-2); font-size: 13px; }
+.settings-nav [role=tab]:hover { background: var(--hover); }
+.settings-nav [role=tab][aria-selected=true] { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+.settings-nav svg { flex: none; }
+.settings-main { min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.settings-main > header { display: flex; align-items: center; justify-content: space-between; padding: 18px 16px 6px 28px; }
+.settings-main > header h3 { font-size: 17px; font-weight: 650; letter-spacing: -.02em; color: var(--text); }
+.settings-body { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 4px 28px 28px; font-size: 13px; line-height: 1.55; }
+.settings-body h4 { margin: 0; font-size: 13.5px; font-weight: 600; }
+.settings-body p { color: var(--text-2); font-size: 12.5px; }
+.settings-body p.field-error { color: var(--negative); }
+.settings-body q { quotes: none; }
+.setting-note { padding: 8px 0; }
+.setting-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 60px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+.setting-row:last-child { border-bottom: 0; }
+.setting-control .app-language + .field-error { max-width: 220px; margin: 6px 0 0; }
+.setting-copy { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.setting-control { flex: none; max-width: 260px; min-width: 0; }
+.setting-control fieldset { padding: 0; margin: 0; border: 0; }
+.setting-control select { width: 220px; max-width: 100%; }
+.settings-dialog .setting-control button, .settings-nav [role=tab] { white-space: normal; height: auto; text-align: start; }
+.speech-offer { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-top: 10px; color: var(--text-2); font-size: 12px; }
+.speech-offer > p { margin: 0; overflow-wrap: anywhere; }
+.speech-release { display: grid; gap: 4px; min-width: 0; max-width: 100%; }
+.speech-release select { min-width: 0; max-width: 100%; }
+.speech-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.speech-actions .link-button { font-size: inherit; min-height: 24px; padding: 0; }
+.setting-control .model-button { min-height: 32px; }
+.settings-body > section { padding-top: 22px; }
+.settings-body > section:first-child { padding-top: 10px; }
+.settings-body > section > .setting-row { min-height: 50px; padding: 9px 0; }
+.settings-body > section > .setting-row h4 { font-weight: 500; }
+.settings-body .glow-setting { margin-top: 14px; }
+.machine-settings { overflow-wrap: anywhere; }
+.machine-edit { display: grid; gap: 6px; margin-top: 8px; }
+.machine-edit label { display: grid; gap: 4px; max-width: 260px; }
+.machine-edit input { min-width: 0; }
+@media (max-width: 760px) {
+  html:has(.settings-dialog[open]) { overflow: hidden; }
+  .settings-dialog { width: calc(100% - 16px); height: calc(100dvh - 24px); grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .settings-nav { padding: 14px 8px 8px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .settings-nav h2 { padding: 0 8px 8px; }
+  .settings-nav [role=tablist] { display: flex; flex-wrap: wrap; gap: 2px; }
+  .settings-nav [role=tab] { flex: 1 0 auto; padding-inline: 8px; min-height: 32px; justify-content: center; }
+  .settings-nav svg { display: none; }
+  /* The close button stays in reach beside the heading of the whole dialog. */
+  .settings-main > header { padding: 14px 16px 0; }
+  .settings-main > header .icon-button { position: absolute; right: 10px; top: 12px; }
+  .settings-body { padding: 4px 16px 24px; }
+  .setting-row { flex-wrap: wrap; gap: 8px 16px; }
+  .setting-copy { flex-basis: 100%; }
+  .setting-control { max-width: 100%; }
+  .setting-control:has(select) { flex-grow: 1; }
+  .setting-control select { width: 100%; min-height: 38px; font-size: 16px; }
+  .speech-release select { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .settings-dialog[open] { animation: none; } }
+
+/* Shared harness controls also appear in the inspector before the assistant loads. */
+.skill-picker { display: grid; gap: 6px; position: relative; }
+.skill-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 4px; }
+.skill-chips li { display: inline-flex; align-items: center; gap: 2px; padding: 0 2px 0 8px; min-height: 24px; border-radius: 999px; background: var(--raised); border: 1px solid var(--line-2); font-size: 12px; }
+.skill-chips .icon-button { width: 20px; height: 20px; min-height: 0; }
+.skill-options { list-style: none; position: absolute; z-index: 20; top: 100%; left: 0; right: 0; max-height: 260px; overflow: auto; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-control); box-shadow: var(--shadow-pop); padding: 4px; }
+.skill-options button { display: grid; width: 100%; text-align: left; justify-items: start; gap: 1px; padding: 6px 8px; border: 0; background: none; min-height: 0; border-radius: var(--r-small); }
+.skill-options button:hover { background: var(--hover); }
+.skill-options small { color: var(--text-2); font-size: 11px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.skill-options em { font-style: normal; font-size: 10px; color: var(--text-3); }
+.glow-setting { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.glow-stage { display: grid; place-items: center; height: 112px; border-radius: var(--r-card); background: #1c1c1f; overflow: hidden; }
+.glow-sample { position: relative; width: 168px; height: 52px; --node-fill: #00356b; --node-border: #4a8fd0; --node-border-width: 1px; --node-text: #fff; }
+.glow-sample .node-live { inset: 0; }
+.glow-setting label { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text-2); white-space: nowrap; }
+.glow-setting input { flex: 1; width: 0; min-width: 0; accent-color: var(--accent); }
+.glow-level { display: flex; align-items: center; gap: 12px; }
+.glow-level label { flex: 1; min-width: 0; }
+.glow-level output { min-width: 38px; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--text-2); }
+@media (max-width: 760px) {
+  .glow-level { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
+  .glow-level label { grid-column: 1 / -1; }
+  .glow-level output { text-align: start; }
+}

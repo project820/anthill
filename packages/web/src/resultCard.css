@@ -1,0 +1,50 @@
+.result-card { position: fixed; inset: auto; left: calc(var(--on-left, 0px) + 20px); top: calc(var(--on-top, 0px) + 20px); width: calc(var(--on-width, 100vw) - 40px); height: calc(var(--on-height, 100vh) - 40px); max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: var(--text); overflow: visible; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); justify-items: center; pointer-events: none; container: result / size; }
+.result-card:not([open]) { display: none; }
+.result-card::backdrop { background: rgb(0 0 0 / .28); animation: card-dim 220ms var(--ease); }
+.result-sheet { pointer-events: auto; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; width: min(100%, 880px); height: 100%; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-pop); overflow: hidden; animation: card-in 280ms cubic-bezier(.2, .9, .25, 1); }
+.result-card[data-leaving] .result-sheet { opacity: 0; transform: translateY(8px) scale(.985); transition: opacity 160ms var(--ease), transform 160ms var(--ease); }
+.result-card[data-leaving]::backdrop { opacity: 0; transition: opacity 160ms; }
+@keyframes card-in { from { opacity: 0; transform: translateY(18px) scale(.965); } }
+@keyframes card-dim { from { background: transparent; } }
+.result-sheet > header { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 20px; border-bottom: 1px solid var(--line); }
+.result-sheet > header > div:first-child { flex: 1; min-width: 0; }
+.result-sheet h2 { max-height: 22cqh; overflow: auto; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+.result-sheet header small { color: var(--text-2); font-size: 11.5px; }
+.result-sheet[data-wide] { width: min(100%, 1240px); }
+.result-text { overflow: auto; padding: 28px clamp(20px, 7%, 64px) 40px; font-size: 15px; line-height: 1.75; outline: none; }
+.result-text > p + p { margin-top: 8px; }
+.result-text > p:first-child { font-size: 17px; font-weight: 550; line-height: 1.6; }
+.result-text .said-head { margin-top: 26px; font-size: 16px; }
+.result-text .said-item { gap: 9px; }
+.result-frame { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
+.result-frame.is-poster { background: #efece4; }
+.result-sheet > footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; padding: 10px 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--text-2); }
+.result-sheet > footer em { flex: 1; min-width: 5ch; overflow-wrap: anywhere; padding-left: 10px; font-style: normal; }
+@media (prefers-reduced-motion: reduce) { .result-sheet, .result-card::backdrop { animation: none; } }
+@media (max-width: 640px) {
+  .result-card { left: 8px; top: 8px; width: calc(100% - 16px); height: calc(100dvh - 16px); }
+}
+/* A split canvas can leave less room than the viewport suggests. Keep the controls off the title. */
+@container result (max-width: 620px) {
+  .result-sheet > header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px; padding: 12px 14px; }
+  .result-sheet > header .icon-button { grid-area: 1 / 2; }
+  .result-sheet > header .segmented { grid-column: 1 / -1; justify-self: start; max-width: 100%; }
+  .result-sheet > footer { position: relative; }
+  .result-sheet > footer em:empty { display: none; }
+  .result-sheet .save-more { position: static; }
+  .result-sheet .save-more > div { right: 14px; max-width: calc(100% - 28px); max-height: 55cqh; overflow: auto; }
+}
+@container result (max-height: 420px) {
+  .result-sheet > header, .result-sheet > footer { padding-block: 6px; gap: 4px; }
+  .result-sheet h2 { max-height: 15cqh; }
+}
+.save-more { position: relative; }
+.save-more > summary { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: var(--r-control); cursor: pointer; list-style: none; font-size: 12.5px; color: var(--text); }
+.save-more > summary::-webkit-details-marker { display: none; }
+.save-more > div { position: absolute; right: 0; bottom: calc(100% + 6px); display: grid; width: max-content; min-width: 132px; max-width: min(17rem, 65vw); padding: 5px; border-radius: 10px; background: var(--surface); box-shadow: var(--shadow-pop); z-index: 2; }
+.save-more > div button { justify-content: flex-start; min-height: 32px; border: 0; background: none; text-align: left; }
+.save-more > div button:hover { background: var(--raised); }
+.work-grid caption { padding: 8px 10px; text-align: left; font-weight: 600; }
+
+.result-sheet .segmented { min-width: 0; flex-wrap: wrap; }
+.result-sheet .segmented button, .result-sheet > footer button, .result-sheet .save-more summary { white-space: normal; overflow-wrap: anywhere; }

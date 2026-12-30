@@ -1,0 +1,215 @@
+#!/bin/zsh
+unsetopt xtrace
+set -e
+umask 077
+HOME="${HOME:A}"
+SRC="${0:A:h:h}"
+if [[ -r "$SRC/bin/aflow-cli-i18n.sh" ]]; then
+  . "$SRC/bin/aflow-cli-i18n.sh"
+else
+  AFLOW_CLI_LANG=ko
+  aflow_cli_message() { local text="$1"; print -rn -- "${text//\{0\}/${2-}}"; }
+fi
+# Installed logs stay in Korean so join can read them. Translate only what the user sees.
+machine_notices() {
+  "$NODE" --disable-warning=ExperimentalWarning --experimental-strip-types --input-type=module -e '
+    import {existsSync, readFileSync} from "node:fs";
+    import {pathToFileURL} from "node:url";
+    const [locale, module, config, hidden] = process.argv.slice(1);
+    try {
+      let text = readFileSync(0,"utf8");
+      if (config) {
+        const {key} = JSON.parse(readFileSync(config,"utf8"));
+        if (typeof key !== "string" || !key) process.exit(0);
+        text = text.replaceAll(key,hidden).replace(/mac_[A-Za-z0-9_-]{43}/g,hidden);
+      }
+      if (locale !== "ko" && existsSync(module)) {
+        const {machineLogText} = await import(pathToFileURL(module).href);
+        text = text.split("\n").map(line => machineLogText(locale, line)).join("\n");
+      }
+      process.stdout.write(text);
+    } catch { process.exit(1); }
+  ' "$AFLOW_CLI_LANG" "$SRC/bin/aflow-cli-i18n.ts" "${1-}" "${2-}"
+}
+machine_notice() {
+  if [[ "$AFLOW_CLI_LANG" != ko && -f "$SRC/bin/aflow-cli-i18n.ts" ]]; then
+    if print -rn -- "$1" | machine_notices; then return; fi
+  fi
+  print -rn -- "$1"
+}
+DEST="$HOME/.local/share/agentic-flow-machine"
+CONF="$HOME/.config/agentic-flow/machine.json"
+LABEL=com.local.agentic-flow-machine
+DOMAIN="gui/$(id -u)"
+SERVICE="$DOMAIN/$LABEL"
+PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+LOG="$HOME/Library/Logs/agentic-flow-machine.log"
+CTL="${AFLOW_LAUNCHCTL:-launchctl}"
+
+fail() { print -ru2 -- "$1"; exit 1; }
+usage() { fail "$(aflow_cli_message '사용법은 aflow-machine join <서버 주소> [--new], aflow-machine status, aflow-machine leave입니다.')"; }
+app() { [[ -f "$1/package.json" && ! -L "$1/package.json" && "$(/usr/bin/plutil -extract name raw "$1/package.json" 2>/dev/null)" == agentic-flow ]]; }
+safe() {
+  [[ ! -L "$1" && "${1:A}" == "$1" ]] || fail "$(aflow_cli_message '예상한 경로가 아닙니다. {0}' "$1")"
+}
+# Only this answer says that there is no such service. Any other failure says nothing about it.
+gone() { local code=0; "$CTL" print "$SERVICE" >/dev/null 2>&1 || code=$?; (( code == 113 )); }
+# A step may still be stopping when launchctl returns.
+service_off() {
+  gone && return 0
+  "$CTL" bootout "$SERVICE" || true
+  for try in {1..60}; do gone && return 0; sleep "${AFLOW_PAUSE:-0.5}"; done
+  fail "$(aflow_cli_message '실행 서비스가 꺼졌는지 확인하지 못했습니다. 잠시 뒤에 다시 실행해 주세요.')"
+}
+known_server() {
+  [[ -f "$CONF" && ! -L "$CONF" ]] || return 0
+  /usr/bin/plutil -extract server raw "$CONF" 2>/dev/null || true
+}
+
+case "${1:-}" in
+  join)
+    (( $# == 2 || $# == 3 )) || usage
+    [[ $# == 2 || "$3" == --new ]] || usage
+    app "$SRC" || fail "$(aflow_cli_message '원본이 Agentic Flow 앱인지 확인하세요. {0}' "$SRC")"
+    # Without these the service would start and fail, after the server already knows this Mac.
+    [[ -d "$SRC/node_modules/tsx" ]] || fail "$(aflow_cli_message '먼저 이 폴더에서 npm install을 실행해 주세요. {0}' "$SRC")"
+    NODE="$("$SRC/scripts/aflow-machine" --node)"
+    server="$("$NODE" -e '
+      try {
+        const text = process.argv[1], url = new URL(text);
+        const hosts = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+ts\.net$/i;
+        const form = /^(https:\/\/[a-z0-9.-]+|http:\/\/127\.0\.0\.1)(?::[0-9]+)?\/?$/i;
+        if (!form.test(text) || url.port === "0" ||
+            !(url.protocol === "https:" && hosts.test(url.hostname) || url.protocol === "http:" && url.hostname === "127.0.0.1")) process.exit(1);
+        process.stdout.write(url.origin);
+      } catch { process.exit(1); }
+    ' -- "$2")" || fail "$(aflow_cli_message '서버의 HTTPS tailnet 주소를 입력하세요. 시험에는 http://127.0.0.1을 쓸 수 있습니다.')"
+    for at in "$DEST" "$DEST/app" "$DEST/data" "$CONF" "$PLIST" "$LOG"; do safe "$at"; done
+    [[ "$DEST/app" != "$SRC" && "$DEST/app" != "$SRC/"* ]] || fail "$(aflow_cli_message '설치한 사본 밖에 있는 원본에서 실행하세요.')"
+    mkdir -p "$DEST/app" "$DEST/data" "${CONF:h}" "${PLIST:h}" "${LOG:h}"
+    if [[ -n "$(ls -A "$DEST/app")" ]] && ! app "$DEST/app"; then
+      fail "$(aflow_cli_message '설치 폴더에 다른 파일이 있습니다. {0}' "$DEST/app")"
+    fi
+
+    config_draft='' service_draft=''
+    trap '[[ -z "$config_draft" ]] || /bin/rm -f -- "$config_draft"; [[ -z "$service_draft" ]] || /bin/rm -f -- "$service_draft"' EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    config_draft="$(mktemp "${CONF:h}/.machine.XXXXXX")"
+    join_error="$("$NODE" -e '
+      const { execFileSync } = require("node:child_process")
+      const { readFileSync, statSync, writeFileSync } = require("node:fs")
+      const { hostname } = require("node:os")
+      const [config, draft, server, data, fresh] = process.argv.slice(1)
+      const pattern = /^mac_[A-Za-z0-9_-]{20,100}$/
+      let previous, name
+      if (fresh !== "--new") {
+        try {
+          const c = JSON.parse(readFileSync(config, "utf8"))
+          if ((statSync(config).mode & 0o777) === 0o600 && c.server === server && c.data === data && typeof c.key === "string" && pattern.test(c.key.trim())) previous = c.key.trim()
+        } catch {}
+      }
+      try {
+        name = execFileSync("/usr/sbin/scutil", ["--get", "ComputerName"], { encoding: "utf8", timeout: 2000, stdio: ["ignore", "pipe", "ignore"] }).trim()
+      } catch {}
+      async function join() {
+        let response
+        try {
+          response = await fetch(server + "/api/machine/join", {
+            method: "POST", redirect: "error", signal: AbortSignal.timeout(10000),
+            headers: { "content-type": "application/json", ...(previous && { authorization: "Bearer " + previous }) },
+            body: JSON.stringify({ name: name || hostname() || "Mac" }),
+          })
+        } catch { throw new Error("서버에 연결하지 못했습니다. 주소를 확인하고 다시 실행해 주세요.") }
+        const answer = await response.json().catch(() => null)
+        if (!response.ok) throw new Error(typeof answer?.error === "string" ? answer.error : "서버가 Mac 연결을 거절했습니다.")
+        if (typeof answer?.key !== "string" || !pattern.test(answer.key)) throw new Error("서버의 연결 응답을 읽지 못했습니다.")
+        if (answer.key !== previous) writeFileSync(draft, JSON.stringify({ server, key: answer.key, data }) + "\n")
+      }
+      join().catch((error) => {
+        console.error(error.message.replace(/mac_[A-Za-z0-9_-]{20,100}/g, "[숨김]"))
+        process.exitCode = 1
+      })
+    ' -- "$CONF" "$config_draft" "$server" "$DEST/data" "${3:-}" 2>&1)" || {
+      code=$?
+      print -ru2 -- "$(machine_notice "$join_error")"
+      exit "$code"
+    }
+    [[ -z "$join_error" ]] || print -ru2 -- "$join_error"
+
+    service_draft="$(mktemp "${PLIST:h}/.agentic-flow-machine.XXXXXX")"
+    folders="$PATH"
+    for one in "$HOME/.local/bin" /opt/homebrew/bin /usr/local/bin; do [[ ":$folders:" == *":$one:"* ]] || folders="$folders:$one"; done
+    plist() { /usr/bin/plutil "$@" "$service_draft"; }
+    plist -create xml1
+    plist -insert Label -string "$LABEL"
+    plist -insert ProgramArguments -array
+    plist -insert ProgramArguments.0 -string "$DEST/app/scripts/aflow-machine"
+    plist -insert WorkingDirectory -string "$DEST/app"
+    plist -insert EnvironmentVariables -dictionary
+    plist -insert EnvironmentVariables.HOME -string "$HOME"
+    plist -insert EnvironmentVariables.PATH -string "$folders"
+    plist -insert EnvironmentVariables.AFLOW_MACHINE_LOG -string source
+    if [[ -n "$AFLOW_NODE" ]]; then plist -insert EnvironmentVariables.AFLOW_NODE -string "$NODE"; fi
+    plist -insert RunAtLoad -bool true
+    plist -insert KeepAlive -bool true
+    plist -insert ThrottleInterval -integer 10
+    plist -insert StandardOutPath -string "$LOG"
+    plist -insert StandardErrorPath -string "$LOG"
+
+    service_off
+    /usr/bin/rsync -a --delete --exclude .git --exclude data --exclude '*.db' --exclude '*.db-*' --exclude '*.log' "$SRC/" "$DEST/app/"
+    if [[ -s "$config_draft" ]]; then
+      /bin/mv -f -- "$config_draft" "$CONF"
+      config_draft=''
+    fi
+    /bin/mv -f -- "$service_draft" "$PLIST"
+    service_draft=''
+    # Use only what the latest start says.
+    seen=0
+    if [[ -f "$LOG" ]]; then seen="$(/usr/bin/stat -f %z "$LOG")"; fi
+    "$CTL" bootstrap "$DOMAIN" "$PLIST"
+    print -r -- "$(aflow_cli_message '실행 서비스를 등록했습니다. {0}' "$server")"
+    answer=''
+    for try in {1..40}; do
+      while IFS= read -r line; do
+        case "$line" in
+          *서버에\ 연결했습니다*) print -r -- "$(machine_notice "${line#* }")"; exit 0 ;;
+          *'이 Mac을 확인할 수 없습니다'*|*'허용하지 않습니다'*|*'거절했습니다'*|*'연결 설정'*) answer="${line#* }"; break 2 ;;
+          *'연결하지 못했습니다'*) answer="${line#* }" ;;
+        esac
+      done < <(/usr/bin/tail -c "+$((seen + 1))" "$LOG" 2>/dev/null)
+      sleep 0.5
+    done
+    if [[ -n "$answer" ]]; then answer="$(machine_notice "$answer")"
+    else answer="$(aflow_cli_message 'aflow-machine status로 상태를 확인해 주세요.')"; fi
+    fail "$(aflow_cli_message '아직 서버에 연결되지 않았습니다. {0}' "$answer")"
+    ;;
+  status)
+    (( $# == 1 )) || usage
+    code=0
+    state="$("$CTL" print "$SERVICE" 2>/dev/null)" || code=$?
+    if [[ $code == 0 && "$state" == *'state = running'* ]]; then print "$(aflow_cli_message '실행 서비스가 켜져 있습니다.')"
+    elif (( code == 0 )); then print "$(aflow_cli_message '실행 서비스가 등록됐으며 프로세스는 대기 중입니다.')"
+    elif (( code == 113 )); then print "$(aflow_cli_message '실행 서비스가 꺼져 있습니다.')"
+    else print -u2 "$(aflow_cli_message '실행 서비스가 켜져 있는지 확인하지 못했습니다. 잠시 뒤에 다시 실행해 주세요.')"; fi
+    server="$(known_server)"
+    if [[ -n "$server" ]]; then print -r -- "$(aflow_cli_message '연결 서버는 {0} 입니다.' "$server")"; fi
+    if [[ -f "$LOG" && ! -L "$LOG" && -f "$CONF" && ! -L "$CONF" ]]; then
+      NODE="$("$SRC/scripts/aflow-machine" --node)"
+      /usr/bin/tail -n 8 "$LOG" | machine_notices "$CONF" "$(aflow_cli_message '[숨김]')"
+    fi
+    (( code == 0 || code == 113 )) || exit 1
+    ;;
+  leave)
+    (( $# == 1 )) || usage
+    safe "$PLIST"
+    safe "$CONF"
+    service_off
+    # The key opens the server, and agents on this Mac follow the address next to it.
+    /bin/rm -f -- "$PLIST" "$CONF"
+    print -r -- "$(aflow_cli_message '실행 서비스를 끄고 연결 설정을 지웠습니다. 자료 폴더는 {0} 에 남아 있습니다.' "$DEST/data")"
+    print "$(aflow_cli_message '서버의 설정에서도 이 Mac을 빼 주세요. 다시 연결하려면 bin/aflow-machine join <서버 주소>를 실행해 주세요.')"
+    ;;
+  *) usage ;;
+esac

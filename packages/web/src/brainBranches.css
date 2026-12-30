@@ -1,0 +1,50 @@
+.brain-branches {
+  --branch-paper:#fff; --branch-ink:#202329; --branch-muted:#535963; --branch-line:#a1a6ad;
+  position:absolute; inset:0; pointer-events:none; color:var(--branch-ink);
+}
+.brain-branches.is-dark {
+  --branch-paper:#272a30; --branch-ink:#f5f6f8; --branch-muted:#c2c7ce; --branch-line:#737982;
+}
+.brain-links { position:absolute; overflow:visible; fill:none; stroke:var(--branch-muted); stroke-width:1.45; stroke-dasharray:3 5; stroke-linecap:round; }
+.brain-links path { vector-effect:non-scaling-stroke; opacity:.8; }
+.brain-links .is-lit { stroke:currentColor; opacity:1; stroke-width:2; }
+.brain-card {
+  position:absolute; box-sizing:border-box; border:1px solid var(--branch-line); border-radius:13px;
+  background:var(--branch-paper); box-shadow:0 3px 10px #11131812; pointer-events:auto;
+}
+.brain-card:is(:hover,:focus-within,[data-highlight=true]) {
+  border-color:currentColor; box-shadow:0 0 0 1px currentColor,0 5px 14px #10121718;
+}
+.brain-card button {
+  border:0; background:transparent; min-height:28px; padding:0; color:inherit;
+}
+.brain-card .brain-inspect {
+  display:block; width:100%; text-align:left; padding:12px 13px; border-radius:12px;
+}
+.brain-card .brain-inspect:hover:not(:disabled) { background:transparent; }
+.brain-card button:focus-visible { outline:2px solid currentColor; outline-offset:-3px; }
+.brain-inspect span { display:block; margin-inline-end:90px; line-height:20px; font-size:12px; color:var(--branch-muted); font-weight:600; }
+.brain-inspect u { margin-left:3px; text-underline-offset:3px; }
+.brain-inspect strong {
+  display:block; margin-top:6px; font-size:14px; line-height:1.45; font-weight:600;
+  white-space:normal; overflow-wrap:anywhere; letter-spacing:-.015em;
+}
+.brain-inspect:lang(ko) strong { word-break:keep-all; }
+.brain-card :is(.brain-hold,.brain-adopt) { position:absolute; top:6px; min-height:32px; border-radius:8px; font-size:12px; }
+.brain-card .brain-hold { right:62px; width:36px; color:var(--branch-muted); }
+.brain-card .brain-hold:hover:not(:disabled) { background:color-mix(in srgb,currentColor 12%, transparent); }
+.brain-card .brain-adopt { right:7px; width:52px; gap:2px; background:var(--branch-ink); color:var(--branch-paper); }
+.brain-card .brain-adopt:hover:not(:disabled) { background:var(--branch-muted); }
+.brain-card:not(:lang(ko)) .brain-inspect span { margin-inline-end:126px; min-height:32px; overflow-wrap:anywhere; }
+.brain-card:not(:lang(ko)) :is(.brain-hold,.brain-adopt) { width:62px; white-space:normal; line-height:1.1; overflow-wrap:anywhere; }
+.brain-card:not(:lang(ko)) .brain-hold { right:70px; }
+.brain-wait { pointer-events:none; padding:12px 15px; font-size:13px; border-style:dashed; }
+.brain-wait::after { content:'•••'; margin-left:8px; letter-spacing:3px; }
+@media (prefers-reduced-motion:no-preference) {
+  .brain-wait::after { animation:brain-pulse 1s ease-in-out infinite alternate; }
+  @keyframes brain-pulse { from { opacity:.25; } to { opacity:1; } }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .brain-links[data-pending=true] { animation:brain-flow 1.2s linear infinite; }
+  @keyframes brain-flow { to { stroke-dashoffset:-16; } }
+}

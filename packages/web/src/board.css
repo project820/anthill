@@ -1,0 +1,10 @@
+.board-control { position: relative; }
+.board-control > button { font-size:12px; white-space:normal; overflow-wrap:anywhere; }
+.board-pop { overflow-wrap:anywhere; position:absolute; top:calc(100% + 8px); right:0; width:min(326px,85vw); padding:16px; background:var(--surface); border:1px solid var(--line-2); box-shadow:var(--shadow-pop); border-radius:var(--r-card); z-index:41; display:grid; gap:10px; line-height:1.55; }
+.board-pop h3 { font-size:14px; }
+.board-pop p { color:var(--text-2); }
+.board-pop .board-request { padding:10px; background:var(--bg); border-radius:var(--r-control); color:var(--text); user-select:text; overflow-wrap:anywhere; }
+.board-pop [role=status]:empty {display:none;}
+.board-peer { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.board-peer span { color:var(--positive); }
+@media (max-width:1000px) { .board-pop { position:fixed; right:12px; top:85px; max-height:70vh; overflow:auto; } }

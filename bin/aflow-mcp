@@ -1,0 +1,3 @@
+#!/bin/zsh
+# Starts the Agentic Flow MCP server (stdio) for Codex and Claude Code. scripts/aflow-mcp picks a working Node.
+exec "${0:A:h:h}/scripts/aflow-mcp" "$@"

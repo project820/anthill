@@ -1,0 +1,5 @@
+#!/bin/zsh
+# Personal desktop boards open directly. Never put credentials in a URL.
+page=/
+[[ "${1:-}" == "--admin" ]] && page=/admin
+print "http://127.0.0.1:${AFLOW_PORT:-4848}${page}"

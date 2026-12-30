@@ -1,0 +1,20 @@
+.thread-editor{display:grid;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);min-width:0}
+.thread-editor textarea{width:100%;resize:vertical;min-height:80px;line-height:1.6}
+.thread-editor>.thread-submit{align-items:center;grid-template-columns:minmax(0,1fr) fit-content(55%)}
+.thread-editor .thread-submit .link-button{justify-self:start;text-align:left;max-width:100%;overflow-wrap:anywhere;color:var(--text-2);font-size:12px}
+.thread-editor .primary{min-height:31px;height:auto;padding-inline:14px;white-space:normal;overflow-wrap:anywhere}
+.comment-popover{position:fixed;z-index:95;width:min(330px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;
+  padding:12px 14px 10px;border:1px solid var(--line-2);border-radius:14px;background:var(--surface);color:var(--text);
+  box-shadow:var(--shadow-pop);overscroll-behavior:contain}
+.comment-popover>header,.comment-kind,.comment-popover>footer{display:flex;align-items:center;gap:8px}
+.comment-popover>header strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.comment-kind{font-size:11px;font-weight:600;gap:4px;color:var(--accent-ink);background:var(--accent-soft);padding:3px 6px;border-radius:6px}
+.comment-popover .thread-editor{padding:10px 0}
+.comment-popover>footer{justify-content:space-between;flex-wrap:wrap;padding-top:7px}
+.comment-popover>footer .link-button{display:flex;gap:5px;align-items:center;font-size:12px;color:var(--text-2)}
+.comment-popover .link-button:hover,.thread-editor .link-button:hover{color:var(--accent-ink)}
+.comment-subject{display:block;font-size:11px;color:var(--accent-ink);margin-bottom:3px}
+.comment-related{display:flex;flex-wrap:wrap;padding:8px 16px;gap:6px}
+
+.canvas [data-commenting]{outline:2px solid var(--focus);outline-offset:3px}
+.comment-popover textarea{font-size:13px}

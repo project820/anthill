@@ -1,0 +1,18 @@
+.brain-head>button:last-child:not(.model-button){flex:none}
+.brain-panel .brain-origin{display:block;color:var(--text-2);margin:4px 0 8px;font-size:11px}
+.brain-source,.outline-overview details{margin:5px 0 9px}
+.brain-source summary,.outline-overview summary{cursor:pointer;color:var(--accent-ink);font-size:12px;font-weight:550;line-height:1.6}
+.brain-source p{margin:7px 0 12px;font-size:13px;white-space:pre-wrap}
+.brain-source mark{background:#ffd469;color:#1c1705}
+.outline-overview h2,.original-part h2{font-size:16px;line-height:1.45;margin-bottom:6px;letter-spacing:-.025em}
+.outline-overview>p{font-size:12px;color:var(--text-2)}
+.outline-progress{display:flex;align-items:center;justify-content:space-between;margin:16px 0 6px}
+.outline-overview .outline-jump{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;min-height:40px;padding:8px 3px;width:100%;text-align:left;background:none;border:none;border-radius:0;border-top:1px solid var(--line)}
+.outline-overview .outline-jump small{font-weight:550;color:var(--accent-ink)}
+.outline-overview .outline-jump:hover:not(:disabled){background:var(--hover)}
+.original-part,.outline-overview{padding-bottom:12px;margin-bottom:10px;border-bottom:1px solid var(--line)}
+.original-part blockquote,.outline-overview blockquote{font-size:13px;margin:5px 0 9px;padding:3px 10px;border-left:2px solid var(--positive);white-space:pre-wrap}
+.original-part .brain-actions{justify-content:flex-start;margin:10px 0 6px}
+.outline-undo p{margin-bottom:5px}
+.outline-undo button+button{margin-left:6px}
+.brain-compose .brain-compose-box textarea{max-height:28dvh}

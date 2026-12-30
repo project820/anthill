@@ -1,0 +1,56 @@
+/* The assistant's pointer, the person's wand and what they mark. Nothing here takes the pointer except the stop button. */
+.submarine-overlay{position:absolute;inset:0;z-index:70;overflow:hidden;pointer-events:none;contain:layout paint style}
+.sm-sky{position:absolute;inset:0;width:100%;height:100%}
+.sm-agent,.sm-wand,.sm-target,.sm-ring,.sm-shake{position:absolute;left:0;top:0;opacity:0;will-change:transform}
+.sm-agent,.sm-wand{width:0;height:0}
+:is(.sm-agent,.sm-wand)>:is(canvas,svg){position:absolute;max-width:none}
+.sm-flat,[data-flat]>canvas{display:none}
+[data-flat]>.sm-flat{display:block;overflow:visible}
+.sm-agent>.sm-flat{filter:drop-shadow(1px 2px 2px #0007)}
+.sm-wand>.sm-flat{filter:drop-shadow(1px 2px 2px #0006)}
+
+.sm-agent>b{position:absolute;left:17px;top:20px;inline-size:max-content;max-inline-size:min(170px,45vw);padding:3px 8px;border-radius:var(--r-small,6px);
+  background:#0b2a33;color:#d9fffd;font:600 12px/18px var(--font);overflow-wrap:anywhere}
+.sm-agent>b:empty{display:none}
+.sm-agent[data-left]>b{left:auto;right:4px;top:10px}
+.sm-agent[data-above]>b{top:auto;bottom:6px}
+.sm-sonar>i{position:absolute;left:-13px;top:-13px;width:26px;height:26px;border-radius:50%;border:1px solid #14cfca;box-shadow:0 0 0 .5px #04565a80;opacity:0;transform:scale(.18)}
+.sm-agent[data-state=pointing]:not([data-outside]) .sm-sonar>i{animation:sm-sonar 2.1s cubic-bezier(.2,.6,.3,1) infinite}
+.sm-agent[data-state=pointing] .sm-sonar>i:nth-child(2){animation-delay:.7s}
+.sm-agent[data-state=pointing] .sm-sonar>i:nth-child(3){animation-delay:1.4s}
+.sm-agent[data-click] .sm-sonar>i{animation:sm-sonar .62s cubic-bezier(.2,.6,.3,1) .11s 1}
+.sm-agent[data-click] .sm-sonar>i:nth-child(2){animation-delay:.22s}
+@keyframes sm-sonar{0%{opacity:0;transform:scale(.1)}18%{opacity:.85}100%{opacity:0;transform:scale(1)}}
+
+/* Four corners around the thing being worked on. */
+.sm-target{--c:#12b9b5;border-radius:12px;transition:opacity 140ms;
+  background:linear-gradient(var(--c) 0 0) 0 0/18px 2.5px,linear-gradient(var(--c) 0 0) 0 0/2.5px 18px,
+    linear-gradient(var(--c) 0 0) 100% 0/18px 2.5px,linear-gradient(var(--c) 0 0) 100% 0/2.5px 18px,
+    linear-gradient(var(--c) 0 0) 0 100%/18px 2.5px,linear-gradient(var(--c) 0 0) 0 100%/2.5px 18px,
+    linear-gradient(var(--c) 0 0) 100% 100%/18px 2.5px,linear-gradient(var(--c) 0 0) 100% 100%/2.5px 18px;
+  background-repeat:no-repeat;box-shadow:0 0 0 1px #12b9b533,0 0 18px #12b9b53d}
+.sm-target[data-paused]{--c:#d98a12;box-shadow:0 0 0 1px #d98a1233,0 0 18px #d98a123d}
+
+.sm-ring,.sm-shake{border-radius:50%}
+.sm-ring{padding:3.5px;background:conic-gradient(#ff5d7d,#ffb03a,#f4e34a,#45d783,#3fb6ff,#a86bff,#ff5d7d);
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.sm-shake{border:2.5px dashed #d98a12}
+
+.sm-stop{position:absolute;left:50%;bottom:74px;translate:-50% 0;display:flex;align-items:center;gap:10px;inline-size:max-content;max-inline-size:calc(100% - 16px);padding:6px 6px 6px 14px;pointer-events:auto;cursor:default;
+  border:1px solid var(--line-2);border-radius:999px;background:var(--surface);color:var(--text);box-shadow:var(--shadow-pop);font:500 13px/20px var(--font);overflow-wrap:anywhere}
+.sm-stop button{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0 12px;border:0;border-radius:999px;background:var(--negative);color:light-dark(#fff,#1c1c1f);font:650 13px/20px var(--font);cursor:pointer;touch-action:none}
+.sm-stop button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.sm-stop kbd{padding:0 6px;border-radius:4px;background:#0003;font:600 11px/18px var(--font)}
+
+/* The wand is the pointer here. Fields, buttons and sockets keep the shape that tells what they do. */
+.canvas[data-submarine-wand] .react-flow__pane:not(.dragging),
+.canvas[data-submarine-wand] :is(.react-flow__node,.react-flow__node *):not(button,button *,input,textarea,select,a,[role=slider],.react-flow__handle){cursor:none}
+[data-submarine-lock] .canvas[data-submarine-wand] :not([data-submarine-control],[data-submarine-control] *){cursor:none!important}
+/* A page in a frame would take the keyboard with it, and Space could no longer stop anything. */
+[data-submarine-lock] iframe{pointer-events:none!important}
+
+@media (prefers-reduced-motion:reduce){
+  .sm-agent .sm-sonar>i{animation:none!important}
+  .sm-agent[data-state=pointing]:not([data-outside]) .sm-sonar>i:first-child{opacity:.8;transform:scale(.5)}
+  .sm-target{transition:none}
+}

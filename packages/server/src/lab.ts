@@ -1,0 +1,23 @@
+import {seedSample} from './labSample.ts';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Store } from './store.ts';
+import { createApp } from './app.ts';
+
+const base=fileURLToPath(new URL('../../../.sandbox/',import.meta.url));
+const port=Number(process.argv[2]??4957);
+if(![4956,4957,4958,4959,4960,4961].includes(port)) throw Error('실험실 전용 포트만 허용합니다.');
+const dataDir=join(base,String(port));
+mkdirSync(dataDir,{recursive:true});
+process.env.HOME=dataDir;
+process.env.CODEX_HOME=join(dataDir,'.codex');
+process.env.CLAUDE_CONFIG_DIR=join(dataDir,'.claude');
+delete process.env.AFLOW_DEV_ORIGIN;
+delete process.env.AFLOW_TAILNET_ORIGIN;
+const store=new Store(join(dataDir,'aflow.db'));
+seedSample(store,dataDir);
+store.close();
+const app=createApp({webDir:fileURLToPath(new URL('../../web/dist-lab',import.meta.url)),dataDir,activityHome:dataDir,projectDir:dataDir,cwd:dataDir,lab:true,humanToken:'local-sample-'+port});
+console.log(await app.listen(port,'127.0.0.1'));
+for(const name of ['SIGTERM','SIGINT'] as const) process.once(name,()=>void app.close());

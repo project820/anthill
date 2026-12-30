@@ -1,0 +1,206 @@
+/* One look for every board: cards, folders, lines and the tools around them. */
+.canvas{
+  isolation:isolate;overflow:hidden;container-type:inline-size;
+  --pick-light:light-dark(#2367df,#9bcaff);--pick-aura:light-dark(#2673eb51,#78b8ff73);--pick-floor:light-dark(#182b5329,#0009);
+}
+.canvas .react-flow__pane.dragging{cursor:grabbing}
+.editable-canvas .react-flow__handle{cursor:crosshair}
+
+/* Layers inside the viewport: lines at 100, open groups at 150, lines in and into groups at 190, cards at 200, line labels above.
+   Steps over other lines lie right above the lines, at 140 and 195. Moving marks belong to their line and lie where it does. */
+.canvas :is(.react-flow__edges,.react-flow__nodes){position:static;z-index:auto}
+.canvas .react-flow__viewport-portal{pointer-events:none}
+.canvas .bridge-plane{position:absolute;inset:0 auto auto 0;overflow:visible;pointer-events:none;z-index:140}
+.canvas .bridge-plane.is-high{z-index:195}
+.canvas .snap-guides{position:absolute;inset:0 auto auto 0;overflow:visible;pointer-events:none;z-index:196;fill:none;stroke:#e8408c}
+.canvas[data-tone=dark] .snap-guides{stroke:#ff7ab5}
+.canvas .react-flow__edgelabel-renderer{position:absolute;z-index:260}
+
+/* Selection */
+.canvas .flow-node.is-selected>.node-shape{filter:drop-shadow(0 0 4px var(--pick-aura)) drop-shadow(0 0 12px var(--pick-aura)) drop-shadow(0 7px 6px var(--pick-floor))}
+.canvas .is-selected>.node-ring{border-color:var(--pick-light);box-shadow:0 0 0 1px var(--canvas),0 0 10px var(--pick-aura)}
+/* The ring is the sole attention cue. Never fade or blink the content itself. */
+.canvas :is(.flow-node,.flow-group)::after{content:"";position:absolute;inset:-4px;pointer-events:none;outline:2px solid transparent;border-radius:inherit;z-index:4}
+@media (forced-colors:active){.canvas .is-selected>.node-ring{outline:3px solid Highlight}}
+
+/* A folder. Only the title row and the sockets take the pointer; the floor belongs to the canvas. */
+.canvas .react-flow__node.is-open-group{pointer-events:none!important}
+.is-open-group :is(.group-head,.react-flow__handle,.node-chips,.node-flags,.discussion-marker){pointer-events:auto}
+.canvas .flow-group{border-radius:14px}
+.flow-group .group-frame{transition:border-color 120ms var(--ease),background-color 120ms var(--ease)}
+.canvas .flow-group .group-head{height:40px;gap:4px;padding:0 12px 0 6px;cursor:grab;background:var(--node-fill)}
+.canvas .react-flow__node.dragging .group-head{cursor:grabbing}
+.canvas .flow-group.is-collapsed .group-head{height:100%;align-items:flex-start;padding:10px 12px 8px 6px}
+.group-name{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px}
+.flow-group .group-name strong{flex:0 1 auto;line-height:20px;font-weight:620}
+.flow-group .group-name small{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.is-collapsed .group-name{flex-direction:column;align-items:stretch;gap:2px;padding-top:3px}
+.canvas .is-collapsed .group-name strong{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+.group-name input.inline-title:not([data-title-ready]){flex:1;min-width:0;width:100%;min-height:26px;padding:1px 6px;font-weight:600;color:var(--text);background:var(--surface)}
+.canvas .flow-group.is-collapsed .group-frame{background:var(--node-fill)}
+/* A closed folder looks like a stack: there is more underneath. */
+/* A shadow keeps the corners of the card, whatever they are. */
+.canvas .flow-group.is-collapsed .group-frame{box-shadow:0 7px 0 -3px color-mix(in srgb,var(--under,var(--node-fill)) 62%,var(--canvas)),0 7px 0 -2px var(--group-line),var(--under-shade,0 8px 16px #0003)}
+.react-flow__node[data-drop] .group-frame{border-color:var(--pick-light);border-style:solid;background:color-mix(in srgb,var(--pick-light) 16%,transparent)}
+.group-port-label{overflow:hidden;text-overflow:ellipsis;background:none}
+.group-port-label.is-folded{color:inherit}
+/* Lines still end here, so it keeps its place. */
+.canvas .flow-group .inner.unnamed{opacity:0;pointer-events:none}
+
+.node-chips{position:absolute;left:10px;top:100%;margin-top:4px;display:flex;gap:4px;z-index:4}
+.is-open-group .node-chips{top:10px;left:auto;right:10px;margin:0}
+.is-open-group .flow-group:has(.node-chips) .group-head{padding-right:78px}
+.canvas .node-chips button{min-height:20px;padding:1px 7px;font:600 11px/1.3 var(--font);white-space:nowrap;color:var(--text-2);background:var(--surface);border:1px solid var(--line-2);border-radius:6px;box-shadow:none}
+.canvas .node-chips button:hover{color:var(--accent-ink);border-color:var(--accent)}
+
+/* A linked board is taken hold of as a whole. What stands in it lets the pointer through to it. Only a result of a run can be opened there. */
+.canvas .react-flow__node.is-open-group.is-link{pointer-events:all!important;cursor:grab}
+.canvas .react-flow__node.is-link.dragging{cursor:grabbing}
+.canvas .is-quoted:is(.react-flow__node,.react-flow__edge,.edge-label),.canvas .is-quoted *{pointer-events:none!important}
+.canvas .is-quoted button.done-mark{pointer-events:auto!important}
+.canvas .board-drop[data-refused]{--link-ink:var(--negative);font-size:13px}
+.studio-panel .menu-note{padding:0 8px 6px;font-size:11px;line-height:1.45;color:var(--text-2)}
+.quoted-fields{min-width:0;margin:0;padding:0;border:0}
+
+/* Lines */
+.editable-canvas .edge-label{max-width:160px}
+.editable-canvas .react-flow__edge.selected .react-flow__edgeupdater{stroke:none;fill:url(#wire-grip);pointer-events:all;cursor:crosshair}
+/* Small to look at, as wide as before to take hold of. */
+.wire-grip{position:absolute;pointer-events:none}.wire-grip stop{stop-color:var(--accent)}.wire-grip .is-core{stop-color:var(--surface)}
+.canvas .react-flow__edge.selected .react-flow__edge-path{stroke-width:2.5px;vector-effect:non-scaling-stroke}
+.canvas .react-flow__node:is(.wire-source,.wire-target,.wire-cycle){--endpoint-ink:var(--flow-triangle);outline:2px solid var(--endpoint-ink);outline-offset:3px;border-radius:var(--r-card)}
+.canvas .react-flow__node.wire-target{--endpoint-ink:var(--flow-active)}
+.canvas .react-flow__node:is(.wire-source,.wire-target,.wire-cycle)::after{
+  content:attr(data-wire-endpoint);position:absolute;left:12px;top:-15px;z-index:5;pointer-events:none;font:650 12px/20px var(--font);white-space:nowrap;
+  border-radius:6px;padding:0 7px;background:var(--surface);color:var(--canvas-ink);border:1.5px solid var(--endpoint-ink)}
+
+.pull-dot{position:absolute;left:0;top:0;width:16px;height:16px;border-radius:50%;background:var(--accent);border:3px solid var(--surface);box-shadow:0 0 0 1.5px var(--accent);cursor:move;pointer-events:all;touch-action:none}
+.pull-dot:hover{width:19px;height:19px}
+.pull-hit{pointer-events:stroke;cursor:move}
+.pull-guide{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-dasharray:0 8;opacity:.8;pointer-events:none;vector-effect:non-scaling-stroke}
+
+.edge-label .edge-name{min-height:20px;margin:0 -5px;padding:0 6px;border:0;border-radius:5px;background:none;box-shadow:none;color:var(--accent-ink);font:inherit;font-weight:600}
+.edge-label .edge-name:hover{background:var(--accent-soft)}
+
+/* Tools around the canvas */
+.editable-canvas .canvas-run-summary{top:60px}
+.canvas .canvas-toolbar{max-width:calc(100% - 32px);flex-wrap:wrap}
+.canvas-search{position:absolute;top:12px;left:16px;z-index:5;display:flex;align-items:center;gap:4px;padding:3px 4px 3px 10px;max-width:calc(100% - 32px);
+  background:var(--surface);color:var(--text-2);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow-pop)}
+.canvas .canvas-search input[type=search]:not([type=checkbox]){border:0;background:none;color:var(--text);font-size:12px;width:176px;min-width:0;min-height:28px;padding:4px}
+.overview-bar{min-height:36px;color:var(--text-2);font-size:12px}
+.canvas-search button{border:0;background:none;box-shadow:none;min-height:28px;padding:4px 9px;font-size:12px;white-space:normal;overflow-wrap:anywhere}
+.canvas-search button:hover:not(:disabled){background:var(--hover)}
+.canvas .group-bar{top:auto;bottom:76px;max-width:calc(100% - 32px);flex-wrap:wrap;white-space:normal;overflow-wrap:anywhere}
+.studio-panel{position:absolute;z-index:60;display:grid;align-content:start;gap:2px;width:212px;max-width:calc(100% - 16px);max-height:calc(100% - 16px);overflow:auto;padding:6px;outline:none;
+  overscroll-behavior:contain;background:var(--surface);color:var(--text);border:1px solid var(--line-2);border-radius:var(--r-card);box-shadow:var(--shadow-pop);font-size:12px}
+.canvas .studio-panel:focus-visible{outline:none}
+.studio-panel>strong{padding:6px 8px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.studio-panel button{justify-content:flex-start;gap:8px;min-height:30px;padding:4px 8px;font-size:12px;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.canvas .edit-popup button{width:100%;border-color:transparent;border-radius:6px;box-shadow:none;background:transparent}
+.canvas .edit-popup button:is(:hover,:focus-visible),.canvas .edit-popup summary:hover{background:var(--hover)}
+.canvas .edit-popup button.is-danger{color:var(--negative)}
+.studio-panel kbd{flex:none;margin-left:auto;font:inherit;font-size:11px;color:var(--text-3)}
+.studio-panel hr{height:1px;margin:4px 8px;border:0;background:var(--line)}
+.canvas .line-popup{width:264px;padding:12px}
+.line-popup form{display:grid;gap:4px;min-width:0}
+.line-popup label{margin-top:4px;font-weight:600}
+.line-popup small{color:var(--text-2);font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.line-popup .line-path{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.line-popup :is(input,textarea){width:100%;min-width:0;font-size:13px}
+.line-popup textarea{resize:vertical;min-height:52px;max-height:200px;line-height:1.5}
+.line-popup .field-error{margin:4px 0 0}
+.line-popup footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-top:6px}
+.line-popup footer small{flex:1 1 90px;min-width:0;margin-right:auto}
+.canvas .line-popup button{justify-content:center;padding-inline:14px}
+@media (pointer:coarse){.line-popup :is(input,textarea){font-size:16px}}
+.studio-panel summary{padding:7px 8px;border-radius:6px;cursor:pointer}
+.studio-panel .line-kinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px}
+.canvas .studio-panel .line-kinds button{display:grid;justify-content:center;justify-items:center;gap:5px;padding:8px 0 6px;border-color:var(--line)}
+.line-kinds button::before{content:"";width:34px;border-top:2px solid currentColor}
+.line-kinds [data-pattern=dashed]::before{border-top-style:dashed}
+.line-kinds [data-pattern=dotted]::before{border-top-style:dotted}
+.canvas .studio-panel .line-kinds button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
+.canvas .source-popup{width:min(340px,calc(100% - 16px));max-height:min(420px,calc(100% - 16px));--cluster-paper:var(--raised)}
+
+/* The conversation beside the canvas */
+.brain-compose .quick-continue,.branch-chat button.link-button{font-weight:580;font-size:12px;color:var(--accent-ink)}
+.brain-compose .quick-continue{background:var(--accent-soft);border-color:transparent;min-height:36px}
+.branch-chat{margin:0 0 12px;padding-bottom:12px;border-bottom:1px solid var(--line);line-height:1.5}
+.branch-chat>small{color:var(--text-2)}
+.branch-chat h2{margin:4px 0;font-size:16px;font-weight:620}
+.branch-chat .link-button{gap:6px}
+@container (max-width:570px){
+  .canvas .canvas-toolbar{left:8px;bottom:8px;max-width:calc(100% - 16px);flex-wrap:wrap}
+  .canvas .canvas-toolbar button.canvas-add{padding-inline:5px;font-size:11px}
+  .canvas .canvas-search{left:8px;top:8px}
+  .canvas-keys{display:none}
+}
+/* A focused line shows its ends and handles. A box around it would only cut through its neighbours. */
+.canvas .react-flow__edge:is(:focus,:focus-visible){outline:none}
+
+/* Sockets: their names, and the buttons that add more */
+.port-row:has(.port-name),.group-port-label{pointer-events:auto}
+.canvas .port-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.canvas .port-name.is-auto{opacity:.55}
+.port-band{position:absolute;left:0;right:0;height:14px;pointer-events:none}
+.port-band.is-inputs{top:9px}
+.port-band.is-outputs{bottom:9px}
+.port-band .port-row{position:absolute;transform:translateX(-50%);justify-content:center;height:14px}
+.canvas .flow-node input.port-name-input.port-name-input:not([type=checkbox]),.canvas .flow-group input.port-name-input.port-name-input:not([type=checkbox]){width:100%;min-width:72px;min-height:18px;height:18px;padding:0 5px;outline-offset:0;outline-width:1px;box-shadow:none;font:500 11px/1.2 var(--font);color:var(--text);background:var(--surface);border:1px solid var(--accent);border-radius:5px}
+.group-port-label:has(.port-name-input){overflow:visible;z-index:6;max-width:none!important}
+.canvas .port-edit{position:relative;display:block;width:100%;min-width:92px}
+.canvas .flow-node .port-edit input.port-name-input.port-name-input:not([type=checkbox]),.canvas .flow-group .port-edit input.port-name-input.port-name-input:not([type=checkbox]){padding-right:19px}
+.canvas .port-remove{position:absolute;right:1px;top:1px;width:16px;height:16px;min-height:0;padding:0;display:grid;place-items:center;border:0;border-radius:4px;color:var(--text);background:none;pointer-events:auto}
+.canvas .port-remove:hover{color:var(--negative);background:var(--hover)}
+.canvas .port-add{pointer-events:auto;position:absolute;z-index:7;height:18px;min-height:18px;padding:0 3.5px;gap:3px;display:inline-flex;align-items:center;font:600 11px/1 var(--font);color:var(--text);background:var(--surface);border:1px solid var(--line-2);border-radius:999px;box-shadow:0 2px 8px #0004;white-space:nowrap;animation:port-add 140ms var(--ease)}
+.canvas .port-add.is-inputs{right:calc(100% - 9px);flex-direction:row-reverse;transform-origin:calc(100% - 9px) 0}
+.canvas .port-add.is-outputs{left:calc(100% - 9px);transform-origin:9px 0}
+.canvas .port-add.is-vertical{right:auto;flex-direction:row;transform-origin:9px 50%}
+.canvas .port-add.is-vertical.is-inputs{top:-9px}
+.canvas .port-add.is-vertical.is-outputs{bottom:-9px}
+.canvas .port-add span{padding:0 4px 0 1px}
+.canvas .port-add.is-inputs:not(.is-vertical) span{padding:0 1px 0 4px}
+/* Keeps the way from the socket to the button open. */
+.canvas .port-add::before{content:"";position:absolute;inset:-8px}
+.canvas .port-add:hover{color:var(--accent-ink);border-color:var(--accent)}
+.react-flow__node.dragging .port-add{display:none}
+@keyframes port-add{from{opacity:0;transform:scale(.7)}}
+@media (prefers-reduced-motion:reduce){.canvas .port-add{animation:none}}
+
+/* Who does the step can be changed where it is named */
+.node-model-spot{display:inline-flex;min-width:0;max-width:100%;pointer-events:auto}
+.canvas button.node-model{display:inline-flex;min-width:0;max-width:100%;min-height:0;height:auto;padding:0;border:0;border-radius:6px;background:none;color:inherit;font:inherit;box-shadow:none}
+.canvas button.node-model:is(:hover,[aria-expanded=true]){background:color-mix(in srgb,currentColor 16%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,currentColor 16%,transparent)}
+.canvas button.node-model .agent-mark{overflow:hidden;text-overflow:ellipsis}
+
+/* The pin: a node that stays where it is */
+.canvas .pin-button{pointer-events:auto;flex:none;width:20px;height:20px;min-height:20px;padding:0;display:inline-grid;place-content:center;color:var(--text-2);background:var(--surface);border:1px solid var(--line-2);border-radius:6px;box-shadow:none}
+.canvas .pin-button:hover{color:var(--accent-ink);border-color:var(--accent)}
+.canvas .pin-button[aria-pressed=true]{color:var(--accent-ink);background:var(--accent-soft);border-color:var(--accent)}
+.canvas .pin-button[aria-pressed=true] path{fill:currentColor}
+.canvas .group-head .pin-button{width:24px;height:24px}
+
+.studio-panel .fill-colors{display:flex;gap:5px;padding:6px 8px}
+.canvas .edit-popup .fill-colors button{width:18px;height:18px;min-height:18px;padding:0;border-radius:50%;background:var(--fill,linear-gradient(135deg,var(--surface) 46%,var(--text-3) 46% 54%,var(--surface) 54%));border:1px solid var(--line-2)}
+.canvas .edit-popup .fill-colors button:is(:hover,:focus-visible){background:var(--fill,linear-gradient(135deg,var(--surface) 46%,var(--text-3) 46% 54%,var(--surface) 54%));outline:2px solid var(--accent);outline-offset:1px}
+.canvas .edit-popup .fill-colors button[aria-pressed=true]{outline:2px solid var(--text);outline-offset:1px}
+
+/* What the user wrote down for a step, under its title. */
+.canvas .node-meta.node-answer { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; font-weight: 600; opacity: 1; }
+
+/* The arrows wait until every card is in its place. */
+.canvas[data-folding] .flow-triangle:not([d]){display:none}
+.canvas .pin-button.is-fill[data-empty]{color:var(--accent-ink);border-color:var(--accent)}
+/* The ring already shows which node is in hand. */
+.canvas .react-flow__node:focus-visible:has(>:is(.is-selected)){outline:none}
+/* While the board changes over, a line is drawn between its old and its new course. */
+.react-flow__edge[data-glide]>:not(.glide-line),.wire-bridge[data-glide]{visibility:hidden}
+.glide-line{pointer-events:none}.wire-tip{visibility:visible}
+.glide-sheet{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none;z-index:199}.glide-sheet>path{fill:none}
+.glide-goo{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none;z-index:199}
+.glide-ghosts{position:absolute;left:0;top:0;pointer-events:none;z-index:199}.glide-ghosts.is-over{z-index:202}.glide-ghosts.is-over :is(.node-ring,.link-frame,.react-flow__handle,.pin-button){display:none}
+.glide-sheet.is-in,.glide-goo.is-in{z-index:203}.glide-ghosts.is-in{z-index:204}.glide-ghosts.is-floor{z-index:202}.glide-ghosts.is-in :is(.node-ring,.pin-button){visibility:hidden}.is-head .flow-group>:not(.group-head){visibility:hidden}.canvas .is-head .flow-group>.group-head{background:none!important}
+/* Its body is on the liquid sheet. */
+.is-bare :is(.face,.group-frame,.flow-node)::before{background:none!important}.is-bare :is(.face,.group-frame){background:none!important;border-color:transparent!important;box-shadow:none!important}.is-bare .node-shape{visibility:hidden}
+.canvas[data-folding] .edge-label{opacity:0;transition:none}

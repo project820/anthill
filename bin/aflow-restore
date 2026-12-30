@@ -1,0 +1,36 @@
+#!/bin/zsh
+set -e
+umask 077
+SRC="${0:A:h:h}"
+. "$SRC/bin/aflow-cli-i18n.sh"
+export AFLOW_CLI_LANG
+keep=false
+typeset -a paths
+for one in "$@"; do
+  if [[ "$one" == --keep-automations ]]; then keep=true; else paths+=("$one"); fi
+done
+if (( ${#paths} != 2 )); then
+  print -ru2 -- "$(aflow_cli_message '사용법은 aflow-restore <백업 날짜 폴더> <새 자료 폴더> [--keep-automations]입니다.')"
+  exit 1
+fi
+NODE="$("$SRC/scripts/aflow-machine" --node)"
+from="${paths[1]:a}" dest="${paths[2]:a}"
+cd "$SRC"
+exec "$NODE" --disable-warning=ExperimentalWarning --import tsx --input-type=module - "$from" "$dest" "$keep" <<'JS'
+import { tr } from '@aflow/core';
+import { cliLocale } from './bin/aflow-cli-i18n.ts';
+import { restoreBackup } from './packages/server/src/backup.ts';
+const locale = cliLocale(process.env.AFLOW_CLI_LANG);
+const [from, dest, keep] = process.argv.slice(2);
+try {
+  const count = await restoreBackup(from, dest, keep === 'true', locale);
+  console.log(tr(locale, '보드 {0}개를 복원했습니다.', count));
+  console.log(tr(locale, keep === 'true' ? '시각이나 다른 보드로 시작하는 자동화는 켜 두었습니다. 지금까지 밀린 예약은 건너뜁니다. 폴더로 시작하는 자동화는 껐으니 폴더를 확인한 뒤 켜 주세요.' : '자동화를 모두 껐습니다.'));
+  console.log(tr(locale, '백업 당시 실행 중이거나 대기 중이던 실행은 취소했습니다.'));
+  console.log(tr(locale, '휴대폰과 Mac 알림은 기기마다 다시 켜 주세요.'));
+  console.log(tr(locale, '이 자료로 열려면 켜져 있는 Anthill을 끄고 AFLOW_DATA에 새 자료 폴더를 지정해 켜 주세요. {0}', dest));
+} catch (error) {
+  console.error(tr(locale, '복원하지 못했습니다. {0}', error.message));
+  process.exitCode = 1;
+}
+JS

@@ -1,0 +1,62 @@
+.basis-editor {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 17;
+  box-sizing: border-box;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  width: min(360px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  padding: 14px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-pop);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.basis-editor-header,
+.basis-editor li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.basis-editor :is(h2, h3, p, ul) { margin: 0; }
+.basis-editor h2 { font-size: 16px; }
+.basis-editor h3 { font-size: 13px; }
+.basis-editor p { color: var(--text-2); }
+.basis-editor .basis-editor-title { color: var(--text); font-weight: 600; }
+.basis-editor :is(section, ul, form, label) { display: grid; gap: 6px; }
+.basis-editor ul { padding: 0; list-style: none; }
+.basis-editor button { min-height: 32px; }
+.basis-editor li > button:last-child { flex: none; }
+.basis-editor .basis-editor-item {
+  flex: 1;
+  display: block;
+  min-width: 0;
+  text-align: left;
+  color: var(--accent-ink);
+  overflow-wrap: anywhere;
+}
+.basis-editor-item small { display: block; color: var(--text-2); }
+.basis-editor .basis-editor-back { text-align: left; }
+.basis-editor details { border-top: 1px solid var(--line); padding-top: 8px; }
+.basis-editor summary { cursor: pointer; font-weight: 600; }
+.basis-editor form { margin-top: 8px; }
+.basis-editor :is(input, select) { box-sizing: border-box; width: 100%; min-width: 0; }
+.basis-editor select { text-overflow: ellipsis; }
+.basis-editor-status:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

@@ -1,0 +1,15 @@
+node_modules/
+dist/
+dist-lab/
+.sandbox/
+data/
+*.log
+*.db
+*.db-*
+*.sqlite*
+.env
+.env.*
+.DS_Store
+.mcp.json
+.codex/config.toml
+.agents/mcp_config.json

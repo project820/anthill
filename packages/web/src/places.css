@@ -1,0 +1,55 @@
+/* Where a board runs, in the list, and where all of them are kept, at the foot of the sidebar. */
+.board-place{display:block;min-width:0;margin-top:1px;font-size:11px;font-weight:400;line-height:1.35;color:var(--text-2);white-space:normal;overflow-wrap:anywhere}
+.sidebar-status .kept-at{color:var(--text-2);overflow-wrap:anywhere}
+.kept-at>svg{margin-right:4px;vertical-align:-2px}
+
+/* The Macs and the way of a board, drawn from the list itself. */
+.place-map{margin:12px 0 0;padding:16px;border-radius:var(--r-panel);background:var(--sunken);box-shadow:inset 0 0 0 1px var(--line)}
+.place-map>div{position:relative}
+.place-map ul{list-style:none}
+.place-map svg{display:block;flex:none}
+.place-map>div>svg{position:absolute;inset:0;overflow:visible}
+.place-map path[data-line]{fill:none;stroke:var(--field-line);stroke-width:1.5;stroke-linecap:round;animation:map-in 500ms var(--ease)}
+.place-map path[data-line=off]{stroke-dasharray:2 6}
+.place-map path[data-line=free]{stroke:var(--line-2);stroke-dasharray:4 6}
+.place-map path[data-line=waiting]{stroke:var(--accent);stroke-dasharray:4 6;animation:map-wait 900ms linear infinite}
+.map-card,.map-slot{position:absolute;translate:-50% -50%;transition:left 500ms var(--ease),top 500ms var(--ease);animation:map-in 500ms var(--ease)}
+.map-card{display:grid;align-content:center;gap:1px;height:84px;padding:0 12px;border-radius:var(--r-card);background:var(--surface);box-shadow:0 0 0 1px var(--line-2),0 2px 8px rgb(0 0 0/.05)}
+.map-card.is-keeper{height:100px;padding:0 14px}
+.map-card[data-off]{background:var(--sunken);box-shadow:none;border:1px dashed var(--field-line);color:var(--text-2)}
+.map-card b,.map-card>small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.map-card b{font-size:13px;font-weight:600;line-height:1.4}
+.place-map small{font-size:11.5px;line-height:1.4;color:var(--text-2)}
+.map-top{display:flex;align-items:center;gap:7px;min-height:26px}
+.map-top .icon-button{margin:0 -7px 0 auto}
+.place-map .map-state{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.map-slot{height:84px}
+.map-slot>*{display:grid;place-items:center;place-content:center;gap:5px;width:100%;height:100%;border:1px dashed var(--field-line);border-radius:var(--r-card);background:var(--sunken);font-size:12.5px;color:var(--text)}
+.map-slot>button:hover:not(:disabled){border-color:var(--accent);background:var(--surface)}
+.map-slot>.map-wait{border-color:var(--accent)}
+.map-courier{--trip:5200ms;position:absolute;left:0;top:0;display:grid;place-items:center;width:26px;height:26px;border-radius:9px;background:var(--surface);color:var(--accent-ink);box-shadow:0 0 0 1px var(--accent),0 3px 10px rgb(0 0 0/.12);offset-rotate:0deg;animation:map-trip var(--trip) linear both}
+.map-courier>svg{grid-area:1/1}
+.map-courier>svg:first-child{animation:map-out var(--trip) step-end both}
+.map-courier>svg:last-child{color:var(--positive);animation:map-back var(--trip) step-end both}
+/* Lies over the card, and must not take its clicks. */
+.map-run{position:absolute;inset:-1px;pointer-events:none;border-radius:inherit;box-shadow:0 0 0 2px var(--accent),0 0 0 6px var(--accent-soft);opacity:0;animation:map-run 5200ms ease-in-out both}
+@keyframes map-trip{0%{offset-distance:0%;animation-timing-function:cubic-bezier(.45,0,.3,1)}32%,60%{offset-distance:100%;animation-timing-function:cubic-bezier(.45,0,.3,1)}92%,100%{offset-distance:0%}}
+@keyframes map-out{0%{opacity:1}46%,100%{opacity:0}}
+@keyframes map-back{0%{opacity:0}46%,100%{opacity:1}}
+@keyframes map-run{0%,28%{opacity:0}36%,54%{opacity:1}64%,100%{opacity:0}}
+@keyframes map-in{from{opacity:0}}
+@keyframes map-wait{to{stroke-dashoffset:-10}}
+.map-notes{list-style:none;display:grid;gap:4px;margin-top:10px;font-size:12px;color:var(--text-2)}
+.map-notes b{font-weight:600;color:var(--text)}
+.machine-settings .machine-edit{gap:8px;margin-top:14px}
+.settings-body .map-joined{display:flex;align-items:center;gap:6px;color:var(--text);font-weight:500}
+.map-joined svg{flex:none;color:var(--positive)}
+.map-more{margin-top:12px;font-size:12.5px;color:var(--text-2)}
+.map-more summary{width:fit-content;padding:4px 0;cursor:pointer}
+.map-more ul{display:grid;gap:4px;padding:4px 0 0 18px}
+@media(max-width:640px){.place-map{padding:12px}.map-card{padding:0 10px}}
+@media(prefers-reduced-motion:reduce){
+  .map-card,.map-slot,.map-run,.place-map path[data-line],.map-courier,.map-courier>svg{animation:none;transition:none}
+  .map-courier{offset-distance:50%}
+  .map-courier>svg:last-child{display:none}
+}

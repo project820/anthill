@@ -1,0 +1,87 @@
+.canvas-run-summary {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  max-width: min(420px, 45%);
+  padding: 6px 9px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.canvas:has(.group-bar) .canvas-run-summary { top: 60px; }
+.run-version-warning { color: var(--warning); }
+.run-route { pointer-events: none; stroke: var(--positive); }
+.run-route-waiting { stroke: var(--warning); }
+.run-route-working { stroke: var(--accent); }
+.run-route-superseded { stroke: var(--text-3); stroke-dasharray: 3 6; }
+.step-rejected > .node-ring { border-color: var(--negative); }
+.step-badge.step-rejected { --state: var(--negative); }
+.step-label.step-rejected { color: var(--negative); }
+.flow-node .kind-chip { max-width: calc(100% - 20px); }
+.flow-node .kind-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.run-section-heading { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.run-resume { background: var(--raised); }
+.run-resume a, .steps-table a { color: var(--accent-ink); text-underline-offset: 2px; }
+.run-resume > a { justify-self: start; }
+.run-last-step, .run-next-list { font-size: 12px; }
+.run-next-list, .run-arrivals { list-style: none; padding: 0; }
+.run-next-list { display: grid; gap: 8px; }
+.run-next-list li {
+  display: grid;
+  gap: 4px;
+  border-left: 2px solid var(--warning);
+  padding: 4px 0 4px 9px;
+}
+.run-step-selected { background: var(--accent-soft); }
+.run-visit {
+  overflow: hidden;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-control);
+  padding: 8px 10px;
+  font-size: 12px;
+}
+.run-visit summary { cursor: pointer; }
+.run-visit :is(p, pre, ul, .run-visit-evidence) { margin-top: 6px; }
+.run-visit pre {
+  max-height: 220px;
+  overflow: auto;
+  padding: 8px;
+  border-radius: var(--r-small);
+  background: var(--sunken);
+  white-space: pre-wrap;
+}
+.run-visit-evidence { border-top: 1px solid var(--line); }
+.run-evidence-note { white-space: pre-wrap; }
+.run-arrivals li { display: grid; gap: 2px; }
+.run-arrivals code { color: var(--text-3); }
+.run-check-note { display: grid; gap: 4px; margin: 8px 0; }
+.run-check-note textarea { resize: vertical; width: 100%; }
+
+@media (max-width: 800px) {
+  .canvas-run-summary { max-width: calc(100% - 32px); }
+}
+
+/* Who does each step on the way */
+.who-does ol { display: grid; margin: 10px 0; padding: 0; list-style: none; }
+.who-does li { display: grid; grid-template-columns: 20px minmax(0, 1fr) 126px; align-items: center; gap: 2px 8px; padding: 6px 0; border-top: 1px solid var(--line); }
+.step-number { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-size: 11px; color: var(--on-primary); background: var(--primary-fill); font-variant-numeric: tabular-nums; }
+.who-does li[data-left] .step-number { color: var(--text-2); background: none; box-shadow: inset 0 0 0 1.5px var(--field-line); }
+.who-does .step-title { display: grid; justify-items: start; gap: 1px; min-width: 0; width: 100%; min-height: 32px; padding: 0; border: 0; background: none; text-align: left; font-weight: 500; grid-template-columns: minmax(0, 1fr); justify-content: start; }
+.step-title b, .step-title small { max-width: 100%; overflow-wrap: anywhere; }
+.step-title b { font-weight: 550; font-size: 13px; }
+.step-title small { font-size: 11.5px; color: var(--text-2); }
+.who-does li select { min-width: 0; min-height: 30px; font-size: 12px; }
+.who-does li[data-left] select { border-color: var(--accent); color: var(--accent-ink); }
+.step-fields { grid-column: 2 / -1; display: grid; gap: 10px; min-width: 0; padding: 6px 0 8px; }
+.who-does .step-number[data-passed] { color: var(--text-3); background: none; }
+.run-again > summary { padding: 12px 16px; font-size: 13px; cursor: pointer; }

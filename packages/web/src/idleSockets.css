@@ -1,0 +1,11 @@
+/* Keep React Flow's handle and hit area intact. Reveal both drag and click targets. */
+.canvas .idle-socket-glyph { opacity: 0; }
+.canvas .react-flow__node:is(:hover, :active, :focus-within, .selected) .idle-socket-glyph,
+.canvas .flow-node.is-selected .idle-socket-glyph,
+.canvas .react-flow__nodes:has(.react-flow__handle:is(.connectingfrom, .connectingto, .clickconnecting)) .idle-socket-glyph {
+  opacity: 1;
+}
+
+/* An unused handle is an editing affordance, not a direction indicator. */
+.canvas .idle-socket-glyph path { opacity: 0; }
+.canvas .idle-socket-glyph circle { stroke: var(--canvas-ink); stroke-width: 1; }

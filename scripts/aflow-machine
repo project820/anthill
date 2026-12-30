@@ -1,0 +1,24 @@
+#!/bin/bash
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# The installer can translate the Node error before Node is available.
+if [ -r "$DIR/scripts/aflow-install-messages.sh" ]; then
+  . "$DIR/scripts/aflow-install-messages.sh"
+fi
+pick_node() {
+  for c in "$AFLOW_NODE" /opt/homebrew/opt/node@24/bin/node /opt/homebrew/opt/node@22/bin/node "$(command -v node)"; do
+    [ -n "$c" ] && [ -x "$c" ] && "$c" -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22||a===22&&b>=13?0:1)' >/dev/null 2>&1 && { echo "$c"; return; }
+  done
+  if command -v aflow_install_message >/dev/null 2>&1; then
+    aflow_install_message node >&2
+  else
+    printf '%s\n' 'Node 22.13 이상이 필요합니다. Node를 설치하거나 AFLOW_NODE에 경로를 지정해 주세요.' >&2
+  fi
+  exit 1
+}
+NODE="$(pick_node)" || exit 1
+if [ "${1:-}" = --node ]; then printf '%s\n' "$NODE"; exit; fi
+if [ -z "${AFLOW_LOCALE+x}" ] && command -v aflow_install_locale >/dev/null 2>&1; then
+  export AFLOW_LOCALE="$(aflow_install_locale)"
+fi
+cd "$DIR" || exit 1
+exec "$NODE" --disable-warning=ExperimentalWarning --import tsx packages/server/src/machine-main.ts

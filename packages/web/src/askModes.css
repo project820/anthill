@@ -1,0 +1,39 @@
+.ask-modes { position: relative; min-width: 0; }
+.ask-modes .segmented button { min-width: 0; min-height: 30px; padding: 3px; font-size: 12px; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+/* Longer words take the room that shorter ones leave. */
+:root:not(:lang(ko)) .ask-modes .segmented button { flex: 1 1 auto; overflow-wrap: break-word; min-width: min-content; }
+.mode-tip { position: absolute; z-index: 30; left: 0; right: 0; bottom: calc(100% + 8px); padding: 10px; border: 1px solid var(--line-2); border-radius: var(--r-card); color: var(--text); background: var(--surface); box-shadow: var(--shadow-pop);
+  pointer-events: none; opacity: 0; transform: translateY(6px); visibility: hidden; transition: opacity 180ms var(--ease), transform 180ms var(--ease), visibility 0s 180ms; }
+.mode-tip[data-open] { opacity: 1; transform: none; visibility: visible; transition-delay: 0s; }
+.mode-tip > div { animation: tip-change 160ms var(--ease); }
+.mode-tip svg { display: block; width: 100%; border-radius: var(--r-control); background: var(--bg); }
+.mode-tip p { margin-top: 8px; font-size: 12.5px; line-height: 1.55; color: var(--text-2); overflow-wrap: anywhere; }
+.mode-tip:lang(ko) p { word-break: keep-all; }
+.mode-tip p b { margin-right: 4px; color: var(--text); font-weight: 600; }
+.tip-card rect { fill: var(--surface); stroke: var(--field-line); }
+.tip-card-label { display: grid; place-items: center; height: 100%; padding: 0 2px; overflow-wrap: anywhere; text-align: center; font-size: 10px; line-height: 1.1; color: var(--text); }
+.tip-badge text { fill: var(--text); font-size: 11px; text-anchor: middle; }
+.tip-wire, .tip-arrow, .tip-lines path { fill: none; stroke: var(--text-3); stroke-width: 1.5; stroke-linecap: round; }
+.tip-lines path { stroke: var(--field-line); stroke-width: 5; }
+.tip-card.tip-in rect, .tip-card.tip-pick rect { stroke: var(--accent); fill: var(--accent-soft); }
+.tip-wire.tip-draw, .tip-wire.tip-pick { stroke: var(--accent); }
+.tip-card.tip-ask rect { stroke: var(--warning); fill: var(--surface); }
+.tip-badge circle { fill: var(--warning); }
+.tip-badge text { fill: var(--surface); font-weight: 700; }
+.tip-out { opacity: .3; }
+.tip-wire.tip-old { opacity: 0; }
+@keyframes tip-change { from { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .tip-in { animation: tip-in 3.6s var(--ease) infinite both; transform-box: fill-box; transform-origin: center; }
+  .tip-draw { stroke-dasharray: 1; animation: tip-draw 3.6s var(--ease) infinite both; }
+  .tip-out { animation: tip-out 3.6s var(--ease) infinite both; }
+  .tip-old { animation: tip-old 3.6s var(--ease) infinite both; }
+  .tip-lines path { stroke-dasharray: 200; animation: tip-write 3.6s linear infinite both; }
+  .d1 { animation-delay: .1s; } .d2 { animation-delay: .4s; } .d3 { animation-delay: .7s; }
+}
+@keyframes tip-in { 0%, 8% { opacity: 0; transform: scale(.86); } 20%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes tip-draw { 0%, 4% { stroke-dashoffset: 1; opacity: 1; } 18%, 92% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes tip-out { 0%, 22% { opacity: 1; } 34%, 92% { opacity: .25; } 100% { opacity: 1; } }
+@keyframes tip-old { 0%, 8% { opacity: 1; } 16%, 96% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes tip-write { 0% { stroke-dashoffset: 200; } 14%, 100% { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .mode-tip, .mode-tip > div { transition: none; animation: none; } }

@@ -1,0 +1,117 @@
+.submarine-entry{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.submarine-entry svg{color:#0f9c9c}
+.submarine-entry[aria-pressed=true]{border-color:#17b3b3;background:rgb(23 179 179 / .12)}
+/* Placed in the board's own column, so the side panel never shifts it. */
+.submarine-bar{position:absolute;grid-column:1/2;grid-row:1;z-index:71;left:50%;bottom:72px;transform:translateX(-50%);width:min(620px,calc(100% - 32px));display:grid;grid-template-columns:minmax(0,1fr);gap:10px;overflow-wrap:anywhere;padding:12px 14px;
+  color:var(--text);background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r-panel);box-shadow:var(--shadow-pop)}
+.submarine-bar:has(.submarine-consent,.submarine-dialogue-items,.submarine-dialogue-answer){max-height:calc(100% - 80px);overflow:auto}
+.submarine-bar[data-phase=working],.submarine-bar[data-phase=saving]{border-color:#17b3b3}
+/* In a talk the board stays in sight: one line for what is heard and answered, and one for a card. The rest is in the tab beside it. */
+.submarine-bar[data-talk]{gap:6px;width:min(680px,calc(100% - 32px));padding:6px 8px 6px 10px}
+.submarine-bar[data-talk] .submarine-proposal{padding:4px 4px 4px 10px}
+.submarine-bar[data-talk=aside] :is(.submarine-words p,.submarine-proposal strong){max-height:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* With that tab out of sight a little of the answer and all that has to be known before saving are read here. */
+.submarine-bar[data-talk=alone] .submarine-words p[role]{max-height:4.500em}
+.submarine-bar[data-talk=alone] .submarine-proposal>div{max-height:min(132px,22dvh);overflow:auto}
+.submarine-status{display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-height:30px}
+.submarine-status p{flex:1;min-width:0;margin:0;font-size:13px;line-height:1.5}
+.submarine-status p[data-tone=error]{color:var(--negative)}
+.submarine-status p[data-tone=done]{color:var(--positive)}
+.submarine-words{flex:1 1 12em;min-width:0;display:grid;gap:1px}
+.submarine-caption{overflow:hidden;color:var(--text-2);text-overflow:ellipsis;white-space:nowrap;direction:ltr}
+.submarine-words .submarine-caption[data-open]{color:var(--text);font-weight:600}
+.submarine-mic{position:relative;flex:none;display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 10px 0 8px;overflow:hidden;border-radius:999px;
+  color:var(--text-2);background:var(--accent-soft);font-size:12px;font-weight:600}
+.submarine-mic[data-mic=on]{color:#0f7f7f;background:rgb(23 179 179 / .14)}
+.submarine-mic[data-speaking]{color:#fff;background:#0f8f8f}
+.submarine-mic[data-mic=muted]{color:var(--warning)}
+.submarine-level{position:absolute;inset:auto 0 0;height:3px}
+.submarine-level i{display:block;height:100%;background:currentColor;transform-origin:left;transition:transform .12s linear}
+.submarine-status button{flex:none;min-height:30px}
+.submarine-bar button{max-inline-size:100%;white-space:normal;overflow-wrap:anywhere}
+.submarine-status button svg,.submarine-proposal button svg,.submarine-stop :is(i,kbd){flex:none}
+.submarine-listen{border-color:#17b3b3;font-weight:600}
+.submarine-notice,.submarine-draft{margin:0;font-size:12px;line-height:1.5}
+.submarine-notice{color:var(--negative)}
+.submarine-draft{color:var(--text-2)}
+.submarine-scribe{margin:0;color:var(--text-3);font-size:11px;line-height:1.4}
+.submarine-words p[role]{max-height:7.500em;overflow:auto;white-space:pre-line;overflow-wrap:anywhere}
+.submarine-map{display:flex;flex-wrap:wrap;gap:2px 10px;margin:0;color:var(--text-3);font-size:12px;line-height:1.4}
+.submarine-map>span:first-child{flex:0 1 auto;min-width:0}
+.submarine-place{min-width:0;color:var(--text-2);overflow-wrap:anywhere}
+.submarine-luna{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:30px;font-size:12px;line-height:1.4}
+.submarine-luna>span{flex:1 1 10em;min-width:0;color:var(--text-2)}
+.submarine-luna>span[data-tone=error]{color:var(--negative)}
+.submarine-luna button{flex:none;min-height:30px}
+.submarine-luna .submarine-luna-open{border-color:#17b3b3;font-weight:600}
+.submarine-consent{display:grid;gap:8px;padding:12px;border-radius:var(--r-card);background:var(--accent-soft);font-size:12px;line-height:1.5}
+.submarine-consent strong{font-size:13px}
+.submarine-bar:has(>.submarine-consent>dl){grid-template-rows:minmax(0,1fr)}
+.submarine-consent:has(>dl){min-height:0;grid-template-rows:auto minmax(0,1fr) auto}
+.submarine-consent dl{display:grid;gap:6px;margin:0;min-height:0;overflow:auto;overscroll-behavior:contain;line-height:1.5}
+.submarine-consent dl:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.submarine-consent dl div{display:grid;grid-template-columns:minmax(0,min(30%,110px)) minmax(0,1fr);gap:8px}
+.submarine-consent dt{color:var(--text-2);font-weight:600}
+.submarine-consent dd{margin:0}
+.submarine-consent-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.submarine-consent-copy{display:grid;gap:6px;max-height:min(280px,40dvh);overflow:auto;overflow-wrap:anywhere}
+.submarine-consent-copy p,.submarine-dialogue-items p{margin:0}
+.submarine-consent-copy ul,.submarine-dialogue-answer ul{margin:0;padding-inline-start:1.4em}
+.submarine-dialogue-items{display:grid;gap:4px;max-height:min(120px,22dvh);margin:0;padding:2px;overflow:auto;list-style:none}
+.submarine-dialogue-items li{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;line-height:1.5}
+.submarine-dialogue-items p,.submarine-dialogue-answer li{white-space:pre-wrap;overflow-wrap:anywhere}
+.submarine-dialogue-items b{margin-inline-end:.6em;color:var(--text-2)}
+.submarine-dialogue-items button{flex:none;min-height:30px}
+.submarine-dialogue-answer,.submarine-memory{font-size:12px;line-height:1.5}
+.submarine-dialogue-answer{max-height:min(140px,24dvh);overflow:auto}
+.submarine-dialogue-answer strong,.submarine-memory summary{color:var(--text-2);font-weight:600}
+.submarine-memory summary{width:fit-content;cursor:pointer}
+.submarine-memory[open] summary{margin-block-end:4px}
+.submarine-consent-copy:focus-visible,.submarine-memory summary:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.submarine-talk{display:grid;gap:8px;max-height:min(220px,30vh);margin:0;padding:2px 0;overflow:auto;list-style:none;font-size:12px;line-height:1.5}
+.submarine-talk li{display:grid;grid-template-columns:minmax(0,76px) minmax(0,1fr);gap:8px}
+.submarine-talk p{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+.submarine-talk b{color:var(--text-2)}
+.submarine-stop{display:inline-flex;align-items:center;gap:6px;color:var(--negative);font-weight:600}
+.submarine-stop i{width:9px;height:9px;border-radius:2px;background:currentColor}
+.submarine-stop kbd{color:var(--text-3);font-size:11px}
+.submarine-choices{display:flex;flex-wrap:wrap;gap:6px}
+.submarine-choices span{flex:1}
+.submarine-choices .submarine-choice{border-color:#17b3b3;font-weight:600}
+.submarine-proposal{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;padding:10px 12px;border-radius:var(--r-card);background:var(--accent-soft)}
+.submarine-proposal>div{flex:1 1 16em;min-width:0;display:grid;gap:2px;font-size:12px;color:var(--text-2);overflow-wrap:anywhere}
+.submarine-proposal strong{font-size:13px;color:var(--text)}
+.submarine-steps{display:grid;gap:1px;margin:2px 0;padding-left:20px;color:var(--text)}
+.submarine-ways{display:flex;flex-wrap:wrap;gap:2px 8px}
+.submarine-ways b{color:var(--text);font-weight:600}
+.submarine-text{display:grid;gap:1px;margin:2px 0}
+.submarine-text p{max-height:120px;margin:0;overflow:auto;color:var(--text);line-height:1.5;white-space:pre-wrap}
+.submarine-text del{margin-right:3px;color:color-mix(in srgb,var(--negative) 70%,var(--text));background:color-mix(in srgb,var(--negative) 10%,transparent)}
+.submarine-text ins{color:color-mix(in srgb,var(--positive) 70%,var(--text));background:color-mix(in srgb,var(--positive) 12%,transparent);text-decoration:none}
+.submarine-proposal .primary{display:inline-flex;align-items:center;gap:5px}
+.submarine-say{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0}
+.submarine-field{display:grid;grid-template-columns:minmax(0,1fr);flex:1;min-width:0}
+.submarine-field input,.submarine-field span{grid-area:1/1;min-width:0}
+.submarine-field input{min-height:34px}
+.submarine-field span{align-self:center;z-index:1;padding:7px 9px;line-height:1.4;color:var(--text-2);pointer-events:none}
+.submarine-field span[data-filled]{visibility:hidden}
+.submarine-say button{flex:none;min-height:34px}
+/* What the words make of it so far, before it is asked for in earnest. */
+[data-submarine-draft=firm] :is(.preview-added,.preview-updated){opacity:.8}
+[data-submarine-draft=soft] :is(.preview-added,.preview-updated){opacity:.5}
+[data-submarine-draft=faded] :is(.preview-added,.preview-updated,.preview-deleted){opacity:.3}
+[data-submarine-draft] :is(.preview-added,.preview-updated){transition:opacity .16s}
+.submarine-proposal{transition:opacity .16s}
+.submarine-proposal[data-faded]{opacity:.5}
+.submarine-examples{display:flex;flex-wrap:wrap;gap:2px 12px;margin:0}
+.submarine-examples .link-button{margin:0;padding:0;min-height:24px;font-size:12px}
+@media (max-width:640px){
+  .submarine-bar{position:sticky;left:auto;bottom:8px;transform:none;width:auto;margin:8px}
+  .submarine-bar:has(>.submarine-consent>dl){max-height:calc(100dvh - 32px)}
+  .submarine-luna>span{flex-basis:100%;order:1}
+  .submarine-words{flex-basis:100%;order:3}
+  .submarine-bar[data-talk=aside] :is(.submarine-words p[role],.submarine-proposal strong){white-space:normal;overflow-wrap:anywhere}
+  .submarine-field,.submarine-proposal>div{flex-basis:100%}
+  .submarine-consent dl div{grid-template-columns:1fr;gap:2px}
+}
+@media (prefers-reduced-motion:reduce){.submarine-level i,.submarine-proposal,[data-submarine-draft] :is(.preview-added,.preview-updated){transition:none}}
