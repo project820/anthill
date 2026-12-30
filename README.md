@@ -1,6 +1,6 @@
-# Anthill 1.6.0
+# Anthill 1.6.1
 
 This tag keeps the release notes only. The public source code starts with 1.8.1.
 
-- [Release notes for 1.6.0](https://github.com/project820/anthill/releases/tag/v1.6.0)
+- [Release notes for 1.6.1](https://github.com/project820/anthill/releases/tag/v1.6.1)
 - [Anthill source code](https://github.com/project820/anthill)
