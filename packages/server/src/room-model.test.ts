@@ -1,3 +1,4 @@
+import { confirmedFetch, fakeTouch } from './confirm.fixture.ts';
 import { fakeProxy } from './seed.fixture.ts';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -160,12 +161,12 @@ test('주석의 명시 요청이 서버와 기존 어댑터를 거쳐 같은 주
   const {folder,executables,invoked}=await fixture(t);
   const proxy=await fakeProxy('gpt-6.1-terra');t.after(proxy.close);
   const dataDir=join(folder,'db');
-  const app=createApp({listModels:async()=>[],dataDir,activityHome:folder,cwd:folder,projectDir:folder,executables,
+  const app=createApp({ touch: fakeTouch,listModels:async()=>[],dataDir,activityHome:folder,cwd:folder,projectDir:folder,executables,
     openCodexUrl:proxy.url,humanToken:'fixture',assistantTimeoutMs:3000});
   try{
     const base=await app.listen(0,'127.0.0.1');
     const api=async(path:string,body?:object,key='fixture')=>{
-      const result=await fetch(base+'/api'+path,{method:body?'POST':'GET',body:JSON.stringify(body),
+      const result=await confirmedFetch(base+'/api'+path,{method:body?'POST':'GET',body:JSON.stringify(body),
         headers:{'x-human-token':key,'content-type':'application/json'}});
       assert.equal(result.status,200);
       return await result.json() as any;

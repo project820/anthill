@@ -1,12 +1,17 @@
+import './follow.test.ts';
 import { sampleContactFlow } from '../../core/src/sample.fixture.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { applyOps, type LintResult } from '@aflow/core';
 import { z } from 'zod';
-import { closeBoards } from './board.ts';
+import { currentTalk, programOf, talkOf, withTalk } from './talk.ts';
+import { boundFlow, closeBoards } from './board.ts';
 import { ACTOR, api, BASE, editorKey, mcpText } from './client.ts';
 import { compactDoc, toolDefs } from './tools.ts';
 
@@ -260,10 +265,15 @@ test('캔버스 핸드셰이크에 언어를 보내고 기존 관찰자 메시�
 });
 
 test('stdio 초기화와 도구 목록에 현지화된 지침을 노출한다', { timeout: 10_000 }, async (t) => {
+  const http = createServer((_req,res) => res.end('{"on":true}'));
+  await new Promise<void>(done => http.listen(0,'127.0.0.1',done));
+  t.after(() => { http.close(); });
+  const addr = http.address();
+  assert.ok(addr && typeof addr !== 'string');
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: ['--import', 'tsx', fileURLToPath(new URL('./main.ts', import.meta.url))],
-    env: { AFLOW_LOCALE: process.env.AFLOW_LOCALE ?? '', AFLOW_PROJECT: '', AFLOW_EDITOR_TOKEN: '' },
+    env: { AFLOW_URL:'http://127.0.0.1:'+addr.port, AFLOW_LOCALE: process.env.AFLOW_LOCALE ?? '', AFLOW_PROJECT: '', AFLOW_EDITOR_TOKEN: '' },
   });
   const client = new Client({ name: 'MCP locale test', version: '1.0.0' });
   t.after(() => client.close());
@@ -271,6 +281,7 @@ test('stdio 초기화와 도구 목록에 현지화된 지침을 노출한다', 
   assert.deepEqual(client.getServerVersion(), { name: 'agentic-flow', version: '0.3.0' });
   assert.equal(client.getServerCapabilities()?.resources?.subscribe, true);
   const instructions = client.getInstructions() ?? '';
+  assert.match(instructions.slice(0,512), /Anthill.*flow_create.*sketch/s);
   assert.match(instructions, /node_add.*quick_edit/s);
   assert.match(instructions, /run_next_step.*SKILL\.md.*run_submit_step/s);
   assert.match(instructions, /thread_claim.*flow_get.*thread_propose/s);
@@ -290,4 +301,181 @@ test('stdio 초기화와 도구 목록에 현지화된 지침을 노출한다', 
   assert.deepEqual(edit.inputSchema.required, ['flow_id', 'base_rev', 'ops']);
   const runStartTitles = ['실행 시작', 'Start run', '実行を開始', '开始运行', '開始執行', 'Iniciar ejecución', 'Démarrer l’exécution'];
   assert.equal(tools.find(({ name }) => name === 'run_start')?.title, runStartTitles[supported.indexOf(locale)]);
+});
+
+test('단계에서 시작한 MCP는 도구, 자원, 안내문을 공개하지 않는다', { timeout: 10_000 }, async t => {
+  const transport = new StdioClientTransport({
+    command: process.execPath, args: ['--import', 'tsx', fileURLToPath(new URL('./main.ts', import.meta.url))],
+    env: { AFLOW_STEP: '1', AFLOW_PROJECT: '', AFLOW_EDITOR_TOKEN: '' },
+  });
+  const client = new Client({ name: 'Claude Code', version: '1.0.0' });
+  t.after(() => client.close());
+  await client.connect(transport);
+  assert.equal(client.getInstructions(), undefined);
+  assert.equal(client.getServerCapabilities()?.tools, undefined);
+  assert.equal(client.getServerCapabilities()?.resources, undefined);
+});
+
+test('each program recognizes only its own valid conversation ID', () => {
+  const env = { CLAUDE_CODE_SESSION_ID: 'a_1-C', GROK_SESSION_ID: 'g_2-A' };
+  assert.equal(programOf('grok-shell-agentic-flow'), 'grok');
+  assert.deepEqual(talkOf('claude', { threadId: 'other' }, env), { program: 'claude', id: 'a_1-C' });
+  assert.deepEqual(talkOf('grok', undefined, env), { program: 'grok', id: 'g_2-A' });
+  assert.deepEqual(talkOf('codex', { threadId: 'b-2_' }, env), { program: 'codex', id: 'b-2_' });
+  assert.equal(talkOf(undefined, { threadId: 'other' }, env), undefined);
+  for (const threadId of ['', 'a\n', 'a:b', 'a'.repeat(129), 2]) assert.equal(talkOf('codex', { threadId }, env), undefined);
+});
+
+test('the conversation header is scoped to each request', async t => {
+  const headers: (string | null)[] = [];
+  t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
+    headers.push(new Headers(init.headers).get('x-anthill-talk'));
+    return new Response('{}');
+  });
+  await Promise.all(['one', 'two'].map(id => withTalk({ program: 'codex', id }, async () => {
+    await Promise.resolve();
+    assert.equal(currentTalk()?.id, id);
+    await api('GET', '/fixture');
+  })));
+  await api('GET', '/fixture');
+  assert.deepEqual(headers, ['codex:one', 'codex:two', null]);
+});
+
+test('stdio forwards Codex metadata and Claude and Grok session IDs to the local API', { timeout: 10_000 }, async () => {
+  const received: (string | undefined)[] = [];
+  const http = createServer((req, res) => {
+    if (req.url === '/api/offers') { res.end('{"on":false}'); return; }
+    const header = req.headers['x-anthill-talk'];
+    received.push(typeof header === 'string' ? header : undefined);
+    res.end('{"flows":[]}');
+  });
+  await new Promise<void>(done => http.listen(0, '127.0.0.1', done));
+  try {
+    const addr = http.address();
+    assert.ok(addr && typeof addr === 'object');
+    for (const [name, env, threadId, expected] of [
+      ['codex', {}, 'codex_10', 'codex:codex_10'],
+      ['Claude Code', { CLAUDE_CODE_SESSION_ID: 'claude-20' }, 'ignored-codex', 'claude:claude-20'],
+      ['grok-shell-agentic-flow', { GROK_SESSION_ID: 'grok_30' }, 'ignored-too', 'grok:grok_30'],
+      ['codex', {}, 'invalid:id', undefined],
+    ] as const) {
+      const transport = new StdioClientTransport({
+        command: process.execPath, args: ['--import', 'tsx', fileURLToPath(new URL('./main.ts', import.meta.url))],
+        env: { AFLOW_URL: 'http://127.0.0.1:' + addr.port, AFLOW_PROJECT: '', AFLOW_EDITOR_TOKEN: '', ...env } as Record<string, string>,
+      });
+      const client = new Client({ name, version: '1.0.0' });
+      try {
+        await client.connect(transport);
+        assert.doesNotMatch(client.getInstructions() ?? '', /sketch/);
+        const result = await client.callTool({ name: 'flow_list', arguments: {}, _meta: { threadId } });
+        assert.notEqual(result.isError, true);
+        assert.equal(received.at(-1), expected);
+      } finally { await client.close(); }
+    }
+    assert.equal(received.length, 4);
+  } finally { await new Promise<void>(done => http.close(() => done())); }
+});
+
+
+test('matching skills and sketch metadata', async t => {
+  const [a,b] = await Promise.all(['.agents','.claude'].map(dir => readFile(new URL('../../../'+dir+'/skills/agentic-flow/SKILL.md',import.meta.url),'utf8')));
+  assert.equal(a,b);
+  assert.match(a,/sketch: true/);
+  assert.match(a,/follow: true/);
+  for (const name of ['board_sync','flow_create']) {
+    const fields = tool(name).input(z);
+    for (const key of name==='board_sync' ? ['follow'] : ['sketch','summary']) assert.ok(fields[key].isOptional());
+  }
+  const doc = sampleContactFlow(), url = 'http://example.invalid/?board=f_sample';
+  t.mock.method(globalThis,'fetch',async (_url:string, options:RequestInit) => {
+    if (options.method === 'POST') {
+      assert.deepEqual(JSON.parse(String(options.body)),{title:'test',mode:'concept',sketch:true,summary:'test'});
+      return Response.json({doc,url});
+    }
+    return Response.json({flows:[doc.flow],talks:[{id:'codex:one',pages:[{flow_id:doc.flow.id}]}]});
+  });
+  const created = await tool('flow_create').run({title:'test',sketch:true,summary:'test'}) as any;
+  assert.equal(created.url,url);
+  for (const id of ['one','two']) {
+    const listed = await withTalk({program:'codex',id},() => tool('flow_list').run({})) as any;
+    assert.deepEqual(listed[0].sketch,{talk:'codex:one',mine:id==='one'});
+  }
+});
+
+test('a new page of a followed conversation is where the next edit goes', async t => {
+  const original = globalThis.WebSocket;
+  class MockSocket {
+    onopen?: () => void;
+    onmessage?: (event:{data:string}) => void;
+    constructor() { queueMicrotask(() => this.onopen?.()); }
+    send(line:string) {
+      const { type, flow_id } = JSON.parse(line), doc = sampleContactFlow();
+      doc.flow.id = flow_id;
+      if (type === 'hello') this.onmessage?.({data:JSON.stringify({type:'snapshot',doc,threads:[]})});
+    }
+    close() {}
+  }
+  globalThis.WebSocket = MockSocket as unknown as typeof WebSocket;
+  t.after(() => { closeBoards(); globalThis.WebSocket = original; });
+  const edited:string[] = [];
+  t.mock.method(globalThis,'fetch',async (url:string, options:RequestInit) => {
+    const path = url.slice(BASE.length), body = options.body ? JSON.parse(String(options.body)) : {};
+    if (options.method === 'POST' && path === '/api/flows') { const doc = sampleContactFlow(); doc.flow.id = 'f_new'; return Response.json({doc,url:'x'}); }
+    if (body.title === 'step') edited.push(path+' '+(body.flow_id ?? ''));
+    return Response.json({ok:true,rev:1,lint:{issues:[]}});
+  });
+  await withTalk({program:'claude',id:'draws'}, async () => {
+    await tool('board_sync').run({flow_id:'f_old',follow:true});
+    await tool('flow_create').run({title:'new',sketch:true});
+    await tool('node_add').run({title:'step',anchor:'root'}).catch(() => {});
+  });
+  assert.equal(edited.length,1);
+  assert.match(edited[0],/f_new/);
+});
+
+test('two MCP conversations keep distinct board cursors and follow commands', async t => {
+  const original = globalThis.WebSocket;
+  const doc = sampleContactFlow();
+  class MockSocket {
+    onopen?: () => void;
+    onmessage?: (event:{data:string}) => void;
+    constructor() { queueMicrotask(() => this.onopen?.()); }
+    send(line:string) {
+      if (JSON.parse(line).type === 'hello') this.onmessage?.({data:JSON.stringify({type:'snapshot',doc,threads:[]})});
+    }
+    close() {}
+  }
+  globalThis.WebSocket = MockSocket as unknown as typeof WebSocket;
+  t.after(() => { closeBoards(); globalThis.WebSocket = original; });
+  const calls:string[] = [];
+  t.mock.method(globalThis,'fetch',async (url:string, options:RequestInit) => {
+    calls.push([options.method,url.slice(BASE.length),new Headers(options.headers).get('x-anthill-talk')].join(' '));
+    return Response.json({ok:true});
+  });
+  const flow_id = doc.flow.id;
+  for (const program of ['grok','claude'] as const) {
+    const result = await withTalk({program,id:'one'},() => tool('board_sync').run({flow_id,follow:true})) as any;
+    assert.equal(result.mode,'snapshot');
+    const [command, words] = result.follow.run.split(' watch ');
+    assert.equal(words,flow_id+' --talk '+program+':one');
+    // The conversation's own shell may have none of our folders in its PATH.
+    assert.match(execFileSync('/bin/sh',['-c',command+' version'],{cwd:'/',env:{PATH:'/usr/bin:/bin',HOME:process.env.HOME,AFLOW_NODE:process.execPath,AFLOW_LOCALE:'en'},encoding:'utf8'}),/^Anthill \d/);
+  }
+  await withTalk({program:'grok',id:'one'},() => tool('board_leave').run({flow_id}));
+  const other = await withTalk({program:'claude',id:'one'},() => tool('board_sync').run({flow_id,follow:false})) as any;
+  assert.equal(other.mode,'idle');
+  assert.equal(withTalk({program:'claude',id:'one'},boundFlow),undefined);
+  // It can be told to stop with another board at hand than the one it follows.
+  for (const [id,follow] of [['f_a',true],['f_b',false]] as const) await withTalk({program:'claude',id:'one'},() => tool('board_sync').run({flow_id:id,follow}));
+  assert.equal(withTalk({program:'claude',id:'one'},boundFlow),undefined);
+  calls.length = 4;
+  assert.deepEqual(calls,['POST /api/follow grok:one','POST /api/follow claude:one','DELETE /api/follow grok:one','DELETE /api/follow claude:one']);
+  await withTalk({program:'claude',id:'many'}, async () => {
+    for(let i=0; i<20; i++) {
+      const id = 'f_'+i;
+      const result = await tool('board_sync').run({flow_id:id,follow:true}) as any;
+      assert.ok(result.follow.run.endsWith(' watch '+id+' --talk claude:many'));
+    }
+    await tool('board_leave').run({flow_id:'f_19'});
+  });
 });

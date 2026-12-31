@@ -142,6 +142,7 @@ export function useRealtime(flowId: string, api: Api, identity: Identity & { ses
   const [runs, setRuns] = useState<Run[]>([]);
   const [runsLoaded, setRunsLoaded] = useState(false);
   const [details, setDetails] = useState<Record<string, RunDetail>>({});
+  const [followers,setFollowers]=useState<import('@aflow/core').Follower[]>([]);
   const [people, setPeople] = useState<Record<string, Participant>>({});
   const [connection, setConnection] = useState<Connection>('connecting');
   const [pendingCount, setPendingCount] = useState(0);
@@ -280,6 +281,7 @@ export function useRealtime(flowId: string, api: Api, identity: Identity & { ses
       ws.onerror = () => ws.close();
       ws.onclose = (event) => {
         if (disposed) return;
+        setFollowers([]);
         if(event.code===1008&&['Access revoked','Flow removed','Board data damaged'].includes(event.reason)){
           window.clearTimeout(deadline);
           disposed=true;
@@ -313,6 +315,9 @@ export function useRealtime(flowId: string, api: Api, identity: Identity & { ses
         catch { note('실시간 서버 메시지를 읽을 수 없습니다.'); return; }
 
         switch (message.type) {
+          case 'followers':
+            setFollowers(message.followers);
+            break;
           case 'room_changed':
             refreshRoom();
             break;
@@ -447,7 +452,7 @@ export function useRealtime(flowId: string, api: Api, identity: Identity & { ses
   }, [flowId, api, identity, refresh, updateThread, updateRun, updateAssistant, refreshRoom, appendChat,setSyncError]);
 
   return {
-    collaboration, doc, confirmed, threads, runs, runsLoaded, details, people, connection, pendingCount, syncError, setSyncError, linksChanged,
+    collaboration, doc, confirmed, threads, runs, runsLoaded, details, people, followers, connection, pendingCount, syncError, setSyncError, linksChanged,
     titleDrafts,setTitleDrafts,edit: enqueueEdit, hasPending, reload, publishPresence, updateThread, updateRun, assistant, updateAssistant,
   };
 }

@@ -34,10 +34,10 @@ test('canvas catalog covers seven display variants and preserves interpolation a
       assert.deepEqual(substitutions(text), substitutions(source), source);
     }
   }
-  const key = 'Anthill 보드 {0}를 board_sync로 한 번만 읽고 함께 보자. 이후 단순 추가는 node_add, 수정은 quick_edit 한 번으로 처리해 줘. 연동 단계만 만들 때는 외부 조회 없이 편집만 해 줘.';
+  const key = 'Anthill 보드 {0}를 함께 보자. follow: true를 넣은 board_sync로 시작하고, 이후 단순 추가는 node_add, 수정은 quick_edit 한 번으로 처리해 줘. 연동 단계만 만들 때는 외부 조회 없이 편집만 해 줘.';
   for (const locale of appLocales) {
     const prompt = tr(locale, key, 'source_{0}_$&');
-    for (const token of ['source_{0}_$&','board_sync','node_add','quick_edit']) assert.ok(prompt.includes(token), locale);
+    for (const token of ['source_{0}_$&','board_sync','follow: true','node_add','quick_edit']) assert.ok(prompt.includes(token), locale);
     if (locale!=='ko') assert.doesNotMatch(prompt, /[가-힣]/u, locale);
   }
 });

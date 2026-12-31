@@ -2,7 +2,8 @@
 import type {
   Account, Door, SignedIn, Automation, AutomationDetail, AutomationView, BoardHit, BoardShelf, ChatMessage, MachineView, MachinesReply, RoomAgent, RoomState, AssistantFocusRequest, AssistantMessage, FlowMode, AgentName, Flow, FlowDoc, LintIssue, LintResult, Op, Run, RunDetail, StepPacket, StepStatus, TargetType, Thread, ThreadAnchor, TrustedCommand,
 } from '@aflow/core';
-import { SERVER } from '@aflow/core';
+import { SERVER, type CommandInvocation, type ConfirmCode } from '@aflow/core';
+import { Confirmations, shownCommand, type Question, type ShownCommand } from './confirmation.ts';
 import type { ModelCatalog, SkillInfo } from './harness.tsx';
 import { languageHeaders, getAppLocale, ui } from './i18n.ts';
 import type { AppLocale, SpeechLocale, PushDevice } from '@aflow/core';
@@ -72,7 +73,7 @@ export function googleReturn(): {code:string;state:string;} | {error:string;} | 
 }
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string, public issues?: LintIssue[]) { super(message); }
+  constructor(public status: number, message: string, public issues?: LintIssue[], public confirm?: Question, public code?: ConfirmCode) { super(message); }
 }
 
 export type ProjectCandidate = {
@@ -114,7 +115,19 @@ export function makeApi(identity: Identity, unauthorized?: () => void) {
   const harnessLists = new Map<string, { age: number; expiresAt: number; result: Promise<unknown> }>();
   let settingsWrites = Promise.resolve();
   let latestSettingsWrite: Promise<Settings> | undefined;
-  async function request<T>(path: string, method = 'GET', body?: unknown, human = false, signal?: AbortSignal, locale = getAppLocale()): Promise<T> {
+  let pass: string | undefined;
+  const confirmations = new Confirmations((path,method,body,signal,id)=>json(path,method,JSON.stringify(body),signal,getAppLocale(),id),()=>{pass=undefined;});
+  function request<T>(path: string, method = 'GET', body?: unknown, human = false, signal?: AbortSignal, locale = getAppLocale(), shown?: ShownCommand): Promise<T> {
+    const bytes = JSON.stringify(body);
+    const submit = (stop: AbortSignal, id?: string) => json<T>(path, method, bytes, signal ? AbortSignal.any([stop, signal]) : stop, locale, id);
+    // Serialize before asking so a pending result approval can reuse the previous receipt.
+    if (method==='POST' && /\/(?:decide|confirm|allow|room(?:\/members)?)$/.test(path)) return confirmations.request(submit,shown);
+    return json<T>(path,method,bytes,signal,locale).catch(error=>{
+      if (error instanceof ApiError && error.status===403 && error.confirm) return confirmations.request(submit,shown,error.confirm);
+      throw error;
+    });
+  }
+  async function json<T>(path: string, method: string, body: string | undefined, signal: AbortSignal | undefined, locale: AppLocale, id?: string): Promise<T> {
     // Fetch header values are byte strings. Keep ASCII actor names verbatim.
     const actor = /^[\x20-\x7e]+$/.test(identity.actor) ? identity.actor : encodeURIComponent(identity.actor);
     const headers = new Headers({ ...languageHeaders(), 'x-anthill-locale': locale, 'x-actor': actor });
@@ -122,23 +135,30 @@ export function makeApi(identity: Identity, unauthorized?: () => void) {
     if (identity.token) headers.set(identity.editor?'x-editor-token':'x-human-token', identity.token);
     if (body !== undefined) headers.set('content-type', 'application/json');
 
+    if(pass)headers.set('x-anthill-pass',pass);
+    if(id)headers.set('x-anthill-confirm',id);
     const before=path==='/lab'?cached:undefined;
     if(before)headers.set('if-none-match',before.tag);
     let response: Response;
     try {
-      response = await send(path, { method, headers, signal, redirect:'error', referrerPolicy:'same-origin', body: body === undefined ? undefined : JSON.stringify(body) });
+      response = await send(path, { method, headers, signal, redirect:'error', referrerPolicy:'same-origin', body,
+        keepalive: method==='DELETE'&&path.startsWith('/confirm/asks/') });
     } catch (error) {
       if (signal?.aborted) throw error;
       throw new Error(ui('서버에 연결할 수 없습니다. 서버가 켜져 있는지 확인해 주세요.'));
     }
+    const receipt=response.headers.get('x-anthill-pass');
+    if(receipt&&response.ok)pass=receipt;
+    if(response.status===401||path==='/session'&&method==='DELETE')confirmations.clear();
     if(response.status===304&&before)return before.value as T;
     const result = await response.json().catch(() => null);
     if (!response.ok) {
       const message = response.status===403&&path.startsWith('/lab')?ui('접근 제한'):
         typeof result?.error === 'string' ? result.error : response.status === 403 ? ui('이 창에서 사용할 수 없는 기능입니다.') : ui('요청을 처리하지 못했습니다. (오류 {0})', response.status);
-      throw new ApiError(response.status, message, result?.issues);
+      throw new ApiError(response.status, message, result?.issues, result?.confirm, result?.code);
     }
     if (result === null) throw new Error(ui('서버 응답을 읽을 수 없습니다.'));
+    if(path.startsWith('/confirm/devices')&&(method==='DELETE'||result.device))pass=undefined;
     if(path==='/lab'&&cached===before){
       const tag=response.headers.get('etag');
       cached=tag?{tag,value:result}:undefined;
@@ -153,7 +173,7 @@ export function makeApi(identity: Identity, unauthorized?: () => void) {
     return response.blob();
   }
 
-  const secret = () => { const headers = new Headers({ ...languageHeaders(), 'x-anthill-desktop': '1' }); if (identity.token) headers.set(identity.editor?'x-editor-token':'x-human-token', identity.token); return headers; };
+  const secret = () => { const headers = new Headers({ ...languageHeaders(), 'x-anthill-desktop': '1' }); if (identity.token) headers.set(identity.editor?'x-editor-token':'x-human-token', identity.token); if(pass)headers.set('x-anthill-pass',pass); return headers; };
   /** look: what a model sees of it, which is also what it looks like small. */
   async function file(flow: string, { id, name }: Pick<import('@aflow/core').FileRef, 'id' | 'name'>, look = false): Promise<Blob> {
     const response = await send('/flows/' + encodeURIComponent(flow) + '/files/' + id + '?' + new URLSearchParams({ name, ...(look && { look: '1' }) }), { headers: secret(), redirect: 'error', referrerPolicy: 'same-origin' });
@@ -197,7 +217,7 @@ export function makeApi(identity: Identity, unauthorized?: () => void) {
   const enableRoom=(id:string)=>request<RoomState>(flowPath(id)+'/room','POST',{});
 
   return {
-    watched,
+    watched, confirmations,
     brainRead:(id:string)=>request<import('@aflow/core').BrainState>(flowPath(id)+'/brainstorm','GET',undefined,true),
     brainCommand:(id:string,body:import('@aflow/core').BrainCommand)=>request<import('@aflow/core').BrainState>(flowPath(id)+'/brainstorm','POST',body,true),
     lab:()=>request<import('@aflow/core').LabState>('/lab','GET',undefined,true),
@@ -209,7 +229,13 @@ export function makeApi(identity: Identity, unauthorized?: () => void) {
     startGoogle: () => request<{url:string;state:string;}>('/session/google','POST',{}),
     finishGoogle: (code:string,state:string) => request<SignedIn>('/session/google/finish','POST',{code,state}),
     signOut: () => request<{ok:true;}>('/session','DELETE'),
-    listFlows: () => request<{ flows: Flow[]; viewer?:{role:Role;actor:string;desktop?:boolean;account?:Account;}; }>('/flows'),
+    listFlows: () => request<{ flows: Flow[]; talks?:import('@aflow/core').TalkView[]; viewer?:{role:Role;actor:string;desktop?:boolean;account?:Account;}; }>('/flows'),
+    keepSketch:(id:string,project_id?:string)=>request<{ok:true}>('/sketches/'+encodeURIComponent(id)+'/keep','POST',{project_id},true),
+    /** Deletes the pages the person was shown, and none drawn since. */
+    deleteTalk:(id:string,pages:string[])=>request<{ok:true}>('/talks/'+encodeURIComponent(id)+'?pages='+pages.join(),'DELETE',undefined,true),
+    stopFollower:(id:string,talk:string)=>request<{ok:true}>(flowPath(id)+'/followers/'+encodeURIComponent(talk),'DELETE',undefined,true),
+    offers:()=>request<{on:boolean}>('/offers'),
+    setOffers:(on:boolean)=>request<{on:boolean}>('/offers','POST',{on},true),
     speechModel: (signal?: AbortSignal) => request<SpeechModel>('/speech-model', 'GET', undefined, false, signal),
     installSpeechModel: (locale: SpeechLocale, target: string) =>
       request<SpeechModel>('/speech-model', 'POST', { locale, target, accepted: true }, true),
@@ -282,7 +308,7 @@ export function makeApi(identity: Identity, unauthorized?: () => void) {
     restartForUpdate: (commit: string, stop_runs: boolean) => request<UpdateState>('/update/restart', 'POST', { commit, stop_runs }, true),
     engines: () => request<{ grok: { installed: boolean; ready: boolean } }>('/engines'),
     connections: (again = false) => request<import('@aflow/core').Connections>('/connections' + (again ? '?again=1' : ''), 'GET', undefined, true),
-    connectTools: (agent: 'codex' | 'claude') => request<import('@aflow/core').Connections>('/connections', 'POST', { agent }, true),
+    connectTools: (agent: 'codex' | 'claude' | 'grok') => request<import('@aflow/core').Connections>('/connections', 'POST', { agent }, true),
     itemHistory: (id: string, item: string) => request<import('@aflow/core').ItemHistory>(flowPath(id) + '/history/' + encodeURIComponent(item)),
     getSettings: () => settingsWrites.then(() => request<Settings>('/settings')),
     putSettings: (body: Partial<Settings>) => {
@@ -315,7 +341,7 @@ export function makeApi(identity: Identity, unauthorized?: () => void) {
     deleteAutomation: (id:string) => request<{ok:true}>(automationPath(id),'DELETE'),
     runAutomation: (id:string,again?:number) => request<{automation:AutomationView}>(automationPath(id)+'/run','POST',{again}),
     stopAutomation: (id:string,run_id:string) => request<{automation:AutomationView}>(automationPath(id)+'/stop','POST',{run_id}),
-    allowAutomation: (id:string,node_id:string,hash:string|undefined,allow:boolean) => request<AutomationDetail>(automationPath(id)+'/allow','POST',{node_id,hash,allow},true),
+    allowAutomation: (id:string,node_id:string,hash:string|undefined,allow:boolean,shown?:ShownCommand) => request<AutomationDetail>(automationPath(id)+'/allow','POST',{node_id,hash,allow},true,undefined,undefined,shown),
     listRuns: (id: string) => request<{ runs: Run[] }>(flowPath(id) + '/runs'),
     /** agents: whose steps begin with the run. */
     startRun: (id: string, inputs: Record<string, unknown>, expected_rev?: number, expected_links?: LinkVersions, agents?: AgentName[]) =>
@@ -333,9 +359,9 @@ export function makeApi(identity: Identity, unauthorized?: () => void) {
     revokeTrustedCommand: (command: TrustedCommand) =>
       request<{ ok: true }>(flowPath(command.flow_id) + '/trusted/' + encodeURIComponent(command.node_id) + '/' + command.command_hash,
         'DELETE', undefined, true),
-    decide: (run: string, node: string, decision: 'approved' | 'rejected', args_hash: string, visit: number, always_allow?: boolean, note?: string) =>
+    decide: (run: string, node: string, decision: 'approved' | 'rejected', args_hash: string, visit: number, always_allow?: boolean, note?: string, command?: CommandInvocation) =>
       request<{ run: RunDetail }>(runPath(run) + '/approvals/' + encodeURIComponent(node) + '/decide', 'POST',
-        { decision, args_hash, visit, always_allow, note }, true),
+        { decision, args_hash, visit, always_allow, note }, true, undefined, undefined, shownCommand(args_hash,command)),
     confirm: (run: string, node: string, result: 'done' | 'failed', visit: number, note?: string) =>
       request<{ run: RunDetail }>(stepPath(run, node) + '/confirm', 'POST', { result, visit, note }, true),
     /** A question about Anthill itself. Nothing of a board goes with it. */

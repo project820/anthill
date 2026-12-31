@@ -2,20 +2,21 @@
   "name": "agentic-flow",
   "private": true,
   "license": "SEE LICENSE IN LICENSE.md",
-  "version": "1.8.1",
+  "version": "1.9.0",
   "type": "module",
   "workspaces": [
     "packages/core",
     "packages/server",
     "packages/web",
-    "packages/mcp"
+    "packages/mcp",
+    "packages/cli"
   ],
   "engines": {
     "node": ">=22.13"
   },
   "scripts": {
-    "test": "npm run test -w @aflow/core -w @aflow/server -w @aflow/web -w @aflow/mcp",
-    "typecheck": "tsc -p packages/core && tsc -p packages/server && tsc -p packages/mcp && tsc -p packages/web",
+    "test": "npm run test -w @aflow/core -w @aflow/server -w @aflow/web -w @aflow/mcp -w @aflow/cli",
+    "typecheck": "tsc -p packages/core && tsc -p packages/server && tsc -p packages/mcp && tsc -p packages/cli && tsc -p packages/web",
     "build": "npm run build -w @aflow/web",
     "start": "node --disable-warning=ExperimentalWarning --import tsx packages/server/src/main.ts",
     "lab": "npm run build -w @aflow/web -- --mode lab --outDir dist-lab && node --import tsx packages/server/src/lab.ts",

@@ -1,3 +1,4 @@
+import { phoneFetch, phoneOrigin } from './confirm.fixture.ts';
 import assert from 'node:assert/strict';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
@@ -30,7 +31,7 @@ async function pair(t: TestContext) {
   const kill = async (name: string, how: NodeJS.Signals = 'SIGKILL') => { const child = alive.get(name); alive.delete(name); if (!child || child.exitCode !== null || child.signalCode) return child?.exitCode; const gone = once(child, 'exit'); child.kill(how); await gone; return child.exitCode; };
   // Another test may take the port between finding it free and this program opening it.
   const server = async (tries = 3): Promise<void> => {
-    const child = run('main.ts', { AFLOW_DATA: join(folder, 'data'), AFLOW_PORT: String(await listenTest()), AFLOW_HUMAN_TOKEN: owner, AFLOW_UPDATE: '0', AFLOW_SUBMARINE: '0' });
+    const child = run('main.ts', { AFLOW_DATA: join(folder, 'data'), AFLOW_TAILNET_ORIGIN: phoneOrigin, AFLOW_PORT: String(await listenTest()), AFLOW_HUMAN_TOKEN: owner, AFLOW_UPDATE: '0', AFLOW_SUBMARINE: '0' });
     const found = await new Promise<string | undefined>((done, fail) => {
       child.once('exit', (code) => fail(new Error('시험 서버가 먼저 종료됐습니다. ' + code)));
       child.stdout!.on('data', (part) => { const at = /http:\/\/\S+/.exec(String(part)); if (at) done(at[0]); });
@@ -40,8 +41,9 @@ async function pair(t: TestContext) {
   };
   t.after(async () => { mac.hold(); await Promise.all([...alive.keys()].map((name) => kill(name))); await rest(100); await rm(folder, { recursive: true, force: true }); });
   await server();
+  const confirmed = phoneFetch(join(folder, 'data'), owner);
   const ask = async <T>(path: string, body?: unknown) => {
-    const response = await fetch(base + '/api' + path, { method: body === undefined ? 'GET' : 'POST', headers: { 'content-type': 'application/json', 'x-human-token': owner }, ...(body !== undefined && { body: JSON.stringify(body) }) }), data = await response.json() as T & { error?: string };
+    const response = await confirmed(base + '/api' + path, { method: body === undefined ? 'GET' : 'POST', headers: { 'content-type': 'application/json', 'x-human-token': owner }, ...(body !== undefined && { body: JSON.stringify(body) }) }), data = await response.json() as T & { error?: string };
     assert.equal(response.status, 200, path + ': ' + (data.error ?? ''));
     return data;
   };

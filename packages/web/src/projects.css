@@ -72,8 +72,8 @@
 .shelf[open] > summary > svg { color: var(--accent-ink); }
 .shelf > .flow-list { margin-left: 15px; }
 .shelf > p { margin: 2px 0 6px 32px; }
-.shelf-tools { display: flex; gap: 12px; margin: 2px 0 8px 28px; }
-.shelf-tools .link-button { font-size: 11.5px; color: var(--text-3); }
+.shelf-tools { display: flex; flex-wrap: wrap; gap: 0 12px; margin: 2px 0 8px 28px; }
+.shelf-tools .link-button { flex: none; max-width: 100%; font-size: 11.5px; color: var(--text-3); }
 .projects [data-over] { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
 .loose-boards { min-height: 40px; margin-top: 6px; border-radius: var(--r-control); }
 .loose-boards > summary { display: flex; justify-content: space-between; color: var(--text-2); font-weight: 600; }

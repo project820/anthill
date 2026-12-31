@@ -1,3 +1,4 @@
+import { checkAllow } from './confirm.fixture.ts';
 import assert from 'node:assert/strict';
 import { appendFileSync, chmodSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -256,9 +257,9 @@ test('미리 허용한 단계만 묻지 않고 지나가고, 내용이 바뀌면
   const h = await house(t, { 견적: [{ id: 'sum', title: '정리' }, { id: '확인', kind: 'approval' }, { id: '보내기', kind: 'task', effects: 'external' }] });
   h.edit('견적', '보내기', { run: [h.send, 'sample@example.com', '{{steps.sum.output.answer}}'] });
   const { id } = await h.engine.create({ flow_id: '견적', trigger: daily() }, '나');
-  const gate = async (node: string) => (await h.engine.detail(id)).gates.find(({ node_id }) => node_id === node)!, allow = async (node: string, on = true) => h.engine.allow(id, { node_id: node, hash: (await gate(node)).hash, allow: on });
+  const gate = async (node: string) => (await h.engine.detail(id)).gates.find(({ node_id }) => node_id === node)!, allow = async (node: string, on = true) => h.engine.allow(id, { node_id: node, hash: (await gate(node)).hash, allow: on }, checkAllow);
   assert.deepEqual((await h.engine.detail(id)).gates.map(({ node_id, state, external, varies }) => [node_id, state, external, varies]), [['확인', 'ask', false, []], ['보내기', 'ask', true, ['steps.sum.output.answer']]]);
-  await assert.rejects(h.engine.allow(id, { node_id: '보내기', hash: 'x', allow: true }), refused(409, /바뀌었습니다/));
+  await assert.rejects(h.engine.allow(id, { node_id: '보내기', hash: 'x', allow: true }, checkAllow), refused(409, /바뀌었습니다/));
   await allow('확인'); await allow('보내기');
   h.clock('2026-12-30T08:00:00'); await h.settle();
   assert.deepEqual([h.past(id)[0].state, h.sent()], ['done', ['sample@example.com 정리 결과']]);
@@ -299,7 +300,7 @@ test('승인하면 가는 길만 따지고, 무엇이 바뀌었는지 이름으�
   const doc = h.store.doc('견적')!, flip = (yes: string, no: string) => { const now = h.store.doc('견적')!; h.store.saveDoc({ ...now, edges: [...now.edges.filter(({ source }) => source !== '확인' && source !== '초안'), normalizeEdge({ id: 'y', source: '확인', target: yes, when: 'approved' }), normalizeEdge({ id: 'n', source: '확인', target: no, when: 'rejected' })] }); };
   assert.ok(doc.edges.length);
   flip('초안', '알리기');
-  const { id } = await h.engine.create({ flow_id: '견적', trigger: daily() }, '나'), gate = async () => (await h.engine.detail(id)).gates.find(({ node_id }) => node_id === '확인')!, allow = async (on = true) => h.engine.allow(id, { node_id: '확인', ...(on && { hash: (await gate()).hash }), allow: on });
+  const { id } = await h.engine.create({ flow_id: '견적', trigger: daily() }, '나'), gate = async () => (await h.engine.detail(id)).gates.find(({ node_id }) => node_id === '확인')!, allow = async (on = true) => h.engine.allow(id, { node_id: '확인', ...(on && { hash: (await gate()).hash }), allow: on }, checkAllow);
   assert.deepEqual((await gate()).then!.map(({ title }) => title), ['초안 쓰기']);
   await allow();
   // Only a no leads there, and a no is never said beforehand.
@@ -339,8 +340,8 @@ test('새 버전을 시험할 때 여는 사본에는 자동화가 없다', asyn
 test('폴더를 읽는 사이에 끄거나 지우거나 허용을 거둔 것은 되살아나지 않는다', async (t) => {
   const h = await house(t, { 비교: [{ id: '읽기' }, { id: '확인', kind: 'approval' }] }), folder: AutomationTrigger = { kind: 'folder', path: h.inbox };
   const { id } = await h.engine.create({ flow_id: '비교', trigger: daily() }, '나'), gate = async () => (await h.engine.detail(id)).gates[0];
-  await h.engine.allow(id, { node_id: '확인', hash: (await gate()).hash, allow: true });
-  for (const meanwhile of [() => h.engine.allow(id, { node_id: '확인', allow: false }), () => h.engine.update(id, { enabled: false })]) {
+  await h.engine.allow(id, { node_id: '확인', hash: (await gate()).hash, allow: true }, checkAllow);
+  for (const meanwhile of [() => h.engine.allow(id, { node_id: '확인', allow: false }, checkAllow), () => h.engine.update(id, { enabled: false })]) {
     const slow = h.engine.update(id, { trigger: folder });
     void meanwhile();
     await assert.rejects(slow, refused(409, /그사이/));
@@ -440,10 +441,10 @@ test('허용하기 전에 이어서 할 일과 확인한 파일을 모두 보여
   const { id } = await h.engine.create({ flow_id: '견적', trigger: daily(), inputs: { what: '보고서' } }, '나'), gate = async (node: string) => (await h.engine.detail(id)).gates.find(({ node_id }) => node_id === node)!;
   assert.deepEqual((await gate('확인')).then, [{ title: '쓰기', kind: 'agent', external: false, text: '계획 가', agent: 'claude' }, { title: '보내기', kind: 'task', external: true, text: link + ' {{inputs.what}}' }]);
   assert.deepEqual([(await gate('보내기')).cwd, (await gate('보내기')).files], [realpathSync(h.work), [realpathSync(h.send)]]);
-  for (const node of ['확인', '보내기']) await h.engine.allow(id, { node_id: node, hash: (await gate(node)).hash, allow: true });
+  for (const node of ['확인', '보내기']) await h.engine.allow(id, { node_id: node, hash: (await gate(node)).hash, allow: true }, checkAllow);
   h.edit('견적', '쓰기', { body: '계획 나' });
   assert.deepEqual([(await gate('확인')).state, (await gate('확인')).changed, (await gate('확인')).then![0].text, (await gate('보내기')).state], ['changed', ['쓰기'], '계획 나', 'allowed']);
-  await h.engine.allow(id, { node_id: '확인', hash: (await gate('확인')).hash, allow: true });
+  await h.engine.allow(id, { node_id: '확인', hash: (await gate('확인')).hash, allow: true }, checkAllow);
   h.clock('2026-12-30T08:00:00'); await h.settle();
   assert.deepEqual([h.past(id)[0].state, h.sent()], ['done', ['보고서']]);
   // Another program behind the same name.
@@ -452,9 +453,13 @@ test('허용하기 전에 이어서 할 일과 확인한 파일을 모두 보여
   h.clock('2026-12-31T08:00:00'); await h.settle();
   assert.equal(h.past(id)[0].note, '‘보내기’ 단계');
   h.halt(id);
-  await h.engine.allow(id, { node_id: '보내기', hash: (await gate('보내기')).hash, allow: true });
+  await h.engine.allow(id, { node_id: '보내기', hash: (await gate('보내기')).hash, allow: true }, checkAllow);
   for (const [day, what] of [['01', '--exec=다른 일'], ['02', '@다른 파일'], ['03', 'file=@다른 파일']]) {
     await h.engine.update(id, { inputs: { what } });
+    for (const node of ['확인', '보내기']) {
+      assert.equal((await gate(node)).state, 'ask');
+      await h.engine.allow(id, { node_id: node, hash: (await gate(node)).hash, allow: true }, checkAllow);
+    }
     h.clock('2027-01-' + day + 'T08:00:00'); await h.settle();
     assert.deepEqual([h.past(id)[0].note, h.sent().length], ['‘보내기’ 단계', 1], what);
     h.halt(id);
@@ -551,7 +556,7 @@ test('이어서 할 일은 실제로 하는 순서대로 보이고, 고른 답�
   const h = await house(t, { 견적: [{ id: '확인', kind: 'approval' }, { id: '초안' }, { id: '표' }, { id: '과일', kind: 'note', body: '고르세요', answer: '사과', files: [{ id: 'a'.repeat(64), name: '목록.csv', type: 'text/csv', size: 3, reads: 'text' }] }] });
   const { id } = await h.engine.create({ flow_id: '견적', trigger: daily() }, '나'), gate = async () => (await h.engine.detail(id)).gates[0], shown = async () => (await gate()).then!.map(({ title, from }) => [title, ...from ?? []]);
   const draw = (...lines: [string, string][]) => { const doc = h.store.doc('견적')!; h.store.saveDoc({ ...doc, edges: lines.map(([source, target], i) => normalizeEdge({ id: 'l' + i, source, target, ...(source === '확인' && { when: 'approved' }) })) }); };
-  const allow = async () => h.engine.allow(id, { node_id: '확인', hash: (await gate()).hash, allow: true });
+  const allow = async () => h.engine.allow(id, { node_id: '확인', hash: (await gate()).hash, allow: true }, checkAllow);
   draw(['확인', '초안'], ['초안', '표'], ['표', '과일']);
   assert.deepEqual(await shown(), [['초안'], ['표'], ['과일']]);
   assert.deepEqual([(await gate()).then![2].text, (await gate()).then![2].files], ['고르세요\n사과', ['목록.csv']]);
@@ -596,7 +601,7 @@ test('레거시 예약은 승인 대기와 재시작을 거쳐 처음 언어를 
   delete legacy.locale;
   h.store.automations.save(legacy);
   const gate = (await h.engine.detail(id)).gates.find(({ node_id }) => node_id === '계속')!;
-  await h.engine.allow(id, { node_id: gate.node_id, hash: gate.hash, allow: true });
+  await h.engine.allow(id, { node_id: gate.node_id, hash: gate.hash, allow: true }, checkAllow);
   await h.reopen();
   assert.equal(h.store.automations.get(id)!.locale, undefined);
   await Promise.all([h.engine.update(id, { notify_done: true }), h.engine.look(), h.engine.look()]);
@@ -669,4 +674,42 @@ test('폴더를 복사하는 동안 언어만 바꿔도 파일은 한 번만 처
   await h.reopen();
   await h.settle();
   assert.equal(h.past(id).length, 1);
+});
+
+test('A19/20 schedule keeps permission, new inputs or source clear it, guest never passes', async t => {
+  const h = await house(t, { board: [{ id: 'review', kind: 'approval' }, { id: 'send', kind: 'task', effects: 'external' }], source: [{ id: 'sum' }] });
+  h.edit('board', 'send', { run: [h.send, 'sample'] });
+  const { id } = await h.engine.create({ flow_id: 'board', trigger: daily() }, '나');
+  const gate = async () => (await h.engine.detail(id)).gates.find(g => g.node_id === 'send')!;
+  const allow = async () => h.engine.allow(id, { node_id: 'send', hash: (await gate()).hash, allow: true }, checkAllow);
+  await allow();
+  await h.engine.update(id, { trigger: daily('09:00') });
+  assert.equal((await gate()).state, 'allowed');
+  h.clock('2026-12-30T09:00:00'); await h.settle();
+  const run = h.past(id)[0].run_id!, review = h.runner.get(run).approvals[0];
+  const detail = await h.runner.decide(run, 'review', '손님', 'approved', review.args_hash, review.visit, false, undefined, true);
+  assert.equal(detail.approvals.find(a => a.node_id === 'send')?.status, 'pending');
+  await h.engine.update(id, { inputs: { name: 'changed' } });
+  assert.equal((await gate()).state, 'ask');
+  assert.deepEqual(h.engine.allowedOf(run), {});
+  for (const trigger of [{ kind: 'board', flow_id: 'source' }, { kind: 'folder', path: h.inbox }, { kind: 'folder', path: h.work }]) {
+    await allow();
+    await h.engine.update(id, { trigger });
+    assert.equal((await gate()).state, 'ask');
+  }
+  assert.deepEqual(h.sent(), []);
+});
+
+test('A19 changing inputs while a review waits revokes the following command', async t => {
+  const h = await house(t, { board: [{ id: 'review', kind: 'approval' }, { id: 'send', kind: 'task', effects: 'external' }] });
+  h.edit('board', 'send', { run: [h.send, 'sample'] });
+  const { id } = await h.engine.create({ flow_id: 'board', trigger: daily() }, '나');
+  const gate = (await h.engine.detail(id)).gates.find(g => g.node_id === 'send')!;
+  await h.engine.allow(id, { node_id: 'send', hash: gate.hash, allow: true }, checkAllow);
+  h.clock('2026-12-30T08:00:00'); await h.settle();
+  const run = h.past(id)[0].run_id!, review = h.runner.get(run).approvals[0];
+  await h.engine.update(id, { inputs: { name: 'changed' } });
+  const detail = await h.runner.decide(run, 'review', '나', 'approved', review.args_hash, review.visit);
+  assert.equal(detail.approvals.find(a => a.node_id === 'send')?.status, 'pending');
+  assert.deepEqual(h.sent(), []);
 });

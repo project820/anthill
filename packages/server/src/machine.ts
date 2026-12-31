@@ -9,6 +9,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { requestLocale, withLocale } from './language.ts';
 import { tr, isAutomationMessage, isAppLocale, MACHINE_PROTOCOL, deckIn, filesIn, type AgentName, type FileRef, type FlowDoc, type FromMachine, type MachineBoard, type RunDetail, type RunOrder, type ToMachine } from '@aflow/core';
 import { WebSocket } from 'ws';
+import { Touch, type TouchHelper } from './touch.ts';
 import { Activity } from './activity.ts';
 import { commandOf, type AgentExecutables, type AutomaticAgent } from './adapters/index.ts';
 import { allowedNow, gatesOf, type Allowed } from './automation-gates.ts';
@@ -34,6 +35,7 @@ import { Store } from './store.ts';
  * So it goes on while the line is broken, tells of it when the line is back, and nothing is done twice when one of the two lost what it knew.
  */
 export interface MachineOptions {
+  touch?: TouchHelper;
   server: string;
   key: string;
   dataDir: string;
@@ -68,6 +70,8 @@ export function hardwareId(): string {
 }
 
 export class Machine {
+  private readonly touch: Touch;
+  private readonly windows = new Map<string, AbortController>();
   private readonly lock: ReturnType<typeof lockDataDirectory>;
   private readonly store: Store;
   private readonly runner: Runner;
@@ -109,6 +113,7 @@ export class Machine {
     this.log = options.log ?? (() => {});
     this.lock = lockDataDirectory(dataDir);
     try { this.store = new Store(join(dataDir, 'aflow.db')); } catch (error) { this.lock.close(); throw error; }
+    this.touch = new Touch(dataDir, { now: this.now, helper: options.touch });
     this.imagesDir = join(dataDir, 'images');
     this.files = new FileStore(join(dataDir, 'files'));
     this.skills = new SkillCatalog(work, this.now);
@@ -181,7 +186,7 @@ export class Machine {
       this.line = line;
       this.telling.clear();
       this.greeting = new Set(runs.map(({ id }) => id));
-      this.send({ type: 'hello', protocol: MACHINE_PROTOCOL, runLanguage: true, instance: this.who().id, host: hostname(), form: computerForm(), runs });
+      this.send({ type: 'hello', protocol: MACHINE_PROTOCOL, runLanguage: true, touch: true, instance: this.who().id, host: hostname(), form: computerForm(), runs });
     });
     socket.on('message', (data) => {
       heard();
@@ -198,6 +203,7 @@ export class Machine {
       clearTimeout(quiet);
       if (this.line === line) {
         this.line = undefined;
+        for (const stop of this.windows.values()) stop.abort();
         // The server gives them again when the line is back.
         for (const { stop } of this.starting.values()) stop.abort();
         this.starting.clear();
@@ -399,7 +405,8 @@ export class Machine {
   // ---------------- what the server asks ----------------
 
   private async answer({ n, what, args }: Extract<ToMachine, { type: 'ask' }>) {
-    const { line } = this, { id } = args as { id?: string }, ask = Object.hasOwn(this.asks, what) ? this.asks[what] : undefined;
+    const { line } = this, ask = Object.hasOwn(this.asks, what) ? this.asks[what] : undefined;
+    const id = what.startsWith('touch') ? undefined : (args as { id?: string }).id;
     let answer: Omit<Extract<FromMachine, { type: 'answer' }>, 'type' | 'n'>;
     try {
       if (!ask) throw new ApiError(400, '이 Mac의 Anthill이 할 수 없는 일입니다. 이 Mac에서 업데이트해 주세요.');
@@ -423,9 +430,21 @@ export class Machine {
   }
 
   private readonly asks: Record<string, Ask> = {
+    'touch.ready': () => this.touch.ready(),
+    'touch.close': ({ id }: { id: string }) => this.windows.get(id)?.abort(),
+    touch: async ({ id, text, make, trusted }: { id: string; text: string; make: boolean; trusted?: string }) => {
+      const stop = new AbortController();
+      this.windows.set(id, stop);
+      try { return await (make ? this.touch.enroll(text, stop.signal, trusted) : this.touch.sign(text, stop.signal, trusted!)); }
+      finally { this.windows.delete(id); }
+    },
     next: async ({ id, actor, agent }: { id: string; actor: string; agent?: AgentName }) => { await this.held(id); return this.runner.next(id, actor, agent); },
     submit: ({ id, node, actor, submission }: { id: string; node: string; actor: string; submission: Parameters<Runner['submit']>[3] }) => { const { run, ...verdict } = this.runner.submit(this.mine(id), node, actor, submission); return verdict; },
-    decide: ({ id, how }: { id: string; how: Parameters<Runner['decide']> extends [string, ...infer Rest] ? Rest : never }) => { this.runner.decide(this.mine(id), ...how); },
+    decide: ({ id, how }: { id: string; how: Parameters<Runner['decide']> extends [string, ...infer Rest] ? Rest : never }) => {
+      this.runner.decide(this.mine(id), ...how);
+      // The runner asks again by itself. A version before 1.9 that opens this folder reads only what is written here.
+      if (how[7]) this.taken.allow(id, {});
+    },
     confirm: ({ id, how }: { id: string; how: Parameters<Runner['confirm']> extends [string, ...infer Rest] ? Rest : never }) => { this.runner.confirm(this.mine(id), ...how); },
     auto: ({ id, agents }: { id: string; agents: AgentName[] }) => { this.runner.startAuto(this.mine(id), agents); },
     gates: ({ snapshot, allowed, locale }: { snapshot: FlowDoc; allowed: Record<string, Allowed>; locale?: unknown }) => gatesOf(snapshot, this.runner.workplace(snapshot.flow.id), allowed, (node, hash) => this.store.isTrusted(snapshot.flow.id, node, hash), isAppLocale(locale) ? locale : 'ko'),
@@ -487,6 +506,7 @@ export class Machine {
   private over?: Promise<void>;
   private async end() {
     this.closing = true;
+    for (const stop of this.windows.values()) stop.abort();
     clearTimeout(this.alone);
     clearTimeout(this.again);
     clearInterval(this.has);

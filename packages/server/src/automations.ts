@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { basename } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { AGENT_NAMES, automationMessageText, automationLoop, carried, checkedSchedule, executableDoc, filesIn, isAppLocale, isAutomationMessage, isWork, isZone, lastAt, lintIssueText, newId, nextAt, runState, tr, workTitles,
+import type { Sure } from './confirm.ts';
+import { SERVER, confirmLabel, AGENT_NAMES, automationMessageText, automationLoop, carried, checkedSchedule, executableDoc, filesIn, isAppLocale, isAutomationMessage, isWork, isZone, lastAt, lintIssueText, newId, nextAt, runState, tr, workTitles,
   type Automation, type AutomationMessage, type AutomationDetail, type AutomationSchedule, type AutomationTrigger, type AutomationView, type CommandArgs, type FlowDoc, type FlowNode, type LintIssue, type Run, type RunDetail } from '@aflow/core';
 import { allowedNow } from './automation-gates.ts';
 import type { AutomationRow, Came, PastRow, WatchedFile } from './automation-store.ts';
@@ -18,6 +19,7 @@ export interface AutomationNews { title: string; body: string; bodyText?: Automa
 interface Options {
   now?: () => number;
   zone?: string;
+  serverName?: () => string;
   /** The board as it would run now. Throws what keeps it from running. */
   snapshot: (flowId: string) => FlowDoc;
   changed: () => void;
@@ -238,6 +240,7 @@ export class Automations {
       const changed = editable.some(key => body[key] !== undefined && !isDeepStrictEqual(editValue(row, key), editValue(before, key)));
       if (changed || arms && body.trigger === undefined && !isDeepStrictEqual(row.trigger, before.trigger)) throw changedAutomation();
     } else if (set(row) !== set(before) || locale !== undefined && editValue(row, 'locale') !== editValue(before, 'locale')) throw changedAutomation();
+    const oldInputs = row.inputs, oldTrigger = row.trigger, oldFolder = row.folder_on;
     if (body.trigger !== undefined) row.trigger = trigger;
     if (locale !== undefined && isAppLocale(locale)) row.locale = locale;
     if (body.inputs !== undefined) row.inputs = object(body.inputs, 'inputs');
@@ -246,8 +249,14 @@ export class Automations {
       if (typeof body[key] !== 'boolean') throw new ApiError(400, key + '는 참 또는 거짓이어야 합니다.');
       row[key] = body[key];
     }
+    const reset = !isDeepStrictEqual(row.inputs, oldInputs) ||
+      !(oldTrigger.kind === 'time' && row.trigger.kind === 'time') && !isDeepStrictEqual(oldTrigger, row.trigger) ||
+      row.trigger.kind === 'folder' && !!there && oldFolder !== there.on;
+    if (reset) row.allowed = {};
     row.updated_at = this.stamp();
-    return this.put(row, there);
+    const result = this.put(row, there);
+    if (reset) for (const past of this.rows.going(row.flow_id)) if (past.automation_id === id) this.runner.allow(past.run_id!, {});
+    return result;
   }
 
   /** What is in the folder before it is waited for. on: the Mac it was chosen on. */
@@ -298,16 +307,23 @@ export class Automations {
     this.options.changed();
   }
 
-  async allow(id: string, body: Record<string, unknown>): Promise<AutomationDetail> {
+  async allow(id: string, body: Record<string, unknown>, sure: Sure): Promise<AutomationDetail> {
     const node = text(body.node_id, 'node_id');
     if (typeof body.allow !== 'boolean') throw new ApiError(400, 'allow는 참 또는 거짓이어야 합니다.');
     const before = this.row(id), machine = this.runner.machineOf(before.flow_id)?.id;
+    const header = body.allow && this.store.flowHeader(before.flow_id);
     const gates = body.allow ? await localized(this.gates(before)) : [], row = this.row(id);
     if (body.allow) {
       if (editValue(before, 'locale') !== editValue(row, 'locale') || machine !== this.runner.machineOf(row.flow_id)?.id) throw changedAutomation();
       const hash = text(body.hash, 'hash'), gate = gates.find(({ node_id }) => node_id === node);
       if (!gate || gate.problem) throw new ApiError(409, gate?.problem ?? '단계를 찾을 수 없습니다. 보드가 바뀌었을 수 있습니다.');
       if (gate.hash !== hash) throw new ApiError(409, '그사이 단계의 내용이 바뀌었습니다. 지금 내용을 확인하고 다시 허용해 주세요.');
+      const where = this.runner.machineOf(row.flow_id);
+      if (!header || header.rev !== this.store.flowHeader(row.flow_id).rev || where && !where.online ||
+          !isDeepStrictEqual(before.inputs, row.inputs) || !isDeepStrictEqual(before.trigger, row.trigger)) throw changedAutomation();
+      sure({ kind: 'allow', automation: id, flow: row.flow_id, board: confirmLabel(header.title), node, step: confirmLabel(gate.title),
+        hash, ...(gate.kind === 'command' && { line: confirmLabel(gate.about) }), machine: machine ?? SERVER,
+        mac: confirmLabel(where?.name ?? this.options.serverName?.() ?? SERVER) }, JSON.stringify([row.inputs, row.trigger, row.folder_on]));
       row.allowed[node] = { hash, of: gate.of! };
     } else delete row.allowed[node];
     row.updated_at = this.stamp();

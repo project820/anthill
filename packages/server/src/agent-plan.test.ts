@@ -1,3 +1,4 @@
+import { confirmedFetch, fakeTouch } from './confirm.fixture.ts';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -26,11 +27,11 @@ async function fixture(t: TestContext, change: (doc: FlowDoc) => void = () => {}
     nodes: [node('a', 0), node('b', 900, { parent: 'a' }), node('c', 900, { y: 400 })], edges: [line('e0', 'a', 'c'), line('e1', 'a', 'b', { label: '맞으면' })] };
   change(start);
   seed(dataDir, start);
-  const open = () => createApp({ listModels: async () => [], dataDir, humanToken: 'test-token', submarine: true });
+  const open = () => createApp({ touch: fakeTouch, listModels: async () => [], dataDir, humanToken: 'test-token', submarine: true });
   let app = open(), origin = await app.listen(0, '127.0.0.1');
   t.after(async () => { await app.close(); await rm(dataDir, { recursive: true, force: true }); });
   const ask = async (path: string, body?: object) => {
-    const response = await fetch(origin + '/api/flows/f' + path, { method: body ? 'POST' : 'GET', body: body && JSON.stringify(body), headers: { 'content-type': 'application/json', 'x-human-token': 'test-token' } });
+    const response = await confirmedFetch(origin + '/api/flows/f' + path, { method: body ? 'POST' : 'GET', body: body && JSON.stringify(body), headers: { 'content-type': 'application/json', 'x-human-token': 'test-token' } });
     const json = await response.json();
     assert.equal(response.status, 200, json.error);
     return json;

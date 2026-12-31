@@ -1,3 +1,4 @@
+import { confirmedFetch, fakeTouch } from './confirm.fixture.ts';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
@@ -33,11 +34,11 @@ process.stderr.write('OpenAI Codex\\nmodel: gpt-own-default\\nprovider: openai\\
 if(codex)fs.writeFileSync(flag('-o'),JSON.stringify(out));else console.log(JSON.stringify({structured_output:out,modelUsage:{'claude-own-default':{outputTokens:5}}}));
 `, { mode: 0o755 }); return path; };
   const executables = { codex: has.includes('codex') ? await program('codex') : missing, claude: has.includes('claude') ? await program('claude') : missing, grok: missing };
-  const app = createApp({ dataDir, humanToken: 'owner', activityHome: dataDir, projectDir: dataDir, cwd: dataDir, openCodexUrl, executables, assistantTimeoutMs: 5000 });
+  const app = createApp({ touch: fakeTouch, dataDir, humanToken: 'owner', activityHome: dataDir, projectDir: dataDir, cwd: dataDir, openCodexUrl, executables, assistantTimeoutMs: 5000 });
   const origin = await app.listen(0), window = guestAt(origin, dataDir);
   t.after(async () => { await app.close(); await rm(dataDir, { recursive: true, force: true }); });
   async function api(path: string, body?: object, { status = 200, method = body ? 'POST' : 'GET', headers = window } = {}) {
-    const response = await fetch(origin + '/api' + path, { method, headers, body: JSON.stringify(body) }), json = await response.json() as any;
+    const response = await confirmedFetch(origin + '/api' + path, { method, headers, body: JSON.stringify(body) }), json = await response.json() as any;
     assert.equal(response.status, status, method + ' ' + path + ' ' + JSON.stringify(json));
     return json;
   }
@@ -269,7 +270,7 @@ test('설치 명령이 넣는 폴더를 터미널이 아직 모르는 Mac에서�
   t.after(async () => { const gone = new Promise((done) => child.once('close', done)); child.kill('SIGTERM'); await gone; await rm(home, { recursive: true, force: true }); });
   const origin = await new Promise<string>((done, fail) => { child.stdout.once('data', (said) => done(String(said).trim())); child.once('close', () => fail(new Error('서버가 켜지지 않았습니다.'))); });
   const { claude } = await (await fetch(origin + '/api/connections', { headers: { 'x-human-token': 'owner-key-for-test' } })).json() as { claude: object };
-  assert.deepEqual(claude, { installed: true, version: '2.1.358', signedIn: false, tools: 'none' });
+  assert.deepEqual(claude, { installed: true, version: '2.1.358', signedIn: false, tools: 'none', skill: 'none' });
 });
 
 test('서브마린은 처음부터 있고 AFLOW_SUBMARINE=0이면 없다', async (t) => {

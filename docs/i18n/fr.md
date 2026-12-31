@@ -11,22 +11,22 @@
 
 *Cette démonstration utilise un dialogue préparé.*
 
-[Dernière version 1.8.1](#dernière-version-181) · [Présentation](#présentation) · [Démarrage rapide](#démarrage-rapide) · [Submarine](#submarine) · [Exécution sur un autre Mac](#exécuter-un-tableau-sur-un-autre-mac) · [Installation et démarrage](#installation-et-démarrage) · [Se connecter](#se-connecter)
+[Dernière version 1.9.0](#dernière-version-190) · [Présentation](#présentation) · [Démarrage rapide](#démarrage-rapide) · [Submarine](#submarine) · [Suivre un tableau avec une discussion](#suivre-un-tableau-avec-une-discussion) · [Exécution sur un autre Mac](#exécuter-un-tableau-sur-un-autre-mac) · [Installation et démarrage](#installation-et-démarrage) · [Se connecter](#se-connecter)
 
-## Dernière version 1.8.1
-<!-- section: 최신 릴리스 1.8.1 -->
+## Dernière version 1.9.0
+<!-- section: 최신 릴리스 1.9.0 -->
 
-Anthill est disponible en six langues. L’interface et les réponses de l’IA suivent la langue de l’application. Vous choisissez séparément la langue de la saisie vocale et celle des livrables des automatisations.
+Dans une discussion avec Codex, Claude Code ou Grok, l’agent peut dessiner un schéma dans Anthill et en parler avec vous pendant que vous consultez le même tableau. Pour exécuter une commande sur l’ordinateur, le propriétaire confirme son identité avec son empreinte ou son téléphone.
 
-![Onglet Affichage et langue des paramètres. À gauche, les rubriques des paramètres. À droite, les réglages de la langue de l’application et de la saisie vocale.](../images/fr/v1.8.0-languages.jpg)
+![Écran Croquis des discussions. La liste de gauche regroupe les croquis par discussion. La barre du haut permet de changer de page ou de conserver un croquis.](../images/fr/v1.9.0-sketchbook.jpg)
 
-- **Consultez le guide et les captures dans votre langue.** Choisissez-la en haut de la page du dépôt. Les notes des versions précédentes sont aussi traduites.
-- **Choisissez la langue de l’application.** Anthill prend en charge le coréen, l’anglais, le japonais, le chinois simplifié et traditionnel, l’espagnol et le français. Vos textes et brouillons restent intacts.
-- **Choisissez séparément la langue dans laquelle vous parlez.** Par défaut, la saisie vocale suit la langue de l’application. Les commandes vocales et le pointage en coréen fonctionnent comme avant.
-- **Définissez la langue de sortie de chaque automatisation.** Un livrable dans une autre langue ne passe pas à l’étape suivante. Chaque appareil reçoit les notifications dans sa propre langue.
-- **Mettez aussi à jour les autres Mac qui exécutent vos tableaux.** Les automatisations ne s’exécutent pas sur un Mac dont la version est antérieure à 1.8.0.
+- **La discussion vous propose un schéma.** Si plusieurs branches ou étapes s’entrecroisent, l’agent peut les dessiner dans Anthill. Les croquis d’une même discussion sont regroupés.
+- **La discussion réagit quand vous modifiez le tableau.** Si vous changez un lien ou une étape, l’agent explique ce que cela signifie et vous demande si vous voulez continuer.
+- **Confirmez votre identité à chaque approbation de commande.** Utilisez Touch ID sur Mac ou une clé d’accès sur votre téléphone.
+- **Connectez les agents en un clic.** Enregistrez les outils et la compétence ensemble pour Codex, Claude Code et Grok Build. Dans le terminal, utilisez `anthill setup`.
+- **Mettez aussi à jour les autres Mac qui exécutent vos tableaux.** Les versions antérieures ne peuvent pas afficher la fenêtre Touch ID.
 
-[Notes complètes de la version 1.8.1](fr/releases/v1.8.1.md) · [Toutes les versions](https://github.com/project820/anthill/releases)
+[Notes complètes de la version 1.9.0](fr/releases/v1.9.0.md) · [Toutes les versions](https://github.com/project820/anthill/releases)
 
 ## Présentation
 <!-- section: 제품 소개 -->
@@ -45,9 +45,14 @@ Activez **Submarine** et dites « Ajoute “Vérifier l’acompte” après “
 
 Créez et reliez des nœuds de travail avec Tab et Entrée. Décrivez le résultat attendu pour que l’IA propose des étapes et des responsables. Vous pouvez attribuer chaque étape à un agent ou à une personne.
 
-Anthill suit les liens d’exécution du tableau et attend une décision à chaque étape d’approbation. Les commandes sur l’ordinateur s’exécutent après autorisation humaine.
+Anthill suit les liens d’exécution du tableau et attend une décision à chaque étape d’approbation. Les commandes sur l’ordinateur s’exécutent lorsque le propriétaire confirme son identité et les approuve.
 
 ![Après la rédaction d’une présentation de librairie, l’étape de relecture attend une approbation.](../../packages/web/src/intro/fr/run.webp)
+
+### Consulter le même schéma que l’agent
+<!-- section: 대화와 같은 그림을 본다 -->
+
+Si un schéma aide à comprendre une discussion avec Codex, Claude Code ou Grok, l’agent peut le dessiner sur un tableau. Si vous changez un lien, il explique ce que cela signifie et vous demande quoi faire ensuite. Voir [Suivre un tableau avec une discussion](#suivre-un-tableau-avec-une-discussion).
 
 ### Déclencher une exécution automatiquement
 <!-- section: 정한 때에 알아서 실행한다 -->
@@ -218,12 +223,16 @@ Les commandes peuvent recevoir les fichiers surveillés. Les copies conservent l
 ### Autoriser à l’avance
 <!-- section: 미리 허용 -->
 
-Les étapes d’approbation et de commande demandent une décision, y compris pendant une exécution automatique. Dépliez l’automatisation et ouvrez **Étapes à approuver**. Pour chaque étape choisie, cliquez sur **Préautoriser**. Examinez la commande, le dossier de travail, les fichiers contrôlés et les actions suivantes. Seul le [propriétaire](#se-connecter) peut préautoriser ces étapes.
+Les étapes d’approbation et de commande demandent une décision, y compris pendant une exécution automatique. Dépliez l’automatisation et ouvrez **Étapes à approuver**. Pour chaque étape choisie, cliquez sur **Préautoriser**. Examinez la commande, le dossier de travail, les fichiers contrôlés et les actions suivantes. Seul le [propriétaire](#se-connecter) peut préautoriser ces étapes. Il doit [confirmer son identité](#appareils-dapprobation) à chaque fois.
 
-Les commandes déjà autorisées via **Toujours autoriser cette commande** dans le tableau passent aussi dans l’automatisation. Une autorisation préalable ne vaut que pour le contenu examiné dans cette automatisation. Les étapes qui envoient des données à l’extérieur portent une indication distincte.
+Les commandes déjà autorisées via **Toujours autoriser cette commande** dans le tableau passent aussi dans l’automatisation.
+
+Une autorisation préalable ne vaut que pour le contenu examiné dans cette automatisation. Les étapes qui envoient des données à l’extérieur portent une indication distincte.
 
 - Modifier la commande, le script ou le dossier annule l’autorisation. Pour une étape d’approbation, changer la suite jusqu’à la prochaine étape d’approbation annule aussi l’autorisation. Le chemin suivi après un refus est exclu de cette vérification.
 - Anthill indique l’élément modifié. Rétablir le contenu autorisé rétablit l’autorisation. **Retirer l’autorisation précédente** impose une nouvelle demande, même après rétablissement.
+- Modifier les valeurs d’entrée, le type de déclencheur, le dossier surveillé ou le tableau surveillé annule toutes les autorisations préalables de l’automatisation. Cela vaut aussi pour les exécutions en cours. Si seuls l’heure ou le rythme de répétition changent, les autorisations restent valables.
+- Si un invité approuve un résultat pendant une exécution, Anthill demande de nouveau l’accord du propriétaire, même pour les étapes préautorisées.
 - Les commandes dont le code exécuté ou le nom des options change à chaque fois exigent une approbation au moment de l’exécution.
 - Une valeur substituée qui commence par `-` ou désigne un fichier sous la forme `@nom` redéclenche une demande même après autorisation.
 
@@ -249,7 +258,7 @@ Les notifications transitent par les services d’Apple, Google, Mozilla ou Micr
 ## Exécuter un tableau sur un autre Mac
 <!-- section: 다른 Mac에서 보드 실행하기 -->
 
-Mettez à jour Anthill sur le Mac chargé de l’exécution avant de lancer une automatisation ou de choisir une autre langue que le coréen. Les versions antérieures peuvent terminer les tâches en cours et accepter les exécutions manuelles en coréen.
+Mettez à jour Anthill sur le Mac chargé de l’exécution avant de lancer une automatisation ou de choisir une autre langue que le coréen. Les versions antérieures peuvent terminer les tâches en cours et accepter les exécutions manuelles en coréen. Pour utiliser ce Mac comme [appareil d’approbation](#appareils-dapprobation), il faut la version 1.9.0 ou une version ultérieure.
 
 Tous les tableaux restent sur le Mac serveur. Pour chaque tableau, choisissez le Mac qui l’exécute. Un serveur toujours allumé exécute les tableaux qui lui sont confiés même quand votre portable est fermé. Confiez au portable les tableaux qui utilisent ses dossiers ou ses comptes IA. Tant qu’aucun autre Mac n’est ajouté, le serveur exécute tous les tableaux.
 
@@ -326,6 +335,7 @@ Remplacez les deux éléments entre chevrons par vos chemins. Si un chemin conti
 - **Exécutions.** Les exécutions en cours ou en attente au moment de la sauvegarde sont annulées pour éviter de répéter des opérations.
 - **Automatisations.** Elles sont toutes désactivées par défaut. Ajoutez `--keep-automations` pour garder actives celles déclenchées par un horaire ou la fin d’un tableau. Les échéances manquées sont ignorées. Les automatisations déclenchées par un dossier restent désactivées.
 - **Notifications.** Réactivez-les sur chaque appareil.
+- Réinscrivez le Mac qui conserve les tableaux comme [appareil d’approbation](#appareils-dapprobation). Les autres Mac et les téléphones restent inscrits.
 
 ## Prendre en main Anthill
 <!-- section: 처음 쓸 때 -->
@@ -338,7 +348,7 @@ Ouvrez l’aide avec **?** en haut à droite ou **Tutoriel** dans **Nouveau tabl
 | Tutoriel | Un tableau d’exercice permet d’ajouter et de nommer des nœuds, de composer des étapes, de les exécuter, de les approuver, d’annoter et de consulter l’historique. Choisissez votre point de départ. Le tutoriel utilise des exemples préparés et fonctionne sans appel à l’IA. |
 | Ce que vous pouvez faire | Retrouvez les fonctions principales et leur emplacement. |
 | Raccourcis | Consultez les gestes à la souris et les commandes clavier. |
-| Vérifier les connexions | Anthill vérifie l’installation et la connexion de Codex, Claude Code, Grok et OpenCodex sur ce Mac. Un seul des trois premiers suffit. OpenCodex est facultatif. Anthill affiche les commandes à copier si une étape manque. **Enregistrer** ajoute le MCP Anthill aux paramètres de Codex ou Claude Code et préserve les inscriptions existantes. Si le partage est actif, une clé d’invitation est requise et Anthill affiche la commande à exécuter dans le terminal. |
+| Vérifier les connexions | Anthill vérifie l’installation et la connexion de Codex, Claude Code, Grok et OpenCodex sur ce Mac. Un seul des trois premiers suffit. OpenCodex est facultatif. Anthill affiche les commandes à copier si une étape manque. **Enregistrer** ajoute le MCP Anthill et la compétence aux paramètres utilisateur de Codex, Claude Code et Grok Build. Les réglages ajoutés manuellement sont conservés. Si le partage est actif, une clé d’invitation est requise et Anthill affiche la commande à exécuter dans le terminal. |
 
 Les éditeurs invités voient uniquement **Ce que vous pouvez faire** et **Raccourcis**.
 
@@ -451,24 +461,56 @@ Le lanceur MCP transmet son dossier de départ via `AFLOW_PROJECT`. Pour un clie
 
 Sélectionnez un nœud ou un lien pour voir son auteur et sa dernière modification dans **Propriétés**. **Nœuds reliés** affiche les nœuds raccordés et permet d’y accéder. **Historique des modifications** indique jusqu’à 200 changements avec leur auteur. Les déplacements seuls sont comptés sans détail individuel.
 
-Les modifications dans l’interface sont attribuées au nom du compte connecté. Pendant le partage, celles du propriétaire s’affichent sous « Propriétaire ». Le [propriétaire](#se-connecter) active le partage dans **Discussion → Collaborer avec d’autres personnes** et crée une clé d’invitation par personne. En mode partagé, seuls le propriétaire et les personnes munies d’une clé d’invitation peuvent ouvrir les tableaux de ce serveur. Les invités voient l’historique à partir de leur invitation. La participation depuis un autre Mac reste indisponible pour les personnes invitées.
+Les modifications dans l’interface sont attribuées au nom du compte connecté. Pendant le partage, celles du propriétaire s’affichent sous « Propriétaire ». Le [propriétaire](#se-connecter) active le partage dans **Discussion → Collaborer avec d’autres personnes** et crée une clé d’invitation par personne. Il doit [confirmer son identité](#appareils-dapprobation) à l’activation du partage et à la création d’une clé. En mode partagé, seuls le propriétaire et les personnes munies d’une clé d’invitation peuvent ouvrir les tableaux de ce serveur. Les invités voient l’historique à partir de leur invitation. La participation depuis un autre Mac reste indisponible pour les personnes invitées.
 
-Pendant le partage, les conversations Codex et Claude Code exigent aussi une clé d’invitation. Cette clé permet de modifier et d’annoter les tableaux auxquels la personne est invitée. Elle ne permet ni de créer ou d’exécuter un tableau, ni d’écouter le chat web.
+Pendant le partage, les discussions avec Codex, Claude Code et Grok exigent aussi une clé d’invitation. Cette clé permet de modifier et d’annoter les tableaux auxquels la personne est invitée. Elle ne permet ni de créer ou d’exécuter un tableau, ni d’écouter le chat web.
 
-Pour mettre fin au partage, le propriétaire l’arrête sur tous les tableaux puis clique sur **Revenir au mode personnel** dans l’onglet **Discussion**. Les anciennes clés sont révoquées définitivement. Les discussions sont conservées et réapparaissent si le partage est réactivé. Réenregistrez Codex ou Claude Code dans la vérification des connexions s’ils utilisaient une clé d’invitation.
+Pour mettre fin au partage, le propriétaire l’arrête sur tous les tableaux puis clique sur **Revenir au mode personnel** dans l’onglet **Discussion**. Les anciennes clés sont révoquées définitivement. Les discussions sont conservées et réapparaissent si le partage est réactivé. Dans **Vérifier les connexions**, enregistrez de nouveau les programmes configurés avec une clé d’invitation.
 
-## Voir le tableau ensemble
+## Suivre un tableau avec une discussion
+<!-- section: 대화와 함께 보기 -->
+
+Dans les discussions avec Codex, Claude Code et Grok, l’agent peut dessiner des tableaux et voir vos modifications. Commencez par [connecter les agents](#connexion-des-agents). Si les outils manquent dans une discussion déjà ouverte, reconnectez MCP.
+
+### Croquis des discussions
+<!-- section: 대화 그림 -->
+
+Quand une discussion comporte plusieurs branches ou étapes, l’agent demande une fois : « Voulez-vous que je vous dessine un schéma dans Anthill ? » Si vous refusez, il ne vous le propose plus dans cette discussion. Vous pouvez désactiver cette option dans **Paramètres → Connexions → Autoriser les suggestions de schémas**. Vous pouvez toujours demander un schéma.
+
+| Ce que vous voulez faire | Comment faire |
+|---|---|
+| Voir les croquis | Dans la liste de gauche, choisissez une discussion sous **Croquis des discussions**. Les croquis d’une même discussion sont regroupés. Changez de page dans la barre du haut. |
+| Conserver un croquis | Cliquez sur **Conserver** dans la barre du haut. Vous pouvez le mettre directement dans un projet. Le déplacer dans un projet, l’épingler ou créer un lien vers lui depuis un autre tableau le conserve aussi. |
+| Supprimer les croquis | Dans le menu ⋯ de la barre du haut, choisissez **Supprimer les croquis de cette discussion**. Les tableaux conservés restent disponibles. |
+
+Vous pouvez consulter et modifier les croquis que vous n’avez pas conservés. Conservez-les pour les exécuter, les automatiser, les partager ou les relier à un dossier du Mac. Les carnets que vous n’avez pas ouverts depuis 30 jours sont rangés sous **Anciens carnets** et restent disponibles.
+
+### Collaborer
 <!-- section: 함께 보기 -->
 
-Dans la barre supérieure, ouvrez **Collaborer** et copiez le texte de connexion dans une conversation Codex ou Claude Code. Chaque client doit utiliser le MCP `agentic-flow` du même serveur local. Si les nouveaux outils manquent, reconnectez le MCP de la session.
+Cliquez sur **Collaborer** dans la barre du haut et copiez le texte de connexion dans la discussion. Vous pouvez aussi dire : « Regardons ce tableau ensemble. »
 
-- **Synchroniser.** `board_sync(flow_id)` mémorise la première structure de chaque session, puis renvoie les lignes modifiées et les identifiants supprimés. Le texte des nœuds et liens est limité à 320 caractères. Les changements de commande et de schéma de sortie sont signalés par une empreinte. Le détail reste disponible via `flow_get`.
-- **Pointer et attendre.** `point` pointe un élément du canevas. `wait_s` attend un changement jusqu’à 120 secondes. Les clients compatibles peuvent s’abonner à `anthill://board/{flow_id}`. Une notification de changement ne lance aucun appel au modèle.
-- **Modifier.** `flow_edit` et `flow_apply_ops` requièrent le `base_rev` actuel. Si la révision diffère, le serveur renvoie 409.
-- **Se déconnecter.** `board_leave` termine la connexion. Une session sans abonnement expire après 15 minutes sans appel. Un processus MCP peut se connecter à 8 tableaux au maximum.
-- **Créer un tableau depuis une conversation.** Dans l’onglet **IA**, sélectionnez **Créer un tableau à partir d’une conversation**. Anthill prépare une demande depuis les messages choisis ou une conversation collée. Vérifiez-la avant l’envoi, puis consultez l’aperçu avant de cliquer sur **Appliquer**.
+- Si vous modifiez un lien, une étape, un responsable ou un texte, l’agent explique le sens et les effets du changement, puis demande s’il faut continuer. Il ne réagit pas si vous changez seulement la position, la taille, la couleur ou l’état replié d’un élément.
+- L’agent reçoit une notification 5 secondes après la dernière modification. Si vous continuez à modifier le tableau, il en reçoit une par minute. Si vous revenez à l’état initial, aucune notification n’est envoyée.
+- Les programmes qui suivent le tableau apparaissent en haut à droite. Cliquez sur l’un d’eux pour afficher **Ne plus suivre**.
+- Quand la même discussion produit un nouveau croquis, l’affichage passe à cette page.
+- Les notifications envoyées à la discussion contiennent uniquement les identifiants des éléments modifiés. L’agent lit le tableau pour consulter les changements.
+- Tant que le partage est actif, l’agent n’intervient pas de lui-même. Il lit les modifications à votre prochain message.
 
-Le serveur écoute uniquement sur la boucle locale du Mac, `127.0.0.1`. Pour la compatibilité, le serveur MCP et la compétence conservent le nom `agentic-flow`. Les scripts conservent le préfixe `aflow-*`.
+Pour Claude Code et Grok, la discussion lance `anthill watch` pour transmettre les notifications. Codex utilise `codex queue`.
+
+### Lire le tableau avec les outils
+<!-- section: 도구로 읽기 -->
+
+- `board_sync(flow_id)` mémorise la structure initiale pour chaque discussion. Les appels suivants renvoient les lignes modifiées et les identifiants supprimés. Le texte des nœuds et des liens est limité à 320 caractères. Une empreinte signale les changements de commande ou de schéma de sortie. Consultez les détails avec `flow_get`. Ajoutez `follow: true` pour suivre le tableau.
+- Ajoutez `sketch: true` à `flow_create` pour créer un croquis de discussion.
+- Utilisez `point` pour désigner un élément du canevas. Avec `wait_s`, attendez un changement pendant 120 secondes au maximum. Les programmes compatibles avec les abonnements s’abonnent à `anthill://board/{flow_id}`.
+- `flow_edit` et `flow_apply_ops` nécessitent le `base_rev` actuel. Si la révision diffère, le serveur renvoie 409.
+- Utilisez `board_leave` pour vous déconnecter. Les discussions sans abonnement expirent après 15 minutes sans appel. Une discussion peut se connecter à 8 tableaux au maximum.
+
+Vous pouvez aussi commencer avec **Créer un tableau à partir d’une conversation** dans l’onglet **IA**. Préparez la demande à partir de messages sélectionnés ou d’une conversation collée. Vérifiez la demande avant de l’envoyer, puis examinez l’aperçu de la proposition avant de l’appliquer.
+
+Pour rester compatibles avec les installations existantes, le serveur MCP et la compétence gardent le nom `agentic-flow`. Les scripts gardent leurs noms en `aflow-*`.
 
 ## Installation et démarrage
 <!-- section: 켜기 -->
@@ -517,6 +559,30 @@ Pour quitter votre session, ouvrez votre profil en haut à droite ou allez dans 
 
 La connexion Google passe par `https://anthill-login.vercel.app`. Ce service transmet le nom, l’adresse e-mail et l’URL de la photo fournis par Google à l’instance Anthill d’origine. Il ne conserve pas ces données et ne reçoit aucun contenu des tableaux. La première fois que vous utilisez une adresse Anthill, vérifiez-la et confirmez-la. Pour héberger votre propre service, consultez le [serveur de connexion](fr/login.md) et indiquez son adresse dans `AFLOW_LOGIN_URL`.
 
+### Appareils d’approbation
+<!-- section: 승인 기기 -->
+
+À chaque approbation de commande, confirmez votre identité sur un appareil inscrit. Sur Mac, une fenêtre Touch ID s’affiche. Sur téléphone, utilisez une clé d’accès. Un Mac sans Touch ID demande son mot de passe.
+
+| Action | Confirmation d’identité |
+|---|---|
+| Approuver une commande, choisir **Toujours autoriser cette commande**, utiliser **Préautoriser** pour une automatisation, activer le partage, créer une clé d’invitation ou ajouter ou retirer un appareil d’approbation | À chaque fois |
+| Approuver un résultat | Une fois toutes les 12 heures par écran. Sans appareil d’approbation inscrit, aucune confirmation n’est demandée. |
+| Exécuter une commande toujours autorisée ou une automatisation préautorisée | Aucune confirmation |
+
+Inscrivez un appareil lors de la première approbation d’une commande. Vous pouvez aussi ajouter ou retirer des appareils dans **Paramètres → Compte → Appareils d’approbation**.
+
+- Inscrivez le premier appareil depuis le Mac qui conserve les tableaux. Dans les 15 minutes suivant le premier démarrage de la version 1.9.0, vous pouvez aussi le faire depuis un autre Mac déjà connecté.
+- Après ce délai, confirmez votre identité sur un appareil inscrit pour en ajouter un autre. Si aucun appareil ne permet de confirmer, exécutez `anthill confirm open` sur le Mac qui conserve les tableaux. Vous avez 15 minutes pour inscrire un appareil. Vérifiez ensuite la liste.
+- La fenêtre Touch ID nécessite les outils en ligne de commande de Xcode. S’ils manquent, Anthill affiche la commande d’installation.
+- Pour inscrire votre téléphone, ouvrez Anthill sur celui-ci avec son [adresse Tailscale](#rendre-le-serveur-accessible-à-un-autre-mac).
+
+Un autre programme qui imite les requêtes du navigateur a quand même besoin de cette confirmation pour approuver une commande. Cette protection a des limites.
+
+- Elle n’empêche pas les programmes exécutés sous le même compte utilisateur macOS de modifier le code ou les données d’Anthill. Un programme capable de lire le fichier de la clé de connexion peut se faire passer pour ce Mac ou afficher une fenêtre dont le texte diffère.
+- La fenêtre d’approbation d’un résultat ne permet pas à elle seule de savoir qui l’a ouverte. Cette confirmation ne lance aucune commande.
+- Lisez le texte de la fenêtre et utilisez votre empreinte uniquement si le texte correspond à l’action que vous avez demandée.
+
 ### Mises à jour
 <!-- section: 업데이트 -->
 
@@ -536,9 +602,9 @@ Lorsqu’Anthill démarre automatiquement, il vérifie la branche `main` toutes 
 
 Dans **Paramètres → Modèles → Modèles pour les mentions**, choisissez le modèle des réponses aux mentions. Les valeurs par défaut sont `gpt-6.1-terra` pour @Codex, `opus` pour @Claude et le modèle par défaut du CLI pour @Grok. Si `gpt-6.1-terra` est absent de la liste Codex, @Codex emploie son modèle par défaut. Le bouton d’envoi et la réponse indiquent le modèle. Claude et Grok affichent le modèle qui a effectivement répondu. Codex affiche celui demandé ou, si aucun modèle n’a été choisi, celui utilisé.
 
-Utilisez ce mode sur un ordinateur personnel de confiance. Un autre programme du même ordinateur peut reproduire les requêtes du navigateur. N’exposez pas cette instance à l’extérieur par proxy ou tunnel. Anthill traite les requêtes qui passent par `ssh -L` ou un autre proxy comme si le propriétaire les envoyait depuis le Mac serveur. Pour vos propres appareils, utilisez Tailscale serve avec `AFLOW_TAILNET_ORIGIN`. Conservez les restrictions d’accès d’une installation partagée déjà protégée.
+Le serveur écoute uniquement sur l’adresse locale du Mac, `127.0.0.1`. Utilisez-le sur un ordinateur personnel de confiance. D’autres programmes du même ordinateur peuvent reproduire les requêtes du navigateur pour lire et modifier les tableaux. Pour approuver des commandes, il faut aussi [confirmer son identité](#appareils-dapprobation). N’exposez pas ce serveur à l’extérieur par proxy ou tunnel. Anthill traite les requêtes qui passent par `ssh -L` ou un autre proxy comme si le propriétaire les envoyait depuis le Mac serveur. Utilisez Tailscale Serve et `AFLOW_TAILNET_ORIGIN` uniquement pour y accéder depuis vos propres appareils. Conservez les restrictions d’accès d’une installation partagée déjà protégée.
 
-Seul le [propriétaire](#se-connecter) peut connecter des dossiers de projet et approuver des commandes.
+Seul le [propriétaire](#se-connecter) peut relier des dossiers de projet et approuver les commandes.
 
 `aflow.db` contient les tableaux. Les dossiers voisins `files` et `images` contiennent les pièces jointes et les images produites. En démarrage manuel, ils se trouvent dans `data` sous le répertoire de l’application. En démarrage automatique, ils se trouvent dans `~/.local/share/agentic-flow/data`. Pour sauvegarder, arrêtez le serveur et copiez le dossier entier. Les Mac d’exécution ajoutés réalisent aussi une [sauvegarde quotidienne](#sauvegarder-et-restaurer). Un second serveur refuse de démarrer sur le même dossier de données.
 
@@ -650,22 +716,36 @@ Définissez l’adresse OpenCodex avec `AFLOW_OPENCODEX_URL`. L’adresse par d�
 ## Connexion des agents
 <!-- section: 에이전트 연결 -->
 
-Après avoir démarré le serveur, ouvrez **? → Vérifier les connexions → Enregistrer** ou utilisez les commandes ci-dessous. Les configurations MCP propres à un projet sont gérées sur chaque ordinateur et restent hors du dépôt.
+Après avoir démarré le serveur, cliquez sur **Enregistrer** dans **Paramètres → Connexions** ou **? → Vérifier les connexions**. Les outils MCP et la compétence sont connectés ensemble. Dans le terminal, utilisez la commande ci-dessous. Si vous connectez un autre Mac, exécutez-la dans le terminal de ce Mac.
 
-| Agent | Fichier de configuration | Compétence |
+```sh
+anthill setup
+```
+
+| Commande | Rôle |
+|---|---|
+| `anthill setup` | Enregistre Codex, Claude Code et Grok Build. Utilisez `--host codex` pour choisir un client, `--dry-run` pour voir les changements prévus ou `--remove` pour retirer l’enregistrement. |
+| `anthill doctor` | Affiche l’état du serveur, des enregistrements et des compétences sans rien modifier. |
+| `anthill open [board-id]` | Ouvre l’application. |
+| `anthill confirm open` | Ouvre l’inscription des [appareils d’approbation](#appareils-dapprobation) pendant 15 minutes. |
+| `anthill version` | Affiche la version. |
+
+`bin/aflow-deploy` et `bin/aflow-machine join` installent la commande `anthill` dans `~/.local/bin`. Elle est aussi installée quand vous passez à la version 1.9.0 ou ultérieure depuis l’application. Si la commande est introuvable, lancez `bin/anthill` depuis le dépôt. Les autres réglages existants et les compétences que vous avez créées restent en place. Les enregistrements d’Anthill dont l’exécutable a disparu sont remplacés.
+
+| Agent | Emplacement de l’enregistrement | Compétence |
 |---|---|---|
-| Claude Code | `.mcp.json` | `.claude/skills/agentic-flow` |
-| Codex | `.codex/config.toml` pour un projet de confiance | `.agents/skills/agentic-flow` |
+| Codex | Paramètres utilisateur. Pour un projet de confiance, `.codex/config.toml` | `~/.agents/skills/agentic-flow` |
+| Claude Code | Paramètres utilisateur. Par projet, `.mcp.json` | `~/.claude/skills/agentic-flow` |
+| Grok Build | Paramètres utilisateur | `~/.agents/skills/agentic-flow` |
 
 Pour un raccordement manuel, indiquez `./scripts/aflow-mcp` comme commande stdio. `AFLOW_URL` est facultative. Sans cette variable, un Mac d’exécution utilise l’adresse de son serveur associé. Sur un Mac non associé, la valeur par défaut est `http://127.0.0.1:4848`. `AFLOW_ACTOR` est facultative et vaut `agent` par défaut.
 
 Le processus MCP a son propre réglage `AFLOW_LOCALE`, indépendant de la langue de l’application et du terminal. Indiquez explicitement `ko`, `en`, `ja`, `zh-Hans`, `zh-Hant`, `es` ou `fr`. Si la valeur est absente ou différente de ces codes, le MCP utilise `ko`.
 
-Pour utiliser Anthill depuis d’autres dossiers, enregistrez le MCP une fois au niveau utilisateur. Pour retirer l’inscription, utilisez `mcp remove agentic-flow` avec le CLI correspondant.
-
 ```sh
 claude mcp add --scope user agentic-flow -e AFLOW_ACTOR=claude -- "$PWD/scripts/aflow-mcp"
 codex mcp add agentic-flow --env AFLOW_ACTOR=codex -- "$PWD/scripts/aflow-mcp"
+grok mcp add --scope user -e AFLOW_ACTOR=grok agentic-flow -- "$PWD/scripts/aflow-mcp"
 ```
 
 Exemples de demandes à envoyer à un agent.
@@ -673,11 +753,13 @@ Exemples de demandes à envoyer à un agent.
 - « Dessine un flux de préparation de réunion dans agentic flow. »
 - « Exécute le flux de préparation de réunion dans agentic flow. »
 - « Examine le nœud sélectionné dans le navigateur. »
+- « Dessine-moi cette structure dans Anthill. »
+- « Regardons ce tableau ensemble. »
 - « Passe en mode écoute pour répondre aux demandes du chat web. »
 
 `flow_focus` lit la sélection du navigateur et `flow_get` son contexte. Proposez une modification à vérifier dans les commentaires. Pour une modification directe, utilisez `flow_edit`. En mode écoute, choisissez la réponse manuelle dans le navigateur et appelez `assistant_wait` en boucle. Si le client MCP impose un délai court, donnez à `timeout_s` une valeur inférieure à ce délai.
 
-Au lancement depuis **Exécuter**, Anthill appelle directement `codex exec` ou `claude -p` pour les étapes confiées à ces agents. Seul le [propriétaire](#se-connecter) peut approuver les commandes de l’ordinateur. Les étapes d’agent s’exécutent dans un environnement isolé en lecture seule. Anthill ne transmet au CLI que les variables d’environnement nécessaires à l’authentification.
+Au lancement depuis **Exécuter**, Anthill appelle directement `codex exec` ou `claude -p` pour les étapes confiées à ces agents. Le [propriétaire](#se-connecter) doit [confirmer son identité](#appareils-dapprobation) pour approuver les commandes de l’ordinateur. Les étapes d’agent s’exécutent dans un environnement isolé en lecture seule. Anthill ne transmet au CLI que les variables d’environnement nécessaires à l’authentification.
 
 Le nœud actif et l’onglet **Exécuter** affichent les activités signalées par le CLI, comme le raisonnement, une recherche web et ses termes, la lecture ou la rédaction. Anthill affiche cette progression sans l’enregistrer. Dans **Paramètres → Affichage et langue → Lueur du nœud actif**, réglez l’intensité de 0 à 200 %. Ce choix reste dans le navigateur.
 
@@ -712,7 +794,7 @@ Le modèle définit les scènes et le moteur les dessine. Voir `packages/core/sr
 
 Les nœuds d’agent et les nœuds de décision par modèle acceptent `model`, `effort` et `skills`. Pour `skills`, utilisez les noms renvoyés par `GET /api/skills`. Une étape MCP manuelle et un adaptateur automatique reçoivent les mêmes chemins de compétences.
 
-Pour une étape `task`, une personne vérifie la commande réelle et l’approuve avant qu’elle tourne, y compris si un agent a modifié et lancé le flux. **Toujours autoriser cette commande** mémorise la ligne de commande exacte. Un changement des valeurs qui modifie cette ligne entraîne une nouvelle demande. Révoquez les autorisations dans **Exécuter → Commandes toujours autorisées**. L’option **Toujours autoriser cette commande** est indisponible pour les **Actions externes**. Lors d’une exécution manuelle, ces étapes demandent une approbation à chaque passage.
+Pour une étape de commande (`task`), le propriétaire vérifie la ligne de commande et [confirme son identité](#appareils-dapprobation) pour l’approuver, quelle que soit la personne qui a créé l’étape. Même si un agent modifie et lance le flux, les commandes attendent l’approbation. **Toujours autoriser cette commande** mémorise la ligne de commande exacte. Un changement des valeurs qui modifie cette ligne entraîne une nouvelle demande. Révoquez les autorisations dans **Exécuter → Commandes toujours autorisées**. Les commandes marquées **Action externe (approbation requise)** ne peuvent pas être autorisées définitivement. Elles demandent une approbation à chaque passage.
 
 ## Joindre et exporter des fichiers
 <!-- section: 파일 넣고 받기 -->
@@ -774,7 +856,7 @@ Toute modification ou suppression d’une valeur dans un nœud se répercute aus
 <!-- section: 개발 -->
 
 ```sh
-npm test           # Tests core, server, web et mcp
+npm test           # Tests core, server, web, mcp et cli
 npm run typecheck  # Vérification de tous les types
 npm run dev:web    # Serveur de développement web sur le port 5173
 ```

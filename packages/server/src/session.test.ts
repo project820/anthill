@@ -1,3 +1,4 @@
+import { confirmedFetch, fakeTouch } from './confirm.fixture.ts';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
@@ -26,7 +27,7 @@ async function house(t: TestContext, options: Parameters<typeof createApp>[0] = 
   seed(dataDir);
   mkdirSync(webDir);
   writeFileSync(join(webDir, 'index.html'), '<!doctype html><title>Anthill</title>');
-  const make = () => createApp({ listModels: async () => [], dataDir, webDir, activityHome: folder, projectDir: folder, cwd: folder, humanToken: 'fixture-owner', tailnetOrigin: shown,
+  const make = () => createApp({ touch: fakeTouch, listModels: async () => [], dataDir, webDir, activityHome: folder, projectDir: folder, cwd: folder, humanToken: 'fixture-owner', tailnetOrigin: shown,
     loginUrl: '0', ...options, mac: { tailscale: async () => [status('Owner@example.com')], person: async () => 'macOS 이름', ...options!.mac } });
   let app = make(), at = new URL(await app.listen(0));
   const sockets: WebSocket[] = [];
@@ -39,7 +40,11 @@ async function house(t: TestContext, options: Parameters<typeof createApp>[0] = 
       done({ status: response.statusCode!, headers: response.headers, body: text.startsWith('{') ? JSON.parse(text) : text });
     }).on('error', fail).end(body && JSON.stringify(body));
   });
-  const here = () => ({ host: at.host, ...screenAt(at.origin) }), api = (method: string, path: string, headers: Record<string, string>, body?: object) => ask(method, '/api' + path, headers, body);
+  const here = () => ({ host: at.host, ...screenAt(at.origin) }), api = async (method: string, path: string, headers: Record<string, string>, body?: object) => {
+    if (method !== 'POST' || !path.includes('/room') || headers.host !== at.host) return ask(method, '/api' + path, headers, body);
+    const response = await confirmedFetch(at.origin + '/api' + path, { method, headers, body: JSON.stringify(body) });
+    return { status: response.status, headers: Object.fromEntries(response.headers), body: await response.json() };
+  };
   return {
     dataDir, ask, api, here,
     door: async (headers: Record<string, string>) => (await api('GET', '/session', headers)).body as Session,

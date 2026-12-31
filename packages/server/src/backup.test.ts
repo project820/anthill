@@ -269,3 +269,25 @@ test('restores into a new or empty directory and cancels unfinished runs with ei
   await assert.rejects(readdir(dest), { code: 'ENOENT' });
   assert(!(await readdir(root)).some((name) => name.startsWith('.restore-')));
 });
+
+test('A25 restore closes first registration even for legacy backups and keeps only non-server devices', async t => {
+  const { restoreBackup } = await import('./backup.ts');
+  const { ConfirmStore } = await import('./confirm-store.ts');
+  for (const legacy of [true, false]) {
+    const dir = await temp(t), source = join(dir, '2026-12-25'), dest = join(dir, 'restored');
+    await mkdir(source);
+    database(join(source, dbName), 1).close();
+    if (!legacy) {
+      const devices = new ConfirmStore(source, Date.now);
+      for (const [id, machine] of [['here', 'server'], ['away', 'another'], ['phone', undefined]]) {
+        devices.add({ id: id!, kind: machine ? 'mac' : 'passkey', name: 'test', public: 'test', added_at: Date.now(), machine });
+      }
+      devices.close();
+    }
+    await restoreBackup(source, dest, false);
+    const result = new ConfirmStore(dest, Date.now);
+    assert.equal(result.first(1), undefined);
+    assert.deepEqual(result.devices().map(d => d.id), legacy ? [] : ['away', 'phone']);
+    result.close();
+  }
+});

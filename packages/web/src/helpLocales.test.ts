@@ -17,10 +17,10 @@ test('소개는 7개 언어로 렌더하고 설치 명령과 언어 선택을 �
       const html = renderToStaticMarkup(createElement(IntroPage, { stage: null }));
       assert.ok(html.includes(tr(locale, '말하면서 그리고, 그린 대로 실행합니다')), locale);
       assert.ok(html.includes(tr(locale, '{0}에서 새로워진 것', release.version.split('.').slice(0, 2).join('.'))), locale);
-      assert.ok(html.includes(tr(locale, '읽는 언어와 말하는 언어 고르기')), locale);
-      assert.ok(html.includes(tr(locale, '자동화마다 결과물 언어 정하기')), locale);
-      assert.ok(html.includes(tr(locale, '내 언어로 안내서 읽기')), locale);
-      assert.ok(html.includes(tr(locale, '화면과 언어').replaceAll('&', '&amp;')), locale);
+      assert.ok(html.includes(tr(locale, '대화가 그린 그림을 함께 보기')), locale);
+      assert.ok(html.includes(tr(locale, '명령은 본인이 확인하고 실행하기')), locale);
+      assert.ok(html.includes(tr(locale, '단추 하나로 프로그램 연결하기')), locale);
+      assert.ok(html.includes(tr(locale, '연결')), locale);
       assert.match(html, new RegExp('Anthill '+release.version.replaceAll('.', '\\.')+'</footer>'));
       assert.doesNotMatch(html, /Anthill 1\.0\.0/);
       for (const destination of ['main', 'submarine', 'board', 'news', 'start']) assert.match(html, new RegExp('id="' + destination + '"'));

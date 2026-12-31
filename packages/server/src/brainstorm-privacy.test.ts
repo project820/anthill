@@ -1,3 +1,4 @@
+import { confirmedFetch, fakeTouch } from './confirm.fixture.ts';
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import WebSocket from 'ws';
@@ -16,13 +17,13 @@ for(const mode of ['cancel','error','success','echo','label']){
     const dataDir=await mkdtemp(join(process.cwd(),'.brain-privacy-'));
     const token='fake-token',quote='PRIVATE_QUOTE_1234',text='SOURCE_PREFIX_9876\n'+quote+'\nSOURCE_SUFFIX_5432';
     let finish!:(o:BrainOutput)=>void;
-    const app=createApp({listModels:async()=>[],dataDir,cwd:dataDir,projectDir:dataDir,activityHome:dataDir,humanToken:token,
+    const app=createApp({ touch: fakeTouch,listModels:async()=>[],dataDir,cwd:dataDir,projectDir:dataDir,activityHome:dataDir,humanToken:token,
       openCodexUrl:'http://127.0.0.1:1/v1',executables:{codex:join(dataDir,'disabled'),grok:join(dataDir,'disabled')},
       brainstormGenerator:()=>new Promise(resolve=>{finish=resolve;})});
     t.after(async()=>{await app.close();await rm(dataDir,{recursive:true,force:true});});
     const origin=await app.listen(0,'127.0.0.1');
     async function request<T=unknown>(path:string,body?:object,human=false,status=200):Promise<T>{
-      const response=await fetch(origin+'/api'+path,{method:body?'POST':'GET',body:JSON.stringify(body),
+      const response=await confirmedFetch(origin+'/api'+path,{method:body?'POST':'GET',body:JSON.stringify(body),
         headers:{'content-type':'application/json',connection:'close',...(human?{'x-human-token':token}:{})},
         signal:AbortSignal.timeout(3000)});
       assert.equal(response.status,status);

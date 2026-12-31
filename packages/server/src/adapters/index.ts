@@ -327,7 +327,7 @@ async function runStructured(
     const bare = agent === 'grok' ? await bareGrok(folder) : agent === 'codex' && setup !== 'own' ? await bareHome(folder, setup === 'model') : undefined;
     const stdin = agent === 'grok' ? undefined : agent === 'claude' && pictures.length ? await withPictures(prompt, pictures) : prompt;
     const start = (args: string[], tell = onDoing) => runProcess([executable, ...args], {
-      ...opts, cwd, stdin, env: { ...childEnvironment(authEnvironment[agent]), ...bare?.env }, ...(tell && { onLine: follow(agent, tell) }),
+      ...opts, cwd, stdin, env: { ...childEnvironment(authEnvironment[agent]), ...bare?.env, ...(agent === 'claude' && !assistant && setup === 'own' && { AFLOW_STEP: '1' }) }, ...(tell && { onLine: follow(agent, tell) }),
     }).finally(() => bare?.keep().catch((error) => console.error(names[agent].name + ' 로그인을 되돌려 쓰지 못했습니다:', errorMessage(error))));
     let process = await start(args);
     // Every model of Grok takes its own depths. It names them, highest first, before it has begun.
@@ -406,7 +406,7 @@ export function createAdapter(agent: AutomaticAgent, executable = commandOf(agen
       return modelFailure('', message, locale, true);
     }
     const own = !!packet.skills.length;
-    if (agent === 'codex') flags.push(...tier(packet.model));
+    if (agent === 'codex') flags.push(...tier(packet.model), ...(own ? ['-c', 'mcp_servers.agentic-flow={command="/usr/bin/false",enabled=false}'] : []));
     else if (agent === 'grok') {
       flags.push(...grokStepFlags(packet));
     } else if (!own) flags.push(...claudeStepFlags, ...(packet.model ? ['--restricted'] : []), '--tools', mayBrowse(packet) ? 'WebSearch' : 'Read,Grep,Glob', ...(!mayBrowse(packet) && packet.files?.some((file) => file.textPath) ? ['--add-dir', ...new Set(packet.files.flatMap((file) => file.textPath ? [dirname(file.textPath)] : []))] : []));
@@ -421,7 +421,7 @@ export function createAdapter(agent: AutomaticAgent, executable = commandOf(agen
     }
     const fixed = packet.automated ? packet.locale ?? 'ko' : undefined;
     const ask = (more = '') => runStructured(agent, executable, packet.makes ? formOf(packet.makes) : packet.output_schema, (schema) => promptFor(packet, schema) + more, { ...opts, locale: fixed ?? packet.locale, requireLanguage: packet.automated, pictures: picturesOf(packet).map(({ path }) => path) }, flags,
-      [...packet.tools_deny, ...(mayBrowse(packet) ? ['Read', 'Grep', 'Glob'] : [])], own ? 'own' : packet.model ? 'bare' : 'model');
+      [...packet.tools_deny, ...(own && agent === 'claude' ? ['mcp__agentic-flow'] : []), ...(mayBrowse(packet) ? ['Read', 'Grep', 'Glob'] : [])], own ? 'own' : packet.model ? 'bare' : 'model');
     const result = await ask();
     const mismatch = (raw: string) => {
       const source = '결과물 언어가 자동화에서 정한 언어와 다릅니다.';

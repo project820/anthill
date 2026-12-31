@@ -41,6 +41,7 @@ export interface BoardShelf {
 /** A board that matches a search, and the nodes that say so. */
 export interface BoardHit { id: string; nodes: { id: string; title: string; text?: string }[] }
 export interface AppSettings {
+  offers: boolean;
   shelf: BoardShelf;
   [key: `brain:${string}`]: import('./brainstorm.ts').BrainState;
   [key: `lab:${string}`]: import('./evidence.ts').Ledger;
@@ -376,18 +377,20 @@ export type MentionModels = Record<RoomAgent, { model: string | null; effort: st
 /** Whether one program on this computer is ready. null and 'unknown': it could not be told. */
 export interface AgentConnection {
   installed: boolean; version?: string; signedIn: boolean | null;
-  /** Whether its conversations can use this board. elsewhere: they are set to another address. key: sharing is on and they were given no editor key. stale: they still hold one from when it was. */
-  tools: 'ready' | 'elsewhere' | 'key' | 'stale' | 'off' | 'none' | 'unknown';
+  /** Whether its conversations can use this board. elsewhere: they are set to another address. key: sharing is on and they were given no editor key. stale: they still hold one from when it was. other: the person set up something of their own under this name. */
+  tools: 'ready' | 'elsewhere' | 'key' | 'stale' | 'off' | 'none' | 'other' | 'unknown';
+  /** Absent in responses from older Anthill versions. */
+  skill?: 'none' | 'ready' | 'old' | 'other';
 }
 export interface Connections {
   codex: AgentConnection; claude: AgentConnection;
-  grok: { installed: boolean; ready: boolean };
+  grok: { installed: boolean; ready: boolean; tools?: AgentConnection['tools']; skill?: AgentConnection['skill'] };
   /** OpenCodex: offers a choice of models to Codex. */
   proxy: { ready: boolean; models: number; grok: boolean; /** Whether Codex is set to go through it. */ chosen?: boolean; /** Where it was looked for. */ address?: string };
   /** How many models each program offers by itself or, for Codex, through OpenCodex. */
   models?: { codex: number; claude: number; grok: number };
   /** Once sharing is on, a key has to be typed in by hand. The commands say where. */
-  byHand?: { codex: string; claude: string };
+  byHand?: { codex: string; claude: string; grok?: string };
 }
 export interface ItemHistoryEntry { rev: number; actor: string; ts: string; what: 'created' | 'restored' | 'deleted' | 'changed'; fields: string[]; title?: string }
 export interface ItemHistory {
@@ -710,20 +713,39 @@ export interface PresenceParticipant {
   selection: { kind: 'node' | 'edge'; id: string; title: string }[];
 }
 
+export interface TalkView {
+  id: string;
+  program: 'codex' | 'claude' | 'grok';
+  title: string;
+  opened_at: string;
+  folded: boolean;
+  pages: { flow_id: string; title: string; summary: string; at: string }[];
+}
+export interface Follower { talk: string; program: TalkView['program']; told_at?: string }
+
 export type ClientMsg =
-  | { type: 'hello'; flow_id: string; actor: string; token?: string }
+  | { type: 'hello'; flow_id: string; actor: string; token?: string; observer?: boolean; talk?: string; follow?: true; rev?: number; visit?: number }
+  | { type: 'told'; flow_id?: string }
+  /** From a conversation that follows: it is at this stay now, and does not need those before it any more. */
+  | { type: 'seen'; visit: number }
   | { type: 'ops'; ops: Op[]; client_seq: number; locale?: import('./locale.ts').AppLocale; expectedTitles?: [string,string][]; base_rev?: number; require_rev?: number }
   | { type: 'presence'; cursor: { x: number; y: number } | null; selection: string[] };
 
 export type ServerMsg =
+  | { type: 'followers'; followers: Follower[] }
+  | { type: 'follow_moved'; flow_id: string }
+  | { type: 'follow_ended' }
   | {type:'links_changed'}
   | {type:'projects_changed'}
   | {type:'automations_changed'}
   | {type:'machines_changed'}
   | {type:'room_changed'}
   | {type:'chat'; message:ChatMessage}
-  | { type: 'snapshot'; session?:string; doc: FlowDoc; threads: Thread[]; assistant?: AssistantMessage[]; selections?: {actor:string;selection:string[]}[] }
-  | { type: 'ops'; rev: number; ops: Op[]; actor: string; client_seq?: number }
+  | { type: 'snapshot'; session?:string; doc: FlowDoc; threads: Thread[]; assistant?: AssistantMessage[]; selections?: {actor:string;selection:string[]}[];
+      /** For a conversation that follows: which of its stays at a board this is. It names it when its line comes back. */ visit?: number }
+  /** Before a snapshot, for a conversation that lost its line: the edits since the revision it named, with who made each. */
+  | { type: 'missed'; edits: Extract<ServerMsg, { type: 'ops'; rev: number }>[] }
+  | { type: 'ops'; rev: number; ops: Op[]; actor: string; client_seq?: number; from?: 'screen' | 'guest' | 'program'; talk?: string }
   | { type: 'ops_rejected'; client_seq: number; error: string }
   | { type: 'threads'; threads: Thread[] }
   | { type: 'assistant'; messages: AssistantMessage[] }

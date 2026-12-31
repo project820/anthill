@@ -16,7 +16,7 @@ import { FileStore } from './files.ts';
 import { inOther } from './output-language.ts';
 import { EngineOff, fileType, paintersFor, pictureType, type Painters } from './images.ts';
 import type { SkillCatalog } from './skills.ts';
-import type { Effect, Store, StoredRunDetail, StoredStep, Verdict } from './store.ts';
+import { guestLooked, type Effect, type Store, type StoredRunDetail, type StoredStep, type Verdict } from './store.ts';
 
 interface RunnerOptions {
   now?: () => number;
@@ -140,8 +140,8 @@ export class Runner {
 
   /** A command allowed for good still asks again in a run where somebody passed a check without a key. */
   private trustIn = (detail: StoredRunDetail) => (flowId: string, node: FlowNode, command?: CommandArgs) =>
-    this.options.passes?.(detail.run, detail.snapshot, node, command) || !!command && node.effects !== 'external' && this.store.isTrusted(flowId, node.id, commandHash(command)) &&
-      !detail.events.some((event) => event.type === 'approval_decided' && (event.payload as { keyless?: boolean } | null)?.keyless);
+    !guestLooked(detail) &&
+      (this.options.passes?.(detail.run, detail.snapshot, node, command) || !!command && node.effects !== 'external' && this.store.isTrusted(flowId, node.id, commandHash(command)));
 
   private storedRun(id: string): StoredRunDetail {
     const run = this.store.run(id);

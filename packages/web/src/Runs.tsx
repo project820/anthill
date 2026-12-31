@@ -1,4 +1,5 @@
 /** @jsxRuntime automatic */
+import { ConfirmationCancelled } from './confirmation.ts';
 import { ui } from './i18n.ts';
 import { harnesses } from './harness.tsx';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -304,6 +305,7 @@ export function Runs({ doc, confirmedGoal, turns, edit, api, human, runs, detail
     setError('');
     try { await action(); }
     catch (error) {
+      if (error instanceof ConfirmationCancelled) return;
       const issues = error instanceof ApiError ? error.issues?.filter((issue) => issue.level === 'error') : [];
       if (issues?.length) setServerChecks({ key: checkKey, issues });
       else setError(error instanceof ApiError ? automationErrorText(error.message) : (error as Error).message);
@@ -370,7 +372,7 @@ export function Runs({ doc, confirmedGoal, turns, edit, api, human, runs, detail
       canTrust={!!command?.identity && node?.effects !== 'external'} disabled={!(command ? human : desk) || busy} held={held}
       error={approval.requires_reapproval ? stepErrorText(step) : undefined}
       decide={(decision, alwaysAllow, note) => void perform(async () => {
-        const result = await api.decide(detail.run.id, approval.node_id, decision, approval.args_hash, approval.visit, alwaysAllow, note);
+        const result = await api.decide(detail.run.id, approval.node_id, decision, approval.args_hash, approval.visit, alwaysAllow, note, command);
         if (alwaysAllow) setTrustRevision((value) => value + 1);
         update(result.run);
       })} />;

@@ -1,11 +1,12 @@
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { constants, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { constants, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { basename, delimiter, dirname, join, resolve, sep } from 'node:path';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tr, type AppLocale } from '@aflow/core';
 import { ApiError } from './errors.ts';
+import { cliLinkChange, installedRoots } from './hosts.ts';
 import { requestLocale } from './language.ts';
 
 /** The background service that bin/aflow-deploy sets up. Only it is brought up to date: launchd opens it again after it stops. */
@@ -52,6 +53,8 @@ export const runProgram: UpdateRun = (command, args, { cwd, env, signal, timeout
 });
 
 const TRIAL = 'anthill-update-';
+/** What people and their conversations reach by the folder that bin/aflow-deploy filled. It would stay as old as that folder. */
+const HANDY = ['bin/anthill', 'scripts/aflow-mcp', '.agents/skills/agentic-flow/SKILL.md', '.claude/skills/agentic-flow/SKILL.md'];
 /** Whether these are the boards that tryOut copied. A version before 1.5 copies the automations with them, and what is due is for the boards themselves to do. So the name of the folder stays. Only a folder made just like that is one: people name theirs as they like. */
 export const isTrial = (data: string) => { const home = dirname(resolve(data)); return basename(data) === 'data' && basename(home).startsWith(TRIAL) && dirname(home) === resolve(tmpdir()); };
 
@@ -106,7 +109,7 @@ export class Updates {
   /** Set by main.ts: closes the server, calls putInPlace and ends the process. */
   onRestart: () => void = () => {};
 
-  constructor(service: string, app: string, private readonly env: NodeJS.ProcessEnv = process.env,
+  constructor(service: string, private readonly app: string, private readonly env: NodeJS.ProcessEnv = process.env,
     private readonly run: UpdateRun = runProgram, private readonly check = tryOut) {
     this.home = join(service, 'app');
     this.folder = join(service, 'update');
@@ -128,7 +131,10 @@ export class Updates {
       for (const left of readdirSync(this.folder)) if (left.startsWith('part-')) this.drop(join(this.folder, left));
       for (const left of readdirSync(join(this.folder, 'versions'))) if (isCommit(left) && !kept.includes(left)) this.drop(join(this.folder, 'versions', left));
     } catch (error) { console.error('업데이트 폴더 정리 실패: ' + told(error)); }
-    this.later(staysMs, () => { try { rmSync(join(this.folder, 'trying'), { force: true }); } catch (error) { console.error('업데이트 확인 표시 실패: ' + told(error)); } });
+    this.later(staysMs, () => {
+      try { rmSync(join(this.folder, 'trying'), { force: true }); } catch (error) { console.error('업데이트 확인 표시 실패: ' + told(error)); }
+      try { this.keepHandy(); } catch (error) { console.error('명령과 스킬 맞추기 실패: ' + told(error)); }
+    });
     const again = () => void this.look().finally(() => this.later(EVERY_MS, again));
     if (this.now) this.later(firstMs, again);
   }
@@ -193,6 +199,18 @@ export class Updates {
   close() { this.stop.abort(); for (const timer of this.timers) clearTimeout(timer); return this.working ?? Promise.resolve(); }
 
   private later(ms: number, act: () => void) { if (!this.stop.signal.aborted) this.timers.push(setTimeout(act, ms).unref()); }
+  private keepHandy() {
+    if (resolve(this.app) === resolve(this.home)) return;
+    for (const name of HANDY) {
+      const from = join(this.app, name), to = join(this.home, name), part = to + '.part';
+      if (existsSync(to) && readFileSync(from).equals(readFileSync(to))) continue;
+      mkdirSync(dirname(to), { recursive: true });
+      copyFileSync(from, part);
+      renameSync(part, to);
+    }
+    // bin/aflow-deploy puts the command where a terminal finds it. Whoever came by an update has not run that.
+    if (this.home === installedRoots()[0]) void cliLinkChange(this.home).catch((error) => { console.error('명령과 스킬 맞추기 실패: ' + told(error)); });
+  }
   private drop(path: string) { try { rmSync(path, { recursive: true, force: true, maxRetries: 3 }); } catch (error) { console.error('업데이트 폴더 정리 실패: ' + told(error)); } }
   /** Whole or not at all, also when the power goes: an empty file would open another version. */
   private write(name: string, text: string) {

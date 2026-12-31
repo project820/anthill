@@ -1,9 +1,13 @@
 /** @jsxRuntime automatic */
 import {useCallback,useEffect,useState,type ReactNode} from 'react';
 import type {AgentConnection,Connections} from '@aflow/core';
+import {AgentMark} from './AgentMark.tsx';
+import {useMachines} from './machines.tsx';
+import {keeperOf} from './places.ts';
 import {catalogChanged,type Api} from './api.ts';
 import {getAppLocale,ui,useLanguage} from './i18n.ts';
 
+type Host='codex'|'claude'|'grok';
 type Tone='good'|'todo'|'off'|'unsure';
 type Row={id:string;name:string;tone:Tone;state:string;can:string;next?:{say:string;command?:string}};
 
@@ -29,15 +33,25 @@ export function connectionRows(c:Connections):Row[]{
       {tone:'off' as const,state:ui('꺼져 있거나 없음'),next:{say:c.proxy.address&&!/^http:\/\/(?:127\.0\.0\.1|localhost):10100$/.test(c.proxy.address)?ui('이 Anthill은 {0} 에서 OpenCodex를 찾습니다. 그 주소에서 켜고 모델을 연결하세요.',c.proxy.address):ui('설치한 뒤 켜고, {0} 에서 모델을 연결하세요.','http://localhost:10100'),command:'npm install -g @bitkyc08/opencodex && ocx start'}})}];
 }
 /** Whether a conversation in the program can open this board. */
-export function reachText(c:AgentConnection,locked=false):{tone:Tone;text:string;add?:boolean;/** Needs a key, which is typed in a terminal. */byHand?:boolean;/** Taken off first, then added anew. */remove?:boolean}{
+export function reachText(c:AgentConnection|Connections['grok'],locked=false,program='Codex'):{tone:Tone;text:string;add?:boolean;/** Needs a key, which is typed in a terminal. */byHand?:boolean;/** Taken off first, then added anew. */remove?:boolean}{
+  if(c.skill){
+    const tools=c.tools==='ready'?ui('MCP 연결됨'):c.tools==='none'?ui('MCP 없음'):undefined;
+    const skill=ui(({ready:'스킬 연결됨',none:'스킬 없음',old:'스킬 업데이트 필요',other:'직접 만든 스킬을 사용합니다.'})[c.skill]);
+    const status=reachText({...c,skill:undefined},locked,program);
+    const text=(c.installed&&tools||status.text)+' · '+skill;
+    if(c.skill==='other')return {...status,tone:status.tone==='good'?'unsure':status.tone,text};
+    if(c.installed&&c.tools==='ready'&&c.skill!=='ready')return {tone:'todo',text,add:!locked};
+    return {...status,text};
+  }
   if(!c.installed)return {tone:'off',text:ui('설치한 뒤 등록할 수 있습니다.')};
   switch(c.tools){
     case 'ready':return {tone:'good',text:ui('등록됨. 새 대화에서 바로 쓸 수 있습니다.')};
     case 'none':return locked?{tone:'todo',text:ui('아직 등록하지 않았습니다. 공유를 켠 뒤에는 초대 키가 필요합니다.'),byHand:true}:{tone:'todo',text:ui('아직 등록하지 않았습니다.'),add:true};
     case 'key':return {tone:'todo',text:ui('등록했지만 초대 키가 없어 보드를 열지 못합니다.'),byHand:true};
     case 'stale':return {tone:'todo',text:ui('공유할 때 쓰던 초대 키로 등록되어 있어 보드를 열지 못합니다.'),remove:true};
-    case 'off':return {tone:'todo',text:ui('등록했지만 꺼져 있습니다. Codex 설정에서 agentic-flow를 켜 주세요.')};
+    case 'off':return {tone:'todo',text:ui('등록했지만 꺼져 있습니다. {0} 설정에서 agentic-flow를 켜 주세요.',program)};
     case 'elsewhere':return {tone:'todo',text:ui('다른 주소의 Anthill에 등록되어 있습니다. 대화에서 고친 내용은 그쪽 보드에 들어갑니다.')};
+    case 'other':return {tone:'unsure',text:ui('직접 넣은 MCP 설정을 사용합니다.')};
     default:return {tone:'unsure',text:ui('등록 상태를 확인하지 못했습니다.')};
   }
 }
@@ -52,6 +66,8 @@ const Status=({tone,children}:{tone:Tone;children:ReactNode})=><span className="
 /** Asks the programs on this computer what they are ready for. */
 export function ConnectionCheck({api}:{api:Pick<Api,'connections'|'connectTools'>}){
   useLanguage();
+  const {reply}=useMachines(),server=keeperOf(reply);
+  const local=reply?.machines.find(machine=>machine.id===reply.here);
   const [found,setFound]=useState<Connections>(),[busy,setBusy]=useState<string>(),[error,setError]=useState('');
   const look=useCallback(async(again:boolean)=>{
     setBusy('look');setError('');
@@ -59,13 +75,13 @@ export function ConnectionCheck({api}:{api:Pick<Api,'connections'|'connectTools'
     finally{setBusy(undefined);}
   },[api]);
   useEffect(()=>{void look(false);},[look]);
-  async function add(agent:'codex'|'claude'){
+  async function add(agent:Host){
     setBusy(agent);setError('');
-    try{setFound(await api.connectTools(agent));}catch(e){setError((e as Error).message);}
+    try{setFound(await api.connectTools(agent));catalogChanged();}catch(e){setError((e as Error).message);}
     finally{setBusy(undefined);}
   }
   return <div className="setup" aria-busy={!!busy}>
-    <div className="setup-top"><p>{ui('이 Mac에 설치된 프로그램에 직접 물어본 결과입니다. Codex, Claude Code, Grok 가운데 하나만 준비되어도 시작할 수 있습니다. 그림은 Codex나 Grok이 만듭니다.')}</p>
+    <div className="setup-top"><p>{ui('프로그램을 확인하고 등록하는 곳은 {0}입니다.',server?.machine.name??ui('보드를 보관하는 컴퓨터'))}</p>
       <button type="button" disabled={!!busy} onClick={()=>void look(true)}>{ui(busy==='look'?'확인하는 중':'다시 확인')}</button></div>
     {error&&<p className="field-error" role="alert">{ui(error)}</p>}
     {!found&&!error&&<p className="muted" role="status">{ui('프로그램의 상태를 확인하고 있습니다.')}</p>}
@@ -75,17 +91,28 @@ export function ConnectionCheck({api}:{api:Pick<Api,'connections'|'connectTools'
         <p>{row.can}</p>
         {row.next&&<div className="setup-next"><p>{row.next.say}</p>{row.next.command&&<Command text={row.next.command}/>}</div>}
       </li>)}</ul>
-      <section className="setup-tools"><h3>{ui('대화에서 이 보드 쓰기')}</h3>
-        <p>{ui('등록하면 Codex나 Claude Code 대화에서 “Anthill 보드를 정리해 줘”처럼 말해 보드를 고칠 수 있습니다.')}</p>
-        <ul>{(['codex','claude'] as const).map(id=>{const r=reachText(found[id],!!found.byHand);return <li key={id}>
-          <div><h4>{setup[id].name}</h4><Status tone={r.tone}>{r.text}</Status>
-            {r.remove&&<div className="setup-next"><p>{ui('터미널에서 등록을 지우고 ‘{0}’을 누르면 ‘{1}’가 나옵니다.',ui('다시 확인'),ui('등록하기'))}</p><Command text={id+' mcp remove agentic-flow'}/></div>}
-            {r.byHand&&found.byHand&&<div className="setup-next"><p>{ui('채팅 탭의 ‘{0}’에서 키를 발급하고, 아래 명령의 ‘{1}’를 그 키로 바꿔 터미널에서 실행하세요.',ui('편집 권한 관리'),'초대_키')}</p><Command text={found.byHand[id]}/></div>}</div>
-          {r.add&&<button type="button" className="primary" disabled={!!busy} onClick={()=>void add(id)}>{ui(busy===id?'등록하는 중':'등록하기')}</button>}
-        </li>;})}</ul>
-        <p className="muted">{ui('등록하기는 해당 프로그램의 사용자 설정에 Anthill 도구 한 줄을 더합니다. 이미 있는 설정은 바꾸지 않습니다.')}</p>
-      </section>
+      <ConversationTools found={found} busy={busy} add={add} server={server?.machine.name}
+        other={server&&!server.here?(local?.name??ui('다른 Mac')):undefined}/>
     </>}
   </div>;
 }
 
+export function ConversationTools({found,busy,add,server,other}:{found:Connections;busy?:string;add:(agent:Host)=>void;server?:string;other?:string}){
+  return <section className="setup-tools"><h3>{ui('대화에서 이 보드 쓰기')}</h3>
+    <p>{ui('등록하면 {0}에 보드 도구와 스킬이 함께 연결됩니다.',server??ui('보드를 보관하는 컴퓨터'))}</p>
+    <ul>{(['codex','claude','grok'] as const).map(id=>{
+      const name=id==='grok'?'Grok Build':setup[id].name;
+      const host=found[id],r=reachText(host,!!found.byHand,name),line=found.byHand?.[id];
+      const manual=found.byHand&&host.installed&&host.tools==='ready'&&(host.skill==='old'||host.skill==='none');
+      return <li key={id}>
+        <div><h4 aria-label={name}><AgentMark agent={id}/>{id==='grok'?' Build':id==='claude'?' Code':''}</h4><Status tone={r.tone}>{r.text}</Status>
+          {r.remove&&<div className="setup-next"><p>{ui('터미널에서 등록을 지우고 ‘{0}’을 누르면 ‘{1}’가 나옵니다.',ui('다시 확인'),ui('등록하기'))}</p><Command text={id+' mcp remove '+(id==='codex'?'':'--scope user ')+'agentic-flow'}/></div>}
+          {manual&&<Command text={'anthill setup --host '+id}/>}
+          {r.byHand&&line&&<div className="setup-next"><p>{ui('채팅 탭의 ‘{0}’에서 키를 발급하고, 아래 명령의 ‘{1}’를 그 키로 바꿔 터미널에서 실행하세요.',ui('편집 권한 관리'),'YOUR_KEY')}</p><Command text={line}/></div>}
+        </div>
+        {r.add&&<button type="button" className="primary" aria-label={name+' · '+ui('등록하기')} disabled={!!busy} onClick={()=>add(id)}>{ui(busy===id?'등록하는 중':'등록하기')}</button>}
+      </li>;
+    })}</ul>
+    {other&&<><p>{ui('{0}에도 연결하려면 그 Mac의 터미널에 붙여넣으세요.',other)}</p><Command text="anthill setup"/></>}
+  </section>;
+}

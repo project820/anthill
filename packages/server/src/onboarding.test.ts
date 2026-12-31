@@ -1,3 +1,4 @@
+import { confirmedFetch, fakeTouch } from './confirm.fixture.ts';
 import { fakeProxy } from './seed.fixture.ts';
 import assert from 'node:assert/strict';
 import {chmod,mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
@@ -14,13 +15,13 @@ import {createAssistantAdapter} from './adapters/index.ts';
 const owner='fixture-owner';
 async function fixture(t:TestContext,options:{roomModel?:RoomModel;openCodexUrl?:string;executables?:Record<string,string>}={}){
   const dataDir=await mkdtemp(join(tmpdir(),'anthill-onboarding-'));
-  const app=createApp({dataDir,humanToken:owner,activityHome:dataDir,projectDir:dataDir,cwd:dataDir,openCodexUrl:'http://127.0.0.1:1/v1',
+  const app=createApp({ touch: fakeTouch,dataDir,humanToken:owner,activityHome:dataDir,projectDir:dataDir,cwd:dataDir,openCodexUrl:'http://127.0.0.1:1/v1',
     brainstormGenerator:async()=>assert.fail(),roomModel:async()=>assert.fail(),listModels:async()=>[],...options});
   const origin=await app.listen(0);
   t.after(async()=>{await app.close();await rm(dataDir,{recursive:true,force:true});});
   const desktop=guestAt(origin,dataDir);
   async function api(path:string,body?:object,{status=200,headers=desktop,method=body?'POST':'GET'}={}){
-    const res=await fetch(origin+'/api'+path,{method,headers,body:JSON.stringify(body)});
+    const res=await confirmedFetch(origin+'/api'+path,{method,headers,body:JSON.stringify(body)});
     assert.equal(res.status,status,method+' '+path);
     return await res.json() as any;
   }
@@ -110,21 +111,23 @@ async function program(folder:string,name:string,script:string){
 
 test('연결 점검은 프로그램에 직접 묻고, 등록은 없을 때만 한 번 더한다',async t=>{
   const folder=await mkdtemp(join(tmpdir(),'anthill-programs-'));
-  t.after(()=>rm(folder,{recursive:true,force:true}));
+  // Registering also links the skill below the home folder. That one is not for a test to change.
+  const {HOME}=process.env;process.env.HOME=folder;
+  t.after(()=>{if(HOME===undefined)delete process.env.HOME;else process.env.HOME=HOME;return rm(folder,{recursive:true,force:true});});
   const state=join(folder,'added'),calls=join(folder,'calls');
   const codex=await program(folder,'codex','const f='+JSON.stringify(state)+';fs.appendFileSync('+JSON.stringify(calls)+',args.slice(0,2).join(" ")+"\\n");'+
     'if(args[0]==="--version")console.log("codex-cli 0.169.0");'+
     'else if(args[0]==="login")console.error("Logged in using ChatGPT");'+
-    'else if(args[1]==="get"){if(!fs.existsSync(f)){console.error("Error: No MCP server named");process.exit(1);}const env=Object.fromEntries(JSON.parse(fs.readFileSync(f)).filter(a=>/^AFLOW_/.test(a)).map(a=>a.split("=")));console.log(JSON.stringify({enabled:true,transport:{env}}));}'+
+    'else if(args[1]==="get"){if(!fs.existsSync(f)){console.error("Error: No MCP server named");process.exit(1);}const said=JSON.parse(fs.readFileSync(f)),env=Object.fromEntries(said.filter(a=>/^AFLOW_/.test(a)).map(a=>a.split("=")));console.log(JSON.stringify({enabled:true,transport:{command:said.at(-1),env}}));}'+
     'else if(args[1]==="add")fs.writeFileSync(f,JSON.stringify(args));');
   const claude=await program(folder,'claude','if(args[0]==="--version")console.log("2.1.355 (Claude Code)");'+
     'else if(args[0]==="auth"){console.log(JSON.stringify({loggedIn:false}));process.exit(1);}'+
     'else console.log("agentic-flow:\\n  Command: /old/aflow-mcp\\n  Environment:\\n    AFLOW_EDITOR_TOKEN=edit_secret\\n    AFLOW_URL=http://127.0.0.1:4848");');
   const {api,origin}=await fixture(t,{executables:{codex,claude,grok:join(folder,'missing')}});
   const found=await api('/connections');
-  assert.deepEqual(found.codex,{installed:true,version:'0.169.0',signedIn:true,tools:'none'});
-  assert.deepEqual(found.claude,{installed:true,version:'2.1.355',signedIn:false,tools:'elsewhere'});
-  assert.deepEqual(found.grok,{installed:false,ready:false});
+  assert.deepEqual(found.codex,{installed:true,version:'0.169.0',signedIn:true,tools:'none',skill:'none'});
+  assert.deepEqual(found.claude,{installed:true,version:'2.1.355',signedIn:false,tools:'elsewhere',skill:'none'});
+  assert.deepEqual(found.grok,{installed:false,ready:false,tools:'unknown',skill:'none'});
   assert.deepEqual(found.proxy,{ready:false,models:0,grok:false,chosen:true,address:'http://127.0.0.1:1'});
   assert.doesNotMatch(JSON.stringify(found),/edit_secret|\/old\//);
   await api('/connections',{agent:'claude'},{status:409});
@@ -143,7 +146,7 @@ test('연결 점검은 프로그램에 직접 묻고, 등록은 없을 때만 �
   await api('/flows/'+doc.flow.id+'/room',{},{headers:human});
   const locked=await api('/connections?again=1',undefined,{headers:human});
   assert.equal(locked.codex.tools,'key');
-  assert.match(locked.byHand.codex,/^codex mcp remove agentic-flow && codex mcp add agentic-flow .*AFLOW_EDITOR_TOKEN=초대_키 -- .*scripts\/aflow-mcp'?$/);
+  assert.match(locked.byHand.codex,/^codex mcp remove agentic-flow && codex mcp add agentic-flow .*AFLOW_EDITOR_TOKEN=YOUR_KEY -- .*scripts\/aflow-mcp'?$/);
   await api('/connections',{agent:'codex'},{status:409,headers:human});
   // A key from then opens nothing once everybody is back to working alone.
   await writeFile(state,JSON.stringify([...added.slice(0,-2),'--env','AFLOW_EDITOR_TOKEN=edit_secret',...added.slice(-2)]));

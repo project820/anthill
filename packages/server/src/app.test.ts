@@ -1,3 +1,4 @@
+import { confirmedFetch, fakeTouch } from './confirm.fixture.ts';
 import { fakeProxy, seed } from './seed.fixture.ts';
 import { demoContactFlow } from '../../core/src/sample.fixture.ts';
 import assert from 'node:assert/strict';
@@ -29,7 +30,7 @@ async function fixture(t: TestContext, setup?: (folder: string) => Promise<Param
   const options = await setup?.(dataDir);
   seed(dataDir);
   let currentTime = Date.now();
-  const open = () => createApp({ listModels: async () => [], ...options, dataDir, humanToken: 'test-token', now: () => currentTime });
+  const open = () => createApp({ touch: fakeTouch, listModels: async () => [], ...options, dataDir, humanToken: 'test-token', now: () => currentTime });
   let app = open();
   t.after(async () => {
     await app.close();
@@ -49,7 +50,7 @@ async function fixture(t: TestContext, setup?: (folder: string) => Promise<Param
       const headers: Record<string, string> = { 'x-actor': encodeURIComponent('테스트') };
       if (body !== undefined) headers['content-type'] = 'application/json';
       if (human) headers['x-human-token'] = 'test-token';
-      const res = await fetch(origin + '/api' + path, { method, headers, body: JSON.stringify(body) });
+      const res = await confirmedFetch(origin + '/api' + path, { method, headers, body: JSON.stringify(body) });
       return { status: res.status, json: await res.json() };
     },
   };
@@ -2173,7 +2174,7 @@ test('음성 모델을 조회만 해서는 설치하지 않는다. 수락한 지
   const { guestAt } = await import('./session.fixture.ts');
   const guest = guestAt(origin, dataDir);
   async function call(locale: string, body?: unknown, owner: boolean | 'guest' = true, path = '/speech-model') {
-    const response = await fetch(origin + '/api' + path, {
+    const response = await confirmedFetch(origin + '/api' + path, {
       method: body ? 'POST' : 'GET',
       headers: { 'x-anthill-locale': 'en', 'x-anthill-speech': locale, 'content-type': 'application/json',
         'x-anthill-desktop': '1', ...(owner==='guest' ? guest : owner && { 'x-human-token': 'test-token' }) },
@@ -2237,7 +2238,7 @@ test('예약 해제는 선택한 Anthill 예약 하나만 명시적으로 확인
   assert.equal((await post(yes)).status,200);
   assert.equal((await post(yes)).status,409);
   assert.deepEqual(writes,['ja-JP/es-ES']);
-  await fetch(origin+'/api/flows/f_sample/room',{headers,method:'POST',body:'{}'});
+  await confirmedFetch(origin+'/api/flows/f_sample/room',{headers,method:'POST',body:'{}'});
   available=true;
   assert.equal((await post(yes)).status,403);
   assert.equal(writes.length,1);
@@ -2263,7 +2264,7 @@ test('음성 예약을 마지막으로 확인하는 동안 공유가 켜지면 �
     body:JSON.stringify({locale:'ja-JP',target:model.target,selected:'es-ES',accepted:true})});
   await check;
   try {
-    const shared = await fetch(origin + '/api/flows/f_sample/room', {headers,method:'POST',body:'{}'});
+    const shared = await confirmedFetch(origin + '/api/flows/f_sample/room', {headers,method:'POST',body:'{}'});
     assert.equal(shared.ok,true);
   } finally { resume(); }
   assert.equal((await action).status,403);

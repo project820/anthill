@@ -1,3 +1,4 @@
+import { TalkStore } from './talk-store.ts';
 import { RoomStore } from './room-store.ts';
 import { SessionStore } from './session-store.ts';
 import { AgentStore } from './agent-store.ts';
@@ -9,6 +10,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { foldsAway, hiddenIn, isAppLocale } from '@aflow/core';
 import type { AgentName, AppSettings, Approval, AssistantMessage, CommandArgs, Flow, FlowDoc, FlowEdge, FlowNode, Op, Run, RunDetail, RunEvent, StepVisit, Thread, TrustedCommand } from '@aflow/core';
 import { ApiError, BoardDataError } from './errors.ts';
+import type { Source } from './talk.ts';
 
 /** fold: the number of the folding boundary when it was asked or said. */
 export type StoredAssistantMessage = AssistantMessage & { answers?: Record<string, string>; fold?: number };
@@ -27,6 +29,8 @@ export interface StoredStep extends StepVisit {
   reapproval_after?: Pick<StepVisit, 'node_id' | 'visit'>;
 }
 export interface StoredRunDetail extends RunDetail { steps: StoredStep[] }
+/** Whether somebody without the owner's key passed a check in it. */
+export const guestLooked = (detail?: RunDetail) => !!detail?.events.some((event) => event.type === 'approval_decided' && (event.payload as { keyless?: boolean } | null)?.keyless);
 
 interface JsonRow { json: string }
 type FlowSettings = Pick<Flow, 'brainstorm' | 'theme' | 'canvas' | 'styles' | 'edge_types' | 'arrange' | 'mode' | 'boardMaps'>;
@@ -38,7 +42,7 @@ export interface EditEffect {
   fields: string[] | null;
   removedIdentity?: string;
 }
-interface LogEntry { rev: number; actor: string; ops: Op[]; ts: string; effects?: EditEffect[] }
+interface LogEntry { rev: number; actor: string; ops: Op[]; ts: string; effects?: EditEffect[]; from?: Source['from']; talk?: string }
 export interface Effect {
   key: string;
   run_id: string;
@@ -95,6 +99,7 @@ const within=(word:string)=>'%'+JSON.stringify(word).slice(1,-1).replace(/[\\%_]
 
 export class Store {
   private readonly db: DatabaseSync;
+  readonly talks: TalkStore;
   readonly rooms: RoomStore;
   readonly sessions: SessionStore;
   readonly automations: AutomationStore;
@@ -107,7 +112,7 @@ export class Store {
   /** The devices that are told live in the same file as the boards. */
   push(options: Omit<PushOptions, 'db'>) { return new Push({ ...options, db: this.db }); }
 
-  constructor(path: string) {
+  constructor(path: string, now = Date.now) {
     this.db = new DatabaseSync(path);
     this.db.exec(`
       PRAGMA foreign_keys = ON;
@@ -135,6 +140,10 @@ export class Store {
       );
       CREATE TABLE IF NOT EXISTS oplog_effects (
         flow_id TEXT NOT NULL, rev INTEGER NOT NULL, effects_json TEXT NOT NULL, PRIMARY KEY(flow_id, rev),
+        FOREIGN KEY (flow_id, rev) REFERENCES oplog(flow_id, rev) ON DELETE CASCADE
+      );
+      CREATE TABLE IF NOT EXISTS oplog_sources (
+        flow_id TEXT NOT NULL, rev INTEGER NOT NULL, source TEXT NOT NULL, talk TEXT, PRIMARY KEY(flow_id, rev),
         FOREIGN KEY (flow_id, rev) REFERENCES oplog(flow_id, rev) ON DELETE CASCADE
       );
       CREATE TABLE IF NOT EXISTS fold_boundaries (
@@ -197,6 +206,7 @@ export class Store {
         WHERE json_extract(json, '$.type') IN ('step_submitted', 'step_rejected')
           AND json_type(json, '$.payload.submission_id') IS NOT NULL;
     `);
+    this.talks = new TalkStore(this.db, this, now);
     this.rooms = new RoomStore(this.db);
     this.sessions = new SessionStore(this.db);
     this.automations = new AutomationStore(this.db);
@@ -340,6 +350,7 @@ export class Store {
     const edge = this.db.prepare('INSERT INTO edges VALUES (?, ?, ?)');
     for (const item of nodes) node.run(flow.id, item.id, JSON.stringify(item));
     for (const item of edges) edge.run(flow.id, item.id, JSON.stringify(item));
+    if (known) this.talks.edited(doc);
     const crossed = known && (!before || foldsAway(before, doc)), mixed = crossed || hiddenIn(doc).size > 0;
     this.setFold(flow.id, { n: (was?.n ?? 0) + Number(crossed), rev: was && !crossed ? was.rev : flow.rev, aside: mixed || !!was?.aside, thoughts: mixed || !!was?.thoughts }, flow.rev);
   }
@@ -382,13 +393,20 @@ export class Store {
     if (entry.effects?.length) {
       this.db.prepare('INSERT INTO oplog_effects VALUES (?, ?, ?)').run(id, entry.rev, JSON.stringify(entry.effects));
     }
+    if (entry.from && entry.from !== 'screen') this.db.prepare('INSERT INTO oplog_sources VALUES (?, ?, ?, ?)').run(id, entry.rev, entry.from, entry.talk ?? null);
   }
 
-  oplog(id: string, since: number, includeEffects = false): LogEntry[] {
+  /** Which edits after a revision were made by something else than the person at a screen. The log itself, that others can read, only has a name. */
+  sources(id: string, since: number): Map<number, Source> {
+    return new Map(this.db.prepare('SELECT rev, source, talk FROM oplog_sources WHERE flow_id = ? AND rev > ?').all(id, since)
+      .map(({ rev, source, talk }) => [Number(rev), { from: source as Source['from'], ...(talk != null && { talk: String(talk) }) }]));
+  }
+
+  oplog(id: string, since: number, includeEffects = false, until = Number.MAX_SAFE_INTEGER): LogEntry[] {
     const query = includeEffects
       ? 'SELECT rev, actor, ops_json, ts, effects_json FROM oplog LEFT JOIN oplog_effects USING (flow_id, rev)'
       : 'SELECT rev, actor, ops_json, ts FROM oplog';
-    const rows = this.db.prepare(query + ' WHERE flow_id = ? AND rev > ? ORDER BY rev').all(id, since);
+    const rows = this.db.prepare(query + ' WHERE flow_id = ? AND rev > ? AND rev <= ? ORDER BY rev').all(id, since, until);
     return rows.map(({ rev, actor, ops_json, ts, effects_json }) => ({
       rev: Number(rev), actor: String(actor), ops: JSON.parse(String(ops_json)), ts: String(ts),
       ...(effects_json != null && { effects: JSON.parse(String(effects_json)) }),

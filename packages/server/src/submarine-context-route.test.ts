@@ -1,3 +1,4 @@
+import { confirmedFetch, fakeTouch } from './confirm.fixture.ts';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -23,7 +24,7 @@ const request = (more: Partial<SubmarineContextRequest> = {}): SubmarineContextR
 async function fixture(t: TestContext, reason: Reason = async () => says(), { luna = true, submarine = true, mostMs = undefined as number | undefined } = {}) {
   const dataDir = await mkdtemp(join(tmpdir(), 'aflow-context-')), asked: Asked[] = [];
   seed(dataDir, board('f_cake'), board('f_other'));
-  const app = createApp({ listModels: async () => [], dataDir, humanToken: 'test-token', submarine, submarineLuna: luna, submarineContextMs: mostMs, submarineReason: (input) => { asked.push(input); return reason(input); } });
+  const app = createApp({ touch: fakeTouch, listModels: async () => [], dataDir, humanToken: 'test-token', submarine, submarineLuna: luna, submarineContextMs: mostMs, submarineReason: (input) => { asked.push(input); return reason(input); } });
   const origin = await app.listen(0, '127.0.0.1');
   t.after(async () => { await app.close(); await rm(dataDir, { recursive: true, force: true }); });
   const token = guestToken(dataDir);
@@ -168,7 +169,7 @@ test('화면이 끊지 않아도 서버는 중단된 작업의 답과 그사이 
 });
 const fetchRoom = (f: Awaited<ReturnType<typeof fixture>>) => {
   const address = f.app.server.address() as { port: number };
-  return fetch('http://127.0.0.1:' + address.port + '/api/flows/f_cake/room', { method: 'POST', body: '{}', headers: { 'content-type': 'application/json', 'x-human-token': 'test-token' } });
+  return confirmedFetch('http://127.0.0.1:' + address.port + '/api/flows/f_cake/room', { method: 'POST', body: '{}', headers: { 'content-type': 'application/json', 'x-human-token': 'test-token' } });
 };
 
 test('질문은 중단 번호와 미리보기를 건드리지 않는다', async (t) => {

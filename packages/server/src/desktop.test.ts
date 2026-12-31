@@ -1,3 +1,4 @@
+import { confirmedFetch, fakeTouch } from './confirm.fixture.ts';
 import { seed } from './seed.fixture.ts';
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
@@ -12,7 +13,7 @@ import {guestToken,screenAt} from './session.fixture.ts';
 async function desktop(t:TestContext) {
   const dataDir=await mkdtemp(join(tmpdir(),'anthill-desktop-'));
   seed(dataDir);
-  const start=()=>createApp({listModels:async()=>[],dataDir,humanToken:'fixture-owner',activityHome:dataDir,projectDir:dataDir,
+  const start=()=>createApp({ touch: fakeTouch,listModels:async()=>[],dataDir,humanToken:'fixture-owner',activityHome:dataDir,projectDir:dataDir,
     roomModel:async()=>({status:'done',answer:'확인'}),brainstormGenerator:async()=>assert.fail()});
   let app=start(),origin=await app.listen(0);
   const token=guestToken(dataDir);
@@ -20,7 +21,7 @@ async function desktop(t:TestContext) {
   t.after(async()=>{ for(const ws of sockets)ws.terminate(); await app.close();await rm(dataDir,{recursive:true,force:true}); });
   const headers=()=>({...screenAt(origin),'x-human-token':token});
   async function api(path:string,body?:object,status=200,custom:Record<string,string>=headers(),method=body?'POST':'GET'){
-    const res=await fetch(origin+'/api'+path,{method,headers:custom,body:JSON.stringify(body)});
+    const res=await confirmedFetch(origin+'/api'+path,{method,headers:custom,body:JSON.stringify(body)});
     assert.equal(res.status,status,path);
     const value=await res.json();
     assert.doesNotMatch(JSON.stringify(value),/fixture-owner/);

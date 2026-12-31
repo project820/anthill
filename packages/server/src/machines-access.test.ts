@@ -90,10 +90,10 @@ test('앱은 로컬 실행기와 주인 기기의 연결만 받아들인다', as
   assert.equal((await h.machines()).machines.length, 3);
 });
 
-async function joinFixture(t: TestContext) {
+async function joinFixture(t: TestContext, addresses = () => ['127.0.0.1', '100.64.0.9', 'fd7a:115c:a1e0:0:0:0:0:9']) {
   const folder = await mkdtemp(join(tmpdir(), 'aflow-join-')), store = new Store(join(folder, 'aflow.db'));
   const machines = new Machines(store, {
-    now: Date.now, files: new FileStore(join(folder, 'files')), imagesDir: folder, opencodex: () => false,
+    now: Date.now, addresses, files: new FileStore(join(folder, 'files')), imagesDir: folder, opencodex: () => false,
     onRun: () => {}, onDoing: () => {}, changed: () => {}, came: () => {}, onActivity: () => {}, allowedOf: () => undefined,
     joins: (request) => request.headers['x-test-owner'] === 'yes' ? { ok: true } : { ok: false, reason: '이 Mac은 시험 계정으로 로그인되어 있습니다.' },
   });
@@ -162,6 +162,8 @@ test('현재 기기는 연결된 tailnet IP로 표시하고, 옛 실행기도 �
   assert.equal((await from()).here, 'server');
   assert.equal((await from('100.64.0.3')).here, undefined);
   assert.equal((await from()).machines[0].form, computerForm());
+  for (const own of ['100.64.0.9', 'fd7a:115c:a1e0::9']) assert.equal((await from(own)).here, 'server');
+  assert.equal((await from('127.0.0.1')).here, undefined);
   const open = async (ip: string, form?: string) => {
     const socket = new WebSocket(url.replace('http', 'ws') + '/machine', {
       headers: { authorization: 'Bearer ' + one.key, 'x-forwarded-for': ip },

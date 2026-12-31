@@ -1,3 +1,4 @@
+import { currentTalk, talkName, withTalk } from './talk.ts';
 import { createHash, randomUUID } from 'node:crypto';
 import { applyOps, type FlowDoc, type ServerMsg, type Thread, type AssistantMessage } from '@aflow/core';
 import { BASE, editorKey, localeHeaders, mcpText } from './client.ts';
@@ -41,23 +42,31 @@ function diff<T extends Row>(prev: T[], next: T[]) {
 type Options = { flow_id: string; point?: string[]; reset?: boolean; wait_s?: number };
 type BoardState = ReturnType<Board['state']>;
 const boards = new Map<string, Board>();
+const own = () => [...boards.values()].filter(board => board.talk === talkName());
+const key = (id:string) => talkName() + '/' + id;
 export function boundFlow() {
-  if (boards.size > 1) throw new Error(mcpText('여러 보드에 연결되어 있습니다. flow_id를 지정하세요.'));
-  return boards.keys().next().value;
+  const open = own();
+  if (open.length > 1) throw new Error(mcpText('여러 보드에 연결되어 있습니다. flow_id를 지정하세요.'));
+  return open[0]?.id;
 }
-const subscriptions = new Map<string,{name:string; notify:()=>void; retry?:ReturnType<typeof setTimeout>}>();
-export function leave(id: string) {
+const subscriptions = new Map<string,{talk:ReturnType<typeof currentTalk>; id:string; name:string; notify:()=>void; retry?:ReturnType<typeof setTimeout>}>();
+export function retire(id:string) {
+  const board = boards.get(key(id));
+  if (board && !board.notify && !board.reading) board.close();
+}
+export function leave(id: string) { drop(key(id)); }
+function drop(id:string) {
   clearTimeout(subscriptions.get(id)?.retry);
   subscriptions.delete(id);
   boards.get(id)?.close();
 }
 export function closeBoards() {
-  for (const id of new Set([...subscriptions.keys(), ...boards.keys()])) leave(id);
+  for (const id of new Set([...subscriptions.keys(), ...boards.keys()])) drop(id);
 }
 export async function subscribe(id:string, name:string, notify:()=>void) {
   const board = await connectBoard(id,name);
-  clearTimeout(subscriptions.get(id)?.retry);
-  subscriptions.set(id,{name,notify});
+  clearTimeout(subscriptions.get(key(id))?.retry);
+  subscriptions.set(key(id),{talk:currentTalk(),id,name,notify});
   board.notify=notify;
   board.touch();
 }
@@ -67,7 +76,7 @@ function reconnect(id:string, delay=500) {
   if (!sub || sub.retry) return;
   sub.retry=setTimeout(async ()=>{
     try {
-      const board=await connectBoard(id,sub.name);
+      const board=await withTalk(sub.talk, () => connectBoard(sub.id,sub.name));
       if (subscriptions.get(id)!==sub) return;
       sub.retry=undefined;
       board.notify=sub.notify;
@@ -96,14 +105,17 @@ class Board {
   private notifyTimer?: ReturnType<typeof setTimeout>;
   notify?: () => void;
 
+  readonly talk = talkName();
+  readonly key: string;
   constructor(readonly id: string, name: string) {
+    this.key = key(id);
     const actor = name + '#' + randomUUID().slice(0,8);
     this.socket = new (WebSocket as NodeWebSocketConstructor)(BASE.replace(/^http/, 'ws') + '/ws', { headers: localeHeaders });
     this.ready = new Promise<void>((resolve,reject) => {
       const timer = setTimeout(() => this.close(), 8000);
       this.socket.onopen = () => this.send({ type:'hello', flow_id:id, actor, observer:true, token:editorKey, editorOnly:!!editorKey });
       this.socket.onclose = (event) => {
-        if(event.code===1008)subscriptions.delete(id);
+        if(event.code===1008)subscriptions.delete(this.key);
         clearTimeout(timer);
         this.close();
         reject(new Error(mcpText('캔버스 연결 실패. 서버와 플로우 ID를 확인하세요.')));
@@ -133,13 +145,13 @@ class Board {
   }
 
   close() {
-    if (boards.get(this.id) !== this) return;
-    boards.delete(this.id);
+    if (boards.get(this.key) !== this) return;
+    boards.delete(this.key);
     clearTimeout(this.idle);
     clearTimeout(this.notifyTimer);
     this.wake?.();
     this.socket.close();
-    reconnect(this.id);
+    reconnect(this.key);
   }
 
   send(data: unknown) { this.socket.send(JSON.stringify(data)); }
@@ -206,7 +218,7 @@ class Board {
         signal?.addEventListener('abort',finish,{once:true});
       });
       if (signal?.aborted) throw new Error(mcpText('변경 대기를 취소했습니다.'));
-      if (boards.get(this.id) !== this) throw new Error(mcpText('연결이 끊어졌습니다. board_sync로 다시 연결하세요.'));
+      if (boards.get(this.key) !== this) throw new Error(mcpText('연결이 끊어졌습니다. board_sync로 다시 연결하세요.'));
       const base = { flow_id:this.id, rev:this.doc.flow.rev };
       if (prev && !this.changed) return {...base,mode:'idle'};
       const next = this.state();
@@ -230,11 +242,11 @@ function threadSummary(t: Thread) {
 }
 
 export async function connectBoard(id:string, name:string) {
-  let board=boards.get(id);
+  let board=boards.get(key(id));
   if (!board) {
-    if (boards.size >= 8) throw new Error(mcpText('열린 보드가 8개입니다. board_leave로 한 곳을 닫아 주세요.'));
+    if (own().length >= 8) throw new Error(mcpText('열린 보드가 8개입니다. board_leave로 한 곳을 닫아 주세요.'));
     board=new Board(id,name);
-    boards.set(id,board);
+    boards.set(board.key,board);
   }
   await board.ready;
   board.touch();

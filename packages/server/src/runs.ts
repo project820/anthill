@@ -48,6 +48,7 @@ export class Runs {
   }
   async decide(id: string, ...how: Parameters<Runner['decide']> extends [string, ...infer Rest] ? Rest : never): Promise<RunDetail> {
     if (!this.away.has(id)) return this.here.decide(id, ...how);
+    if (how[7]) this.away.checkGuest(id);
     await this.away.askRun(id, 'decide', { how });
     return this.get(id);
   }

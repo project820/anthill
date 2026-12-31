@@ -1,14 +1,24 @@
+import { currentTalk, talkName } from './talk.ts';
+import { codex, setFollow } from './follow.ts';
 import { api, editorKey, localizeLint, mcpText, projectOnDisk } from './client.ts';
-import { boundFlow, connectBoard, leave } from './board.ts';
+import { boundFlow, connectBoard, leave, retire } from './board.ts';
 export let boardName = 'Agent';
 let projectPath:string|undefined;
 let automaticBoard:string|undefined;
-let explicitBoard:string|undefined;
+const explicit = new Map<string,string>();
+const following = new Map<string,string>();
+function moved(flow:string) {
+  const talk = talkName(), previous = following.get(talk);
+  if (previous && previous !== flow) retire(previous);
+  following.set(talk,flow);
+  explicit.set(talk,flow);
+}
+const revisionKey = (id:string) => talkName()+'/'+id;
 const seenRevisions = new Map<string, number>();
 type LinkVersions = Record<string, { rev: number; version: number } | null>;
 const seenLinkVersions = new Map<string, LinkVersions>();
 function rememberRevision(id: string, rev: number) {
-  seenRevisions.set(id, Math.max(rev, seenRevisions.get(id) ?? rev));
+  seenRevisions.set(revisionKey(id), Math.max(rev, seenRevisions.get(revisionKey(id)) ?? rev));
 }
 // The server only lists the board attached to this credential. Never send
 // project paths to resolve an editor's selection.
@@ -32,11 +42,11 @@ export async function autoConnect(path:string) {
 }
 function quickArgs(args:Record<string,unknown>){
   if (args.flow_id) return args;
-  const flow_id=explicitBoard ?? boundFlow() ?? automaticBoard;
+  const flow_id=explicit.get(talkName()) ?? boundFlow() ?? automaticBoard;
   return {...args,flow_id,project:(!flow_id || flow_id===automaticBoard) ? projectPath : undefined};
 }
 export function identifyBoard(name: string) {
-  boardName = /claude/i.test(name) ? 'Claude' : /codex/i.test(name) ? 'Codex' : 'Agent';
+  boardName = /claude/i.test(name) ? 'Claude' : /codex/i.test(name) ? 'Codex' : /grok/i.test(name) ? 'Grok' : 'Agent';
 }
 import {
   FLOW_MODES, THEMES, type AssistantMessage, type FlowDoc, type FlowNode, type LintResult,
@@ -152,19 +162,33 @@ export const toolDefs: ToolDef[] = [
   {
     name: 'board_sync', title: '공동 캔버스 연결과 변경 감지',
     description: '첫 호출은 간략한 전체 구조, 이후 같은 세션은 바뀐 행과 삭제 ID만 받는다. selection은 현재 선택, chat은 최근 4개, 본문은 320자까지만 표시한다. 상세 정책은 flow_get으로 확인한다. wait_s로 변경을 기다리고 point로 함께 볼 노드·선을 가리킨다. reset=true면 전체를 다시 받는다. flow_edit에는 최신 rev를 base_rev로 전달한다.',
-    input: z => ({flow_id:z.string(),wait_s:z.number().int().min(0).max(120).optional(), point:z.array(z.string()).max(30).optional(),reset:z.boolean().optional()}),
+    help: ['follow를 켜면 보드가 바뀔 때 알려 준다. follow.run은 Monitor로 실행한다.'],
+    input: z => ({flow_id:z.string(),follow:z.boolean().optional(),wait_s:z.number().int().min(0).max(120).optional(), point:z.array(z.string()).max(30).optional(),reset:z.boolean().optional()}),
     run: async (args,signal) => {
       const result=await (await connectBoard(args.flow_id,boardName)).read(args,signal);
-      explicitBoard=args.flow_id;
+      explicit.set(talkName(),args.flow_id);
       rememberRevision(args.flow_id, result.rev);
-      return result;
+      const follow = args.follow === undefined ? undefined : await setFollow(args.flow_id,args.follow,signal);
+      if (args.follow === true) moved(args.flow_id);
+      if (args.follow === false) {
+        for (const id of new Set([args.flow_id, following.get(talkName()) ?? args.flow_id])) retire(id);
+        following.delete(talkName());
+      }
+      const talk = currentTalk(), pending = talk?.program === 'codex' ? codex.pending(talk.id) : [];
+      return {...result, ...(follow && {follow}), ...(pending.length && {pending})};
     },
   },
   {
     name: 'board_leave', title:'공동 캔버스에서 나가기',
     description:'이 세션의 변경 감지와 가리키기를 종료한다.',
     input:z=>({flow_id:z.string()}),
-    run: async ({flow_id}) => { leave(flow_id); if(explicitBoard===flow_id) explicitBoard=undefined; return {closed:true}; },
+    run: async ({flow_id},signal) => {
+      leave(flow_id);
+      if (explicit.get(talkName()) === flow_id) explicit.delete(talkName());
+      following.delete(talkName());
+      if (currentTalk() && !editorKey) await setFollow(flow_id,false,signal);
+      return {closed:true};
+    },
   },
   {
     name: 'flow_focus', title: '브라우저에서 보고 있는 플로우 확인',
@@ -178,7 +202,14 @@ export const toolDefs: ToolDef[] = [
   {
     name: 'flow_list', title: '플로우 목록', description: '저장된 플로우의 ID, 제목, 리비전, 모드, 배치 방식을 돌려준다.',
     input: () => ({}),
-    run: async () => (await api('GET', '/api/flows')).flows.map((f: any) => ({ id: f.id, title: f.title, rev: f.rev, mode: f.mode ?? 'agentic', arrange: f.arrange ?? 'auto' })),
+    run: async () => {
+      const {flows,talks = []}: {flows:FlowDoc['flow'][]; talks?:import('@aflow/core').TalkView[]} = await api('GET','/api/flows');
+      const pages = new Map(talks.flatMap(book => book.pages.map(page => [page.flow_id,book.id] as const)));
+      return flows.map(({id,title,rev,mode = 'agentic',arrange = 'auto'}) => {
+        const talk = pages.get(id);
+        return { id,title,rev,mode,arrange, ...(talk && {sketch:{talk,mine:talk===talkName()}}) };
+      });
+    },
   },
   {
     name: 'flow_get', title: '플로우 읽기',
@@ -188,17 +219,20 @@ export const toolDefs: ToolDef[] = [
       const r = await api('GET', `/api/flows/${encodeURIComponent(flow_id)}`);
       rememberRevision(flow_id, r.doc.flow.rev);
       const result = { ...compactDoc(r.doc), lint: localizeLint(r.lint), open_threads: r.threads.filter((t: any) => !['resolved', 'applied'].includes(t.status)).length };
-      if (r.expected_links) seenLinkVersions.set(flow_id, r.expected_links); else seenLinkVersions.delete(flow_id);
+      if (r.expected_links) seenLinkVersions.set(revisionKey(flow_id), r.expected_links); else seenLinkVersions.delete(revisionKey(flow_id));
       return { ...result, ...(r.expected_links && { expected_links: r.expected_links }) };
     },
   },
   {
     name: 'flow_create', title: '플로우 만들기', description: '보드를 만든다. concept(기본)은 주제 노드 하나로 시작한다. agentic은 시작·끝 노드가 있는 예전 형식이다.',
-    input: (z) => ({ title: z.string(), mode: z.enum(FLOW_MODES).optional() }),
-    run: async ({ title, mode = 'concept' }) => {
-      const result = compactDoc((await api('POST', '/api/flows', { title, mode })).doc);
+    help: ['sketch에 true나 대화 번호를 넣으면 임시 그림을 만든다. summary는 한 줄에 200자까지 쓴다.'],
+    input: (z) => ({ title: z.string(), mode: z.enum(FLOW_MODES).optional(), sketch:z.union([z.boolean(),z.string()]).optional(), summary:z.string().optional() }),
+    run: async ({ title, mode = 'concept', sketch, summary }) => {
+      const {doc,url} = await api('POST', '/api/flows', { title, mode, sketch, summary });
+      const result = compactDoc(doc);
+      if ((sketch === true || sketch === talkName()) && following.has(talkName())) moved(result.flow.id);
       rememberRevision(result.flow.id, result.flow.rev);
-      return result;
+      return {...result,url};
     },
   },
   flowEdit,
@@ -281,11 +315,11 @@ export const toolDefs: ToolDef[] = [
     input: (z) => ({ flow_id: z.string(), expected_rev: z.number().int().nonnegative().optional(), expected_links: z.record(z.string(), z.union([z.object({ rev: z.number().int().nonnegative(), version: z.number().int().nonnegative() }), z.null()])).optional(), inputs: z.record(z.string(), z.any()).optional() }),
     run: async ({ flow_id, inputs, expected_rev, expected_links }, signal) => {
       const path = `/api/flows/${encodeURIComponent(flow_id)}`;
-      const remembered = seenLinkVersions.get(flow_id);
+      const remembered = seenLinkVersions.get(revisionKey(flow_id));
       let doc: FlowDoc | undefined;
       if (expected_rev === undefined || expected_links === undefined && remembered === undefined)
         doc = (await api('GET', path, undefined, signal)).doc;
-      const rev = expected_rev ?? seenRevisions.get(flow_id) ?? doc!.flow.rev;
+      const rev = expected_rev ?? seenRevisions.get(revisionKey(flow_id)) ?? doc!.flow.rev;
       const links = expected_links ?? remembered;
       if (doc?.nodes.some((node: FlowNode) => node.link) && !links)
         throw new Error(mcpText('링크한 원본 판을 확인하려면 먼저 flow_get을 호출하세요.'));

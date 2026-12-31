@@ -1,3 +1,4 @@
+import { confirmedFetch, fakeTouch } from './confirm.fixture.ts';
 import { seed } from './seed.fixture.ts';
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,13 +16,13 @@ const room = '/flows/f_sample/room';
 async function fixture(t: TestContext, roomModel: RoomModel = async () => ({status:'offline'})) {
   const dataDir = mkdtempSync(join(tmpdir(), 'anthill-room-'));
   seed(dataDir);
-  const start = () => createApp({listModels:async()=>[], dataDir, projectDir:dataDir, cwd:dataDir, activityHome:dataDir, humanToken:owner, roomModel,
+  const start = () => createApp({ touch: fakeTouch,listModels:async()=>[], dataDir, projectDir:dataDir, cwd:dataDir, activityHome:dataDir, humanToken:owner, roomModel,
     brainstormGenerator:async()=>({reply:'비공개 모델 답변',understanding:'요약',ideas:[],
       outline:{title:'공유 주제',parts:[{title:'공유 단계',quote:'PRIVATE_STEP_01',parent:-1,mark:'none',comment:''}]}}) });
   let app = start(), base = await app.listen(0,'127.0.0.1');
   t.after(() => app.close());
   async function api(path:string, token = owner, body?:unknown, status = 200, method = body ? 'POST' : 'GET') {
-    const res = await fetch(base+'/api'+path, {method, headers:{'x-human-token':token,'x-actor':'spoof','content-type':'application/json'},body:JSON.stringify(body)});
+    const res = await confirmedFetch(base+'/api'+path, {method, headers:{'x-human-token':token,'x-actor':'spoof','content-type':'application/json'},body:JSON.stringify(body)});
     assert.equal(res.status,status,method+' '+path+' '+res.status);
     return await res.json() as any;
   }

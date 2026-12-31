@@ -1,3 +1,4 @@
+import { confirmedFetch } from './confirm.fixture.ts';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { test } from 'node:test';
@@ -8,7 +9,7 @@ import { runProblemText } from './run-language.ts';
 
 type Pair = Awaited<ReturnType<typeof pair>>;
 async function post<T>(h: Pair, locale: AppLocale, path: string, body: unknown, status = 200): Promise<T> {
-  const response = await fetch(h.at() + '/api' + path, {
+  const response = await confirmedFetch(h.at() + '/api' + path, {
     method: 'POST', body: JSON.stringify(body),
     headers: { 'content-type': 'application/json', 'x-human-token': owner, 'x-actor': 'me', 'x-anthill-locale': locale },
   });

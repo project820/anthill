@@ -11,22 +11,22 @@
 
 *This demo uses scripted requests and responses.*
 
-[Latest release 1.8.1](#latest-release-181) · [What you can do](#what-you-can-do) · [Quick start](#quick-start) · [Submarine](#submarine) · [Run on another Mac](#run-boards-on-another-mac) · [Start Anthill](#start-anthill) · [Sign in](#sign-in)
+[Latest release 1.9.0](#latest-release-190) · [What you can do](#what-you-can-do) · [Quick start](#quick-start) · [Submarine](#submarine) · [Work on a board with a chat](#work-on-a-board-with-a-chat) · [Run on another Mac](#run-boards-on-another-mac) · [Start Anthill](#start-anthill) · [Sign in](#sign-in)
 
-## Latest release 1.8.1
-<!-- section: 최신 릴리스 1.8.1 -->
+## Latest release 1.9.0
+<!-- section: 최신 릴리스 1.9.0 -->
 
-Anthill now supports six languages. Choose your app language, set a separate voice language, and pick an output language for each automation. AI replies follow the app language by default.
+Codex, Claude Code, and Grok can draw diagrams in Anthill and discuss them with you as you look at the same board. To run a computer command, the owner confirms their identity with a fingerprint or a phone.
 
-![Appearance & language in Settings, with settings categories on the left and app language and voice input selectors on the right.](docs/images/en/v1.8.0-languages.jpg)
+![Conversation sketches screen. The list on the left groups sketches by chat. Use the top bar to turn pages or keep a sketch.](docs/images/en/v1.9.0-sketchbook.jpg)
 
-- **Read the guide and see the screenshots in your language.** Pick a language at the top of this page. Past release notes are translated too.
-- **Choose your app language.** Use Korean, English, Japanese, Spanish, French, or Chinese in Simplified or Traditional script. Anthill keeps existing text and drafts as written.
-- **Set your speaking language separately.** Voice input follows the app language by default. The existing ways to speak and point in Korean still work.
-- **Set an output language for each automation.** Results in another language stop at that step. Notifications use the receiving device's language.
-- **Update every Mac that runs your boards.** Automations on an assigned Mac wait until it runs 1.8.0 or later.
+- **The chat offers to draw a diagram.** When a discussion involves several branches or steps, the chat can draw them in Anthill. Each chat’s sketches are grouped together.
+- **The chat responds when you edit the board.** Change a connection or step and the chat explains what that means and asks whether to proceed.
+- **Confirm your identity each time you approve a command.** Use Touch ID on a Mac or a passkey on your phone.
+- **Connect in one click.** Register the tools and skill together for Codex, Claude Code, and Grok Build. In Terminal, use `anthill setup`.
+- **Update the other Macs that run your boards.** Older versions cannot show the Touch ID prompt.
 
-[Full 1.8.1 release notes](docs/i18n/en/releases/v1.8.1.md) · [All releases](https://github.com/project820/anthill/releases)
+[Full 1.9.0 release notes](docs/i18n/en/releases/v1.9.0.md) · [All releases](https://github.com/project820/anthill/releases)
 
 ## What you can do
 <!-- section: 제품 소개 -->
@@ -45,9 +45,14 @@ Turn on **Submarine** and say “Add ‘Check deposit’ after ‘Check stock’
 
 Use Tab and Enter to add and connect steps. Describe the result you want and let AI suggest steps and assignees. Assign each step to an agent or a person.
 
-Anthill follows the execution paths you draw. It pauses at approval steps for a decision and runs computer commands after a person approves them.
+Anthill follows the execution paths you draw. It pauses at approval steps for a decision and runs computer commands after the owner confirms their identity and approves them.
 
 ![A workflow that drafts a bookstore listing has reached a review step and is waiting for approval.](packages/web/src/intro/en/run.webp)
+
+### Look at the same diagram as the chat
+<!-- section: 대화와 같은 그림을 본다 -->
+
+When a diagram would help in a conversation with Codex, Claude Code, or Grok, the chat can draw it on a board for you. If you change a connection, the chat explains what the change means and asks what to do next. See [Work on a board with a chat](#work-on-a-board-with-a-chat).
 
 ### Start a workflow automatically
 <!-- section: 정한 때에 알아서 실행한다 -->
@@ -221,12 +226,16 @@ A command can use an input file from a watched folder. Use the snapshot to run a
 ### Pre-approve steps
 <!-- section: 미리 허용 -->
 
-Approval and command steps pause during an automated run too. Expand the automation and open **Steps requiring approval**. Select **Pre-approve** for a step and review the command, working folder, checked files, and what runs afterward. Only the signed-in [owner](#sign-in) can authorize the step.
+Approval and command steps pause during an automated run too. Expand the automation and open **Steps requiring approval**. Select **Pre-approve** for a step and review the command, working folder, checked files, and what runs afterward. Only the signed-in [owner](#sign-in) can turn on pre-approval. They must [confirm their identity](#approval-devices) each time.
 
-A command saved with **Always allow this command** on the board can also run from an automation. A pre-approval applies to the reviewed action in that automation. Anthill flags steps that send data outside the Mac.
+A command saved with **Always allow this command** on the board can also run from an automation.
+
+A pre-approval applies to the reviewed action in that automation. Anthill flags steps that send data outside the Mac.
 
 - **Changes that invalidate approval.** Changes to the command, script, or working folder require another review. For approval steps, changes on the approved path up to the next approval also require review. Changes on the rejected path do not invalidate that approval.
 - **Restoring a previously approved version.** Anthill identifies the change that invalidated the approval. Restoring the approved contents restores the permission. Use **Clear previous approval** to make Anthill ask again.
+- Changing an automation’s inputs, trigger type, watched folder, or watched board clears all its pre-approvals. This also applies to runs already in progress. Changing only the time or recurrence keeps the approvals in place.
+- If a guest approves a result in a run, Anthill asks the owner again even for pre-approved steps.
 - **Dynamic commands.** Pre-approval is unavailable when the executable or option names change on each run.
 - **Values that look like flags or files.** Anthill asks again when a substituted value begins with `-` or refers to a file such as `@name`.
 - **Language changes.** Changing the output language preserves unrelated approvals. A change to the authorized action or external data requires review.
@@ -253,7 +262,7 @@ Notification messages use the last app language registered by the receiving devi
 ## Run boards on another Mac
 <!-- section: 다른 Mac에서 보드 실행하기 -->
 
-Update Anthill on the execution Mac before starting automations or runs in a language other than Korean. An older Mac can finish earlier work and accept manual runs in Korean.
+Update Anthill on the execution Mac before starting automations or runs in a language other than Korean. An older Mac can finish earlier work and accept manual runs in Korean. To use that Mac as an [approval device](#approval-devices), it must run 1.9.0 or later.
 
 Keep your boards on one server Mac and choose which Mac runs each board. Scheduled boards assigned to an always-on server keep running while your laptop sleeps. Assign a board to your laptop when it needs the laptop's folders or AI sign-ins. Without added Macs, the server runs every board.
 
@@ -328,6 +337,7 @@ bin/aflow-restore <backup-date-folder> <new-data-folder>
 - Anthill cancels runs that were active or waiting when the snapshot was taken to prevent duplicate work.
 - Automations are off after a restore by default. With `--keep-automations`, eligible schedule- and board-triggered automations that were enabled stay enabled. Missed schedules are skipped. Folder-triggered automations stay off. Check the folder before turning one back on.
 - Enable notifications again on each phone or Mac.
+- Register the Mac that stores the boards as an [approval device](#approval-devices) again. Other Macs and phones stay registered.
 
 ## Get started in the app
 <!-- section: 처음 쓸 때 -->
@@ -340,7 +350,7 @@ Select **?** in the top right to open Help. From **New board**, you can also sta
 | Walkthrough | Create a practice board to add and name nodes, set up steps, run them, approve a step, add comments, and view history. Start at any step. The walkthrough uses sample text without calling AI. |
 | What you can do | See the main features and where to find them. |
 | Shortcuts | Look up keyboard and mouse controls. |
-| Check connections | Check installation and sign-in for Codex, Claude Code, Grok, and OpenCodex on this Mac. One of Codex, Claude Code, or Grok is enough. OpenCodex is optional. If setup is missing, Anthill shows commands to paste. **Register** adds the Anthill MCP to your Codex or Claude Code user configuration and preserves existing entries. When sharing is enabled, Anthill shows a Terminal command so you can supply your invitation key. |
+| Check connections | Check installation and sign-in for Codex, Claude Code, Grok, and OpenCodex on this Mac. One of Codex, Claude Code, or Grok is enough. OpenCodex is optional. If setup is missing, Anthill shows commands to paste. **Register** adds both the Anthill MCP and the skill to the user settings for Codex, Claude Code, and Grok Build. It preserves settings you added yourself. When sharing is enabled, Anthill shows a Terminal command so you can supply your invitation key. |
 
 Invited editors see **What you can do** and **Shortcuts**.
 
@@ -447,26 +457,56 @@ The MCP launcher passes its starting folder as `AFLOW_PROJECT`. For clients that
 
 Select a node or edge to see who created it and its last edit in **Properties**. **Connected nodes** lists neighbors and lets you jump to them. **Edit history** shows who changed what, up to 200 recent entries. Moves that only changed position are counted without details.
 
-On private boards, edits are attributed to the signed-in account. When sharing is enabled, the owner's edits are attributed to **Owner**. The [owner](#sign-in) can turn on sharing under **Chat → Work with others** and issue a separate invitation key to each person. While sharing is enabled, only the owner and invited people can open boards on this server. Invited people can see history from the time they joined. Joining from another Mac is currently unavailable.
+On private boards, edits are attributed to the signed-in account. When sharing is enabled, the owner's edits are attributed to **Owner**. The [owner](#sign-in) can turn on sharing under **Chat → Work with others** and issue a separate invitation key to each person. The owner must [confirm their identity](#approval-devices) when enabling sharing and when issuing a key. While sharing is enabled, only the owner and invited people can open boards on this server. Invited people can see history from the time they joined. Joining from another Mac is currently unavailable.
 
-While sharing, Codex and Claude Code conversations also need an invitation key. It permits editing and commenting on the invited board. This key grants no access to create or run boards or to listen for web chat.
+While sharing, Codex, Claude Code, and Grok conversations also need an invitation key. It permits editing and commenting on the invited board. This key grants no access to create or run boards or to listen for web chat.
 
-To return to personal mode, the owner stops sharing all boards and selects **Return to personal mode** in **Chat**. Previous invitation keys are revoked and stay revoked if you share again. Anthill retains shared chat and shows it if you share the board again. Re-register Codex and Claude Code under **Check connections** if they were set up with an invitation key.
+To return to personal mode, the owner stops sharing all boards and selects **Return to personal mode** in **Chat**. Previous invitation keys are revoked and stay revoked if you share again. Anthill retains shared chat and shows it if you share the board again. Re-register any programs set up with an invitation key under **Check connections**.
 
-## View together
+## Work on a board with a chat
+<!-- section: 대화와 함께 보기 -->
+
+Codex, Claude Code, and Grok chats can draw boards and see the edits you make. First, [connect your agents](#connect-agents). If an open chat doesn’t show the tools, reconnect MCP.
+
+### Conversation sketches
+<!-- section: 대화 그림 -->
+
+When a conversation involves several branches or steps, the chat asks once, “Shall I draw that for you in Anthill?” If you decline, it won’t ask again in that chat. Turn this off under **Settings → Connections → Let chats suggest a diagram**. You can still ask it to draw.
+
+| What you want to do | How |
+|---|---|
+| View sketches | Select a chat under **Conversation sketches** in the list on the left. Each chat’s sketches are grouped together. Use the top bar to turn pages. |
+| Keep a sketch | Select **Keep** in the top bar. You can add it to a project right away. Moving it into a project, pinning it, or linking it from another board also keeps it. |
+| Delete sketches | Open ⋯ in the top bar and select **Delete all sketches in this chat**. Boards you kept stay available. |
+
+You can view and edit sketches you haven’t kept. Keep one to run it, automate it, share it, or connect a Mac folder. Sketchbooks unopened for 30 days are placed under **Past sketchbooks**, where they stay until you delete them.
+
+### Work together
 <!-- section: 함께 보기 -->
 
-Open **Work together** at the top. Copy the connection prompt into a Codex or Claude Code conversation. Each client must use `agentic-flow` on the same local server. If an open session lacks the new tools, reconnect its MCP server.
+Select **Work together** at the top and copy the connection prompt into the chat. You can also say “Let’s look at this board together.”
 
-| Action | Tool and behavior |
-|---|---|
-| Sync changes | `board_sync(flow_id)` remembers the initial structure for each session. Later calls return changed rows and deleted IDs. Node and edge text are shortened to 320 characters. Fingerprints signal changes to commands and output schemas. Read details with `flow_get`. |
-| Point or wait | Use `point` to indicate a canvas item. Set `wait_s` to wait up to 120 seconds for changes. Clients with subscription support can subscribe to `anthill://board/{flow_id}`. Change messages do not start a model. |
-| Edit against the current revision | Pass the current `base_rev` to `flow_edit` or `flow_apply_ops`. A revision mismatch returns HTTP 409. |
-| Disconnect | Use `board_leave`. Sessions without a subscription expire after 15 minutes without a call. One MCP process can connect to up to eight boards. |
-| Turn a conversation into a board | Select **Create board from a conversation** in the **AI** tab. Prepare a request from selected messages or a pasted conversation. Review it before sending, then preview the proposal before selecting **Apply**. |
+- If you change a connection, step, assignee, or text, the chat explains what the change means and what it affects, then asks whether to proceed. Moving, resizing, recoloring, or collapsing items alone keeps it quiet.
+- The chat is notified once, 5 seconds after the last edit. If you keep editing, it’s notified once a minute. Reverting the changes sends no notification.
+- The top right shows the programs following the board. Select one to see **Stop following**.
+- When the same chat draws a new sketch, the view follows it to that page.
+- Notifications to the chat contain only the IDs of changed items. The chat reads the board to see the changes.
+- While sharing is on, the chat stays quiet. It reads the changes the next time you message it.
 
-The server listens only on this Mac at `127.0.0.1`. Existing installations keep the MCP server and skill name `agentic-flow` and the launch script names `aflow-*`.
+The chat starts `anthill watch` to deliver notifications in Claude Code and Grok. Codex uses `codex queue`.
+
+### Read the board with tools
+<!-- section: 도구로 읽기 -->
+
+- `board_sync(flow_id)` remembers the initial structure for each chat. Later calls return changed rows and deleted IDs. Node and edge text is shortened to 320 characters. Fingerprints signal changes to commands and output schemas. Use `flow_get` for details. Pass `follow: true` to follow the board.
+- Pass `sketch: true` to `flow_create` to create a conversation sketch.
+- Use `point` to indicate a canvas item. Use `wait_s` to wait up to 120 seconds for changes. Programs that support subscriptions subscribe to `anthill://board/{flow_id}`.
+- `flow_edit` and `flow_apply_ops` require the current `base_rev`. The server returns 409 if the revision differs.
+- Use `board_leave` to disconnect. Chats without a subscription expire after 15 minutes without a call. One chat can connect to up to 8 boards.
+
+You can also start with **Create board from a conversation** in the **AI** tab. Prepare a request from selected messages or a pasted conversation. Review it before sending, then preview the proposal before applying it.
+
+For compatibility with existing installations, the MCP server and skill keep the name `agentic-flow`, and the launch scripts keep the `aflow-*` names.
 
 ## Start Anthill
 <!-- section: 켜기 -->
@@ -515,6 +555,30 @@ Continuing with the local user account on the server Mac always signs you in as 
 
 Google sign-in uses the public sign-in service at `https://anthill-login.vercel.app`. The service passes your Google name, email address, and profile picture URL to the Anthill instance that started sign-in. The service retains none of those fields and receives no board content. On an address you use for the first time, confirm that it is your Anthill address. To host the sign-in service yourself, set `AFLOW_LOGIN_URL`. [Sign-in service setup](docs/i18n/en/login.md)
 
+### Approval devices
+<!-- section: 승인 기기 -->
+
+Each time you approve a command, confirm your identity on a registered device. A Mac shows a Touch ID prompt, and a phone uses a passkey. A Mac without Touch ID asks for its password.
+
+| Action | Identity check |
+|---|---|
+| Approve a command, select **Always allow this command**, use **Pre-approve** for an automation, turn on sharing, issue an invitation key, or add or remove an approval device | Every time |
+| Approve a result | Once every 12 hours per page. Anthill skips the check if no approval device is registered. |
+| Run an already allowed command or a pre-approved automation | No identity check |
+
+Register a device when you first approve a command. You can also add and remove devices under **Settings → Account → Approval devices**.
+
+- Register the first device on the Mac that stores the boards. During the first 15 minutes after starting 1.9.0 for the first time, you can also register from an already connected Mac.
+- After that, confirm on a registered device before adding another. If no device is available to confirm, run `anthill confirm open` on the Mac that stores the boards. You have 15 minutes to register one device. Check the list afterward.
+- The Touch ID prompt requires the Xcode command-line tools. If they’re missing, Anthill shows the installation command.
+- To register your phone, open Anthill on it using its [Tailscale address](#make-the-server-available-to-another-mac).
+
+A program that imitates browser requests still needs this check to approve commands. The check has limits.
+
+- It cannot stop programs running under the same Mac user account from changing Anthill’s code or data files. A program that reads the connection key file can impersonate that Mac or display a prompt with different text.
+- The result approval prompt alone cannot tell you who opened it. Confirming it does not run a command.
+- Read the prompt and use your fingerprint only if it matches the action you requested.
+
 ### Updates
 <!-- section: 업데이트 -->
 
@@ -533,7 +597,9 @@ After you sign in, you can edit your boards. New tabs load both the notes and th
 
 Choose a model in **Settings → Models → Models for mentions**. By default, @Codex uses `gpt-6.1-terra`, @Claude uses `opus`, and @Grok uses the Grok CLI default. If `gpt-6.1-terra` is unavailable in Codex, @Codex uses the Codex default. The request button and the reply show the model. Claude and Grok report the model that answered. Codex displays the requested model, or its chosen model if none was requested.
 
-Use personal mode only on a trusted computer. Other programs on the same computer can reproduce browser requests. Anthill treats requests forwarded through `ssh -L` or other proxies as if they came from the owner at this Mac. Keep the service off public proxies and tunnels. To use your other devices, use Tailscale Serve with `AFLOW_TAILNET_ORIGIN` and optionally restrict access with `AFLOW_TAILNET_USERS`. Retain the access controls on any protected shared installation. [Make the server available to another Mac](#make-the-server-available-to-another-mac).
+The server listens only on this Mac at `127.0.0.1`. Use it only on a trusted personal computer. Other programs on the same computer can reproduce browser requests to read and edit boards. Approving commands also requires an [identity check](#approval-devices). Keep the service off public proxies and tunnels. Anthill treats requests forwarded through `ssh -L` or other proxies as if they came from the owner at this Mac. Use Tailscale Serve with `AFLOW_TAILNET_ORIGIN` only to connect from your own devices. You can restrict access with `AFLOW_TAILNET_USERS`. Retain the access controls on any protected shared installation. [Make the server available to another Mac](#make-the-server-available-to-another-mac).
+
+Only the [owner](#sign-in) can connect project folders and approve commands.
 
 **Data and backups.** Boards are stored in `aflow.db`. Uploads and generated images are in the adjacent `files` and `images` directories. Manual starts use the app's `data` directory. Login installations use `~/.local/share/agentic-flow/data`. Stop the server and copy the entire data directory to back it up. Added Macs also make daily backups. A second server cannot start on the same data directory. [Back up and restore boards](#back-up-and-restore-boards).
 
@@ -642,20 +708,34 @@ Use `GET /api/flows/:id/assistant` to read the conversation and `POST` to send a
 ## Connect agents
 <!-- section: 에이전트 연결 -->
 
-After starting the server, use **? → Check connections → Register** or register MCP with the commands below. Manage per-project MCP configuration files on each computer, outside the repository.
+After starting the server, select **Register** under **Settings → Connections** or **? → Check connections**. This connects the MCP tools and the skill together. To register in Terminal, use the command below. When connecting another Mac, run it in Terminal on that Mac.
 
-| Agent | Configuration | Skill |
+```sh
+anthill setup
+```
+
+| Command | What it does |
+|---|---|
+| `anthill setup` | Registers Codex, Claude Code, and Grok Build. Use `--host codex` to select a host, `--dry-run` to preview changes, or `--remove` to unregister. |
+| `anthill doctor` | Shows the status of the server, registrations, and skills without changing anything. |
+| `anthill open [board-id]` | Opens the app. |
+| `anthill confirm open` | Opens [approval device](#approval-devices) registration for 15 minutes. |
+| `anthill version` | Shows the version. |
+
+`bin/aflow-deploy` and `bin/aflow-machine join` install the `anthill` command in `~/.local/bin`. Updating to 1.9.0 or later in the app installs it too. If you can’t find it, run `bin/anthill` from the repository. Setup preserves other existing settings and skills you created yourself. It replaces Anthill registrations whose executable is missing.
+
+| Agent | Where it registers | Skill |
 |---|---|---|
-| Claude Code | `.mcp.json` | `.claude/skills/agentic-flow` |
-| Codex | `.codex/config.toml` for trusted projects | `.agents/skills/agentic-flow` |
+| Codex | User settings. For a trusted project, `.codex/config.toml` | `~/.agents/skills/agentic-flow` |
+| Claude Code | User settings. Per project, `.mcp.json` | `~/.claude/skills/agentic-flow` |
+| Grok Build | User settings | `~/.agents/skills/agentic-flow` |
 
 For a direct connection, configure `./scripts/aflow-mcp` as the stdio command. The optional `AFLOW_URL` and `AFLOW_ACTOR` default to `http://127.0.0.1:4848` and `agent`. On an added Mac, the launcher uses the connected server's URL unless you set `AFLOW_URL` explicitly. Register MCP there to edit the server's boards from Codex or Claude Code on that Mac.
-
-To use the connection from other folders, register it globally once. To undo registration, use `mcp remove agentic-flow` in the respective CLI.
 
 ```sh
 claude mcp add --scope user agentic-flow -e AFLOW_ACTOR=claude -- "$PWD/scripts/aflow-mcp"
 codex mcp add agentic-flow --env AFLOW_ACTOR=codex -- "$PWD/scripts/aflow-mcp"
+grok mcp add --scope user -e AFLOW_ACTOR=grok agentic-flow -- "$PWD/scripts/aflow-mcp"
 ```
 
 Try these requests in an agent conversation.
@@ -663,11 +743,13 @@ Try these requests in an agent conversation.
 - “Draw a meeting preparation workflow in Agentic Flow.”
 - “Run the meeting preparation workflow in Agentic Flow.”
 - “Review the node selected in the browser.”
+- “Draw this structure for me in Anthill.”
+- “Let’s look at this board together.”
 - “Enter listening mode so you can answer requests from web chat.”
 
 Use `flow_focus` to read the browser selection and `flow_get` for context. Post suggested edits in comments for review. Use `flow_edit` for direct edits. To listen, select manual replies in the web app and call `assistant_wait` repeatedly. If the client has a shorter tool timeout, set `timeout_s` below it.
 
-When a run starts from **Run**, the app calls `codex exec` or `claude -p` directly for their agent steps. Only the signed-in [owner](#sign-in) can approve computer commands. Agent steps run in a read-only sandbox. The CLI receives only the environment variables it needs for authentication.
+When a run starts from **Run**, the app calls `codex exec` or `claude -p` directly for their agent steps. The signed-in [owner](#sign-in) must [confirm their identity](#approval-devices) to approve computer commands. Agent steps run in a read-only sandbox. The CLI receives only the environment variables it needs for authentication.
 
 The node and **Run** tab show live activities such as reasoning, search, reading, and writing, along with search terms. They come from CLI progress messages and are not stored. Use **Settings** to set the running node's glow to 0–200% for this browser. Animation uses MIT-licensed components. [thinking-orbs](https://libraries.dev/orbs) · [Thinking Orbs for connection status](https://21st.dev/@yogesharc/components/thinking-orbs) · [border-beam](https://libraries.dev/beam) · [metal-fx](https://libraries.dev/metal).
 
@@ -698,7 +780,7 @@ The model plans the scene and the image engine renders it. Images stay in `<data
 
 Configure `model`, `effort`, and `skills` on agent and model-driven decision nodes. Use skill names returned by `GET /api/skills`. Manual MCP steps and automatic adapters receive the same skill paths.
 
-A command (`task`) step requires a person to review and approve the actual command line, whoever created the step. The same gate applies when an agent edits and starts the board. To authorize the same command line in future runs, select **Always allow this command** during approval. A different command line, including one changed by inputs, requires new approval. Revoke permission in **Run → Always-allowed commands**. Commands marked **External action (requires approval)** require approval every time.
+A command (`task`) step requires the owner to review the actual command line and [confirm their identity](#approval-devices) before approving it, whoever created the step. The same gate applies when an agent edits and starts the board. To authorize the same command line in future runs, select **Always allow this command** during approval. A different command line, including one changed by inputs, requires new approval. Revoke permission in **Run → Always-allowed commands**. Commands marked **External action (requires approval)** need approval on every run. The always-allow option is unavailable for these commands.
 
 ## Attach and download files
 <!-- section: 파일 넣고 받기 -->
@@ -764,7 +846,7 @@ Changes or removals in nodes immediately affect the combined text. Nodes with ad
 <!-- section: 개발 -->
 
 ```sh
-npm test           # Tests for core, server, web, and mcp
+npm test           # Tests for core, server, web, mcp, and cli
 npm run typecheck  # Type-check all packages
 npm run dev:web    # Web development server (5173). Start the server separately with AFLOW_DEV_ORIGIN=http://localhost:5173 and open the UI at that address.
 ```

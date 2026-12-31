@@ -75,6 +75,7 @@ The tables preserve the following data.
 - nodes(flow_id, id, json) / edges(flow_id, id, json) — FlowNode and FlowEdge may be stored as JSON.
 - oplog(flow_id, rev, actor, ops_json, ts) — logs all edit operations for auditing and rollback.
 - oplog_effects(flow_id, rev, effects_json) — records cascading edits caused by node removal or group kind changes. Used to check proposal conflicts.
+- oplog_sources(flow_id, rev, source, talk) — records which edits a guest or a program made instead of a person at a screen, and the conversation behind them. Used to tell a following conversation only about the person's edits.
 - threads(id, flow_id, json) — the entire Thread may be stored as JSON.
 - assistant_messages(flow_id, id, json, created_at) — stores assistant conversations and proposal states. Deleting a flow deletes its conversation.
 - runs(id, flow_id, flow_rev, status, inputs_json, snapshot_json, created_by, created_at, updated_at)
@@ -87,6 +88,9 @@ The tables preserve the following data.
 - board_places(flow_id, machine_id) — boards assigned to a Mac other than the server.
 - runs_away(run_id, machine_id, order_json, stop_by, over, ended) — runs owned by another Mac. `ended` is the order in which the run ended on that Mac.
 - taken(run_id, kept, allowed_json, ended), machine_self(key, json) — exist only in the added Mac's data. Record received runs, the numbers the server acknowledged storing, this Mac's ID, and the number of finished runs.
+- confirm_devices — name, kind, public key, date added, and last use of each approval device. The private key stays in that Mac's Secure Enclave or on the phone.
+- confirm_state(key, json) — the server ID and the deadline for first-time enrollment.
+- talks(id, program, created_at, opened_at), sketches(flow_id, talk_id, at, summary, kept_at) — conversations and the temporary boards they drew. A row with `kept_at` is an ordinary board.
 - fold_boundaries — records when groups were collapsed on each board. Used to keep conversations from before the collapse out of Submarine requests.
 - Do not seed boards on first launch. The UI suggests creating a `New board` and using the `Walkthrough`.
 
@@ -94,7 +98,7 @@ The tables preserve the following data.
 
 Flows and Editing
 - `GET /api/flows` → `{flows: Flow[]}`
-- `POST /api/flows` body `{title, mode?: 'agentic'|'concept'}` → `{doc: FlowDoc}`. The default `agentic` creates start and end nodes and 1 edge. `concept` creates one `draft` node titled 'Topic'.
+- `POST /api/flows` body `{title, mode?: 'agentic'|'concept', sketch?: boolean|string, summary?}` → `{doc: FlowDoc, url}`. When `sketch` is true, the board becomes a sketch of the conversation in `X-Anthill-Talk`. A conversation ID can also be given directly. If the ID is unknown, return 409 and the five latest conversations in `recent`. `summary` is one line of up to 200 characters. `url` is the board link at the address the request came to. The default `agentic` creates start and end nodes and 1 edge. `concept` creates one `draft` node titled 'Topic'.
 - `GET /api/flows/:id` → `{doc: FlowDoc, threads: Thread[], lint: LintResult, expected_links?}`. Include `expected_links` only when an owner or agent reads a board with links. Send it unchanged when starting a run.
 - `DELETE /api/flows/:id` (human or personal board window) → `{ok:true}`
 - `GET /api/flows/:id/links?with=<flowId>` (owner or signed-in UI) → `{boards, quotedBy}`. `boards` collects boards linked from this board across multiple levels. An inaccessible board is `null`. Each board is `{title, rev, version, doc, runDoc?}`. `version` is the version number of the source board’s brainstorming state. Include `runDoc` only when the executable document differs from `doc`. If `with` is supplied, include that board too. `quotedBy` lists the boards that link to this board. `direct` is true for a direct link. Withhold `quotedBy` from editors.
@@ -128,7 +132,7 @@ In the paths below, `/assistant` stands for `/api/flows/:id/assistant`.
 | `GET /api/models` | | Returns `{harnesses: {codex, claude, grok}, efforts, gateway}`. Each harness has `models: [{id, label}]`. Codex `source` identifies where the list came from and is one of `cli`, `opencodex`, or `default`. `gateway` is the user's chosen connection mode (`cli` or `opencodex`). Change it with `gateway` in `PUT /api/settings`. `installed` indicates whether the program is installed on this Mac. Cache the OpenCodex list for 5 seconds and the CLI list for 10 minutes. If OpenCodex is off, return the Codex CLI list. If neither provides a list, return an empty list and `default`. |
 | `GET /api/settings` | | Returns `{assistant, favorites?, composer, imageEngine, mentions}`. `mentions` gives the model used for @mentions as `{model, effort}` for each of `{Codex, Claude}`. `composer` is the model for “Refine with AI” and “Plan”. `imageEngine` is the default image engine for newly planned steps. |
 | `GET /api/engines` | | Returns `{grok: {installed, ready}}`. Cached for 5 seconds. |
-| `GET /api/connections[?again=1]`, `POST /api/connections` | `{agent: 'codex' or 'claude'}` | Returns installation, sign-in, and registration status, and model counts in `{codex, claude, grok, proxy, models}`. `again=1` also reloads the model list. POST registers MCP only when there is no registration entry. On a server with sharing enabled, POST returns 409 and GET returns a command in `byHand` for the user to run with the invitation key. The response excludes raw CLI output. |
+| `GET /api/connections[?again=1]`, `POST /api/connections` | `{agent: 'codex', 'claude' or 'grok'}` | Returns installation, sign-in, and registration status, and model counts in `{codex, claude, grok, proxy, models}`. For each harness, `tools` is the MCP registration and `skill` is one of `none`, `ready`, `old`, or `other`. `other` means the user set it up. `again=1` also reloads the model list. POST registers MCP and the skill together. It writes only when there is no entry, or when the entry is this app's own and its executable is gone. It leaves the user's own setup alone and restores the earlier entry if registration fails. On a server with sharing enabled, POST returns 409 and GET returns a command in `byHand` for the user to run with the invitation key in place of `YOUR_KEY`. The response excludes raw CLI output. |
 | `GET /api/update`, `POST /api/update/check`, `POST /api/update/restart` | restart takes `{commit, stop_runs?}` | Requires a signed-in UI or owner privileges. Returns `{state, version?, ready?, checkedAt?, error?, running}`. `state` is one of `off`, `latest`, `preparing`, `ready`, `custom`, `failed`, or `returned`. `commit` is the `ready.commit` shown in the UI. Return 409 if it has changed in the meantime. If steps are running, restart returns 409 unless `stop_runs: true` is supplied. The repository address is omitted. |
 | `PUT /api/settings` | `{assistant?, favorites?, composer?, imageEngine?, mentions?}` | Requires a signed-in UI or owner privileges. Saves settings in SQLite `settings` and returns the updated settings. |
 | `GET /api/skills` | | Returns `{skills: [{name, description, path, source}]}`. Caches the list for 30 seconds. |
@@ -169,7 +173,7 @@ Runs
 - `GET /api/runs/:rid/images/:name` → an image or clip created in that run. A step whose node has `makes: {kind: images|cards|video, ratio, engine, style?}` outputs `{answer, made: CardDeck}`, with the filename in `made.items[].image`. With `makes: {kind: table|choices|slides|page|files, style?}`, the output is `{answer, made: Work}` (`packages/core/src/works.ts`). An agent step with `each: true` makes a separate request for each item in the previous step's result and collects the results. If there is no list, the step fails.
 - `POST /api/runs/:rid/next` body `{agent?: AgentName}` → `{packet: StepPacket}` or `{packet:null, status: Run['status'], waiting: [{node_id, status, reason?}]}`. Claims the first eligible 'ready' step (default lease 900 seconds, using the node's timeout_s). With an agent argument, return only a step assigned to that agent or to 'manual'. Otherwise, return any agent step. Add `reason: '사람 승인 대기'` to items awaiting approval. If ports are specified, include `inputs` and `outputs` arrays in `StepPacket.ports`.
 - `POST /api/runs/:rid/steps/:node_id/submit` body `{lease_token, submission_id, output?, outcome?, error?}` → `{accepted: boolean, reason?, run}`. Return 409 if lease_token differs from the current lease. Reuse `submission_id` only when resending the same submission. For a new submission, use a random ID separate from the lease token. The server stores submission IDs only in the deduplication store. It also removes submission IDs from existing events. The server redacts lease tokens from submission errors and rejects outputs and decision outcomes that contain the token. An agent step must pass `validate(output_schema, output)`. A decision step without a rule must submit an outcome in outcomes. If error is present, record the failed attempt and return the step to ready if within retry_max.
-- `POST /api/runs/:rid/approvals/:node_id/decide` (human only) body `{decision:'approved'|'rejected', visit, args_hash, always_allow?: boolean}` → `{run}`. Match `visit` and `args_hash` against the current pending approval within the transaction. Return 409 if either differs. `always_allow: true` is allowed when approving a command with `none` or omitted effects.
+- `POST /api/runs/:rid/approvals/:node_id/decide` (human only) body `{decision:'approved'|'rejected', visit, args_hash, always_allow?: boolean}` → `{run}`. Match `visit` and `args_hash` against the current pending approval within the transaction. Return 409 if either differs. `always_allow: true` is allowed when approving a command with `none` or omitted effects. Approving a command requires [identity confirmation](#identity-confirmation).
 - `GET /api/flows/:id/trusted` (human only) → `{trusted: TrustedCommand[]}`. Returns `flow_id`, `node_id`, `command_hash`, `argv`, `cwd`, and `identity` for each entry. Legacy entries lack `identity`. Humans can view and revoke legacy entries too.
 - `DELETE /api/flows/:id/trusted/:node_id/:command_hash` (human only) → `{ok: true}`. The trust entry no longer applies to subsequent runs.
 - `POST /api/runs/:rid/steps/:node_id/confirm` (human only) body `{result:'done'|'failed', visit, note?}` → resolves a needs_check step by human decision. Check that the visit matches the current visit within the transaction. Return 409 if it differs. Runs that are already canceled or failed retain their existing run status.
@@ -179,9 +183,9 @@ Runs
 - Whenever the run status changes, broadcast `{type:'run', run: RunDetail}` to subscribers of the same flow.
 
 Sharing and Other Routes
-- `GET|POST|DELETE /api/flows/:id/room` reads, enables, or stops sharing. Only owners may enable or stop sharing. Stopping sharing revokes all invitation keys for that board.
+- `GET|POST|DELETE /api/flows/:id/room` reads, enables, or stops sharing. Only owners may enable or stop sharing. Enabling it requires [identity confirmation](#identity-confirmation) each time, unless it is already on. Stopping sharing revokes all invitation keys for that board.
 - `DELETE /api/sharing` (owner only) returns the server to private mode when no board is being shared. Return 409 if any boards are shared. Invalidate all remaining invitation keys and require open WebSockets to reconnect.
-- `POST /api/flows/:id/room/members`, `DELETE /api/flows/:id/room/members/:member` (owner only) issue and revoke invitation keys.
+- `POST /api/flows/:id/room/members`, `DELETE /api/flows/:id/room/members/:member` (owner only) issue and revoke invitation keys. Issuing one requires [identity confirmation](#identity-confirmation) each time.
 - `GET|POST /api/flows/:id/room/chat`, `POST /api/flows/:id/room/ask` handle chat and requests for model replies.
 - `POST /api/node-add`, `POST /api/quick-edit` handle quick additions and edits. Requests using an invitation key return 400 with the reason if `base_rev` is missing.
 - `POST /api/flows/:id/plan`, `POST /api/flows/:id/outline` support “Plan” and “Map as a structure”.
@@ -192,6 +196,41 @@ Sharing and Other Routes
 - `GET /api/submarine/voice/state`, `POST /api/submarine/voice/start|:id/audio|:id/cancel` provide on-device speech recognition on this Mac.
 - `POST /api/flows/:id/submarine/talk/open|alive|say|close` handles ongoing conversation. The window that gave consent also sends the model name.
 - `/api/projects`, `/api/recap` (owner only) handle Mac folder links, operating rules, and the work map.
+
+#### Identity Confirmation
+
+Owner only. Implemented in `packages/server/src/confirm.ts`, `touch.ts`, and `webauthn.ts`. A sign-in on the server is not enough to approve a command.
+
+- A request that needs confirmation gets 403 with `confirm`. Without an approval device it is `{needs: 'device'}`. Otherwise it is a `ConfirmAsk` (`{id, about, until, challenge, ways}`). The UI gets an answer from a device, then sends the same request again with `X-Anthill-Confirm: <id>`.
+- A question lasts 6 minutes and works once. It is bound to the sign-in, to what is approved (`about`), and to the content of the request. If any of these differ, a new question is asked.
+- These ask every time: approving a command, always allowing it, preapproving a step of an automation, starting to share, issuing an invitation key, and adding or removing an approval device. Rejecting a command does not ask.
+- In an automated run whose result a guest approved, preapproved steps ask the owner again. A Mac before 1.9.0 does not know this, so a guest’s result approval there gets 409. A guest’s approval also clears the preapprovals of that run that its Mac wrote down, so a Mac that goes back to a version before 1.9.0 asks again too.
+- Result approvals and needs_check decisions accept a pass. The UI receives it in the `X-Anthill-Pass` response header, keeps it only in page memory, and sends it with later requests. It lasts 12 hours and ends at sign-out. Without an approval device, these do not ask.
+
+| Request | Body | Response and conditions |
+|---|---|---|
+| `GET /api/confirm` | | Returns `{devices, add, open_until?, here?, passkey}`. `add` is one of `first`, `known`, or `closed`. `here` is the Mac showing this page. |
+| `POST /api/confirm/asks/:id/mac`, `.../passkey` | `{device}`, or a passkey signature | The first opens a Touch ID window on the chosen Mac and waits. The window closes if the page disconnects. |
+| `DELETE /api/confirm/asks/:id` | | Withdraws the question. |
+| `POST /api/confirm/devices` | `{kind: 'mac'}` or `{kind: 'passkey', name}` | A Mac is enrolled through its window. A passkey gets `{creation}` and is completed with `POST /api/confirm/devices/finish`. |
+| `DELETE /api/confirm/devices/:id` | | Removes the device. |
+
+- Failures return `{error, code}`. `code` is one of `busy`, `paused`, `cancelled`, `timeout`, `tools`, `enclave`, `old`, `missing`, or `failed`.
+- The server Mac can always enroll the first device. For 15 minutes after the server first starts, a Mac that was already connected can do so too. Running `anthill confirm open` on the server Mac allows one Mac or phone to be added within 15 minutes. Any other addition is confirmed with an enrolled device.
+- A Mac's key is in its Secure Enclave and signs only after the person confirms. The signed text is the JSON of `ConfirmText`, and the Mac builds the window's wording from the text it is about to sign. The key handle is in `<data>/touch/key.json` and is not backed up. When a Mac enrolls again, its earlier key is kept until the server accepts the new one.
+- Passkeys are created and used only on pages opened at the tailnet address. Only ES256 with user verification is accepted.
+- A program running as the same macOS user can still change the code or the database. This does not stop that.
+
+#### Sketches and Working Together
+
+A conversation ID starts with `codex:`, `claude:`, or `grok:`. MCP and `anthill watch` send it in `X-Anthill-Talk`.
+
+- `GET /api/flows` also returns `talks: TalkView[]` to anyone but editors. It groups the sketches that were not kept by conversation. `folded` is true for a group that was not opened for 30 days.
+- `POST /api/sketches/:flow/keep` `{project_id?}` turns a sketch into an ordinary board. Adding it to a project, pinning it, or linking it from an ordinary board does the same. Until then, runs, automations, sharing, and folder links return 409.
+- `DELETE /api/talks/:id?pages=<board ID,...>` deletes only the sketches of that conversation listed in `pages`. Without `pages` it returns 400. Kept boards stay.
+- `POST /api/follow` `{flow_id}` and `DELETE /api/follow` turn working together on or off for the calling conversation. A conversation follows one board at a time.
+- `DELETE /api/flows/:id/followers/:talk` is “stop” in the UI.
+- `GET|POST /api/offers` `{on}` sets whether conversations offer to draw. On by default.
 
 ### 1.3 Runner Rules (Enforced by the Server)
 
@@ -253,6 +292,9 @@ The prompt includes Korean instructions, operation examples, the current documen
 - When an assistant message is added or changes, broadcast the affected message in `{type:'assistant', messages}`. Broadcast an empty array when the conversation is cleared.
 - Broadcast `{type:'machines_changed'}` when an added Mac comes online or goes offline, or its board assignments change.
 - An added Mac connects to `/machine` with `Authorization: Bearer <key>`. Return 401 for an unknown key, 403 if connection is disallowed, or 503 if the key lookup temporarily fails. Messages use `FromMachine` and `ToMachine` from `packages/core/src/machines.ts`. The receiving Mac waits for the server's `kept` acknowledgment before starting the first step.
+- A conversation that follows a board starts with `{type:'hello', flow_id, actor, observer: true, follow: true, talk, rev?, visit?}`. The server numbers each stay of a conversation at a board and sends the number as `visit` in `snapshot`. When the conversation reconnects with the last board, `rev`, and `visit` it saw, it gets the later edits and who made them as `{type:'missed', edits}`, 500 at a time, followed by `snapshot`. It answers a `snapshot` with `{type:'seen', visit}`, and the server drops the earlier stays. The server keeps no more than the last ten stays that the conversation has not seen. The conversation sends `{type:'told', flow_id}` after telling the person.
+- Screens learn who follows a board from `{type:'followers', followers}`. The conversation gets `{type:'follow_moved', flow_id}` when it moves to another sketch and `{type:'follow_ended'}` when it is told to stop. If it moved while disconnected, it first gets the edits made before it left the earlier board. Then, for each sketch in order, it gets `follow_moved`, the `snapshot` from when it came there, `missed`, and the `snapshot` from when it left or the current one. If it was told to stop while disconnected, it is told when it reconnects.
+- `from` in an `ops` broadcast is one of `screen`, `guest`, or `program`. `talk` is the conversation that made the edit. Editors receive neither. The receiver uses `packages/core/src/flowChange.ts` to pick out the edits that change meaning.
 - `{type:'presence', cursor, selection}` → broadcast `{type:'presence', actor, color, cursor, selection}` to other subscribers. Send `left` on disconnect.
 
 ## 2. Web Editor (packages/web)
@@ -283,9 +325,17 @@ The stdio MCP server calls the HTTP API without a sign-in token. `list_themes` r
 
 `flow_focus(flow_id?)` returns the flow open in the browser and the selection. `flow_get` includes the document revision and the nodes' `model`, `effort`, and `skills`. To edit directly, call `flow_edit(flow_id, ops, base_rev?)`. `flow_apply_ops` behaves the same way. To submit a proposed edit for review, use `thread_propose` on an open comment thread.
 
+There are 24 tools. `follow: true` in `board_sync` turns working together on and returns the command the conversation runs (`follow.run`). `sketch` and `summary` in `flow_create` make a sketch. `flow_list` adds `sketch: {talk, mine}` to sketches. The conversation ID is read from the environment and request metadata each program provides. It is never made up.
+
+Claude Code and Grok read the output of `anthill watch` and start talking. For Codex, MCP sends the notice with `codex queue`. A notice holds only the board ID, the revision, and the IDs of what changed. Edits are gathered until 5 seconds after the last one, or for up to 1 minute while they continue. Edits that were undone, that only change position, size, color, or folding, or that a program made are not announced. This is unavailable on a server with sharing enabled.
+
 Query pending manual requests immediately with `assistant_pending(flow_id?)`. In listen mode, call `assistant_wait(flow_id?, timeout_s?)` repeatedly. The default wait is 45 seconds and the maximum is 600 seconds. Reply to the web chat with `assistant_reply(flow_id, message_id, body, questions?, ops?, summary?, base_rev?)`. When submitting a proposal, send the `doc.flow.rev` of the document you read as `base_rev`. Read the conversation and progress with `assistant_read(flow_id)`.
+
+### 3.1 The anthill Command (packages/cli)
+
+Run through `bin/anthill`. `setup` registers MCP and the skill with Codex, Claude Code, and Grok Build (`--host`, `--dry-run`, `--remove`). `doctor` only reads. `open [board ID]` opens the UI. `confirm open` allows an approval device to be added on the server Mac for 15 minutes. `watch` prints one line per change to a followed board. The code that reads and writes registrations is shared with the server in `packages/server/src/hosts.ts`.
 
 ## 4. Completion Criteria
 
-- `npm test` (core, server, and web), `npm run typecheck`, and `npm run build` pass.
+- `npm test` (core, server, web, mcp, and cli), `npm run typecheck`, and `npm run build` pass.
 - For the E2E check, use a server on a temporary port and stdio MCP. Run the example flow through next/submit → automatic decision → pending approval → human approval → task (echo) → completed. The rejection path reaches completed without executing register.

@@ -13,7 +13,7 @@ import {firstTab,keepTab,workspaceTabs,waitingForBoard,type Tab} from './workspa
 /// <reference types="vite/client" />
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { createRoot } from 'react-dom/client';
-import { arrangeOps,expandLinks,ignoredLines,linkNode,makeRoom,namedBoard,outlineLines,ownOps,quotedBoards,publicCanvasOps,turning,newId, isWork, lint, lintMessage, withoutNoise, type Flow, type FlowDoc, type LayoutDir, type LintIssue, type Op, type Door, type SignedIn } from '@aflow/core';
+import { arrangeOps,expandLinks,ignoredLines,linkNode,makeRoom,namedBoard,outlineLines,ownOps,quotedBoards,publicCanvasOps,turning,newId, isWork, lint, lintMessage, withoutNoise, type TalkView, type Flow, type FlowDoc, type LayoutDir, type LintIssue, type Op, type Door, type SignedIn } from '@aflow/core';
 import '@xyflow/react/dist/style.css';
 import './styles.css';
 import './collaboration.css';
@@ -24,6 +24,8 @@ import {TitleConflictScope} from './titleConflicts.tsx';
 import {NewFlow,NewFlowPaused,type CreateFlow} from './NewFlow.tsx';
 import {unsavedNewFlow} from './newFlowInput.ts';
 import './projects.css';
+import './sketchbook.css';
+import {Followers,company,KeepNotice,SketchBar,SketchList,splitSketches,type Sketch} from './Sketchbook.tsx';
 import './picker.css';
 import './sessions.css';
 import {ApiError,clearSession,googleReturn,keepSession,makeApi,readIdentity,rememberGoogle,SESSION_KEY,type Api,type Identity} from './api.ts';
@@ -45,6 +47,8 @@ import { itemTitle } from './labels.ts';
 import { Appearance, ConflictEditableField, Properties } from './Properties.tsx';
 import { SettingsMenu } from './Settings.tsx';
 import { UpdateNote } from './Update.tsx';
+import { ApprovalDialog, ApprovalHint } from './Approval.tsx';
+import './approval.css';
 import { SidebarStatus, tellSync } from './SidebarStatus.tsx';
 import { Help, openHelp, type HelpTab } from './Help.tsx';
 import { Guide } from './Guide.tsx';
@@ -53,7 +57,7 @@ import { ItemStory } from './ItemStory.tsx';
 import { Board } from './Board.tsx';
 import { Projects, type HistoryNavigation, type Project } from './Projects.tsx';
 import { BoardSearch } from './BoardSearch.tsx';
-import { useShelf } from './shelf.ts';
+import { useShelf, type ShelfView } from './shelf.ts';
 import {boardReturn,canPopBoard,returnView,validReturnPoints,type ProjectView,type ReturnPoint} from './boardNavigation.ts';
 import { ideaText } from './ideaTools.ts';
 import {discussionFor,commentPoint,type CommentPoint,type CommentTarget} from './commentTarget.ts';
@@ -112,7 +116,8 @@ function FlowMark() {
 const noLines:ReadonlySet<string>=new Set();
 const lab=import.meta.env?.MODE==='lab';
 
-function FlowList({back,automation,flows,active,pick,create,loading,error,retry,remove,api,human,history,projects,open}:{
+function FlowList({back,automation,flows,books,all,shelf,active,pick,create,loading,error,retry,remove,api,human,history,projects,open}:{
+  books:TalkView[];all:Flow[];shelf:ShelfView;
   /** Opens a board, and a node on it when the search found one. */
   open:(id:string,node?:string)=>void;
   automation?:ReactNode;back?:React.ReactNode;projects:Project[];history:HistoryNavigation;api:Api;human:boolean;
@@ -125,7 +130,6 @@ function FlowList({back,automation,flows,active,pick,create,loading,error,retry,
   const [firstVisit] = useState(() => !localStorage.getItem('anthill.welcome') && !localStorage.getItem('anthill.lastBoard')
     && !sessionStorage.getItem('anthill.active') && !new URL(location.href).searchParams.has('board'));
   const [finding,setFinding]=useState(false),[note,setNote]=useState(''),[choosing,setChoosing]=useState(false);
-  const shelf=useShelf(api,!lab);
   useEffect(()=>{
     if(lab)return;
     const key=(e:KeyboardEvent)=>{
@@ -141,7 +145,7 @@ function FlowList({back,automation,flows,active,pick,create,loading,error,retry,
     if(firstVisit&&!lab&&!loading&&!error&&!new URL(location.href).searchParams.has('automation')&&!localStorage.getItem('anthill.welcome')){
       try { localStorage.setItem('anthill.welcome','1'); } catch { /* keep this first visit usable */ }
       // On another browser the boards are already there. They are what this person came for.
-      if(!flows.length){setWelcome(true);setAdding('');}
+      if(!all.length){setWelcome(true);setAdding('');}
     }
   },[firstVisit,loading,error]);
   return <aside className="sidebar" aria-label={ui("보드 탐색")}>
@@ -149,7 +153,7 @@ function FlowList({back,automation,flows,active,pick,create,loading,error,retry,
     <button className="start-action primary" disabled={loading} onClick={()=>setAdding(folder)}><Icon name="plus"/>{ui("새 보드")}</button>
     {!lab&&<button type="button" className="find-board" onClick={()=>setFinding(true)}><Icon name="search"/><span>{ui("보드 찾기")}</span><kbd>⌘K</kbd></button>}
     {automation}
-    {finding&&<BoardSearch api={api} flows={flows} shelf={shelf.shelf} active={active} open={open} close={()=>setFinding(false)}/>}
+    {finding&&<BoardSearch api={api} flows={all} recent={flows} shelf={shelf.shelf} active={active} open={open} close={()=>setFinding(false)}/>}
     {adding!==undefined&&<NewFlow welcome={welcome} api={!lab&&human?api:undefined} projects={projects} shelf={shelf.shelf} initial={adding} close={()=>{setWelcome(false);setAdding(undefined);}} create={async(title,home,starter,long)=>{
       const group=shelf.shelf?.projects.some(p=>p.id===home)?home:undefined,id=await create(title,group?'':home,starter,long);
       // The board is there either way. Without its project it shows up in the list below.
@@ -163,10 +167,12 @@ function FlowList({back,automation,flows,active,pick,create,loading,error,retry,
       {loading&&<p className="muted sidebar-message">{ui("목록을 불러오는 중입니다.")}</p>}
       {error&&<div className="sidebar-message"><p className="field-error" role="alert">{error}</p>
         <button onClick={retry}>{ui("다시 불러오기")}</button></div>}
-      <Projects shelf={shelf} choosing={choosing} setChoosing={setChoosing} add={setAdding} history={history} flows={flows} active={active} pick={pick} api={api} human={human} loading={loading} remove={remove}
+      {!choosing&&<SketchList books={books} active={active} pick={pick}/>}
+      <Projects shelf={shelf} choosing={choosing} setChoosing={setChoosing} add={setAdding} history={history} flows={flows} active={flows.some(f=>f.id===active)?active:null} pick={pick} api={api} human={human} loading={loading} remove={remove}
         heading={<div className="sidebar-heading"><h2>{/* Korean has no plural, so its text only keeps the empty place. */flows.length===1?ui("보드"):ui('보드{0}','')}</h2><span>{ui('{0}개',flows.length.toLocaleString(getAppLocale()))}</span>
           {shelf.shelf&&(choosing||flows.length>1)&&<button type="button" className="link-button choose-toggle" onClick={()=>setChoosing(!choosing)}>{choosing?ui('취소'):ui('선택')}</button>}</div>}/>
     </div>
+    {!lab&&human&&<ApprovalHint flow={api.confirmations}/>}
     {!lab&&<SidebarStatus loading={loading} error={!!error}/>}
   </aside>;
 }
@@ -185,7 +191,8 @@ function rememberSession(key:string,value:string){
 
 type SourceTarget={flowId:string;nodeId:string;type:Target['type']};
 function Workspace({ flow, api, identity, onFlow, navigation, leavable, signOut, onCreateFromChat, initialDraft, onDraftSent, onDraftChange,
-  projects,flows,openSource,source,sourceOpened,automate,requestedRun,runOpened,hidden }: {
+  projects,flows,boards,sketch,openSource,source,sourceOpened,automate,requestedRun,runOpened,hidden }: {
+  boards:Flow[];sketch?:Sketch;
   hidden:boolean; automate?:()=>void; requestedRun?:string; runOpened:()=>void;
   projects:Project[];flows:Flow[];openSource:(flowId:string,nodeId?:string)=>void;
   source?:SourceTarget; sourceOpened:()=>void;
@@ -195,7 +202,7 @@ function Workspace({ flow, api, identity, onFlow, navigation, leavable, signOut,
   /** Whether the page may be loaded anew. Says on the board what would be lost, and then no. */ leavable: RefObject<()=>boolean>; signOut:()=>void;
 }) {
   const {
-    collaboration,titleDrafts,setTitleDrafts,doc:live, confirmed, threads, runs, runsLoaded, details, people, connection, pendingCount, syncError, setSyncError, linksChanged,
+    collaboration,titleDrafts,setTitleDrafts,doc:live, confirmed, threads, runs, runsLoaded, details, people, followers, connection, pendingCount, syncError, setSyncError, linksChanged,
     edit, hasPending, reload, publishPresence, updateThread, updateRun, assistant, updateAssistant,
   } = useRealtime(flow.id, api, identity);
   const [heldBoard,holdBoard]=useState<FlowDoc|null>(null);
@@ -207,6 +214,7 @@ function Workspace({ flow, api, identity, onFlow, navigation, leavable, signOut,
   const [drafts]=useState(createDrafts),workspace=useRef<HTMLElement>(null);
   const owner=!!identity.account?.owner||lab&&!!identity.token&&!identity.editor;
   const canEdit=owner||!!identity.desktop;
+  const keep=sketch&&<KeepNotice sketch={sketch} api={api} error={setSyncError}/>;
   const chat=(canEdit||!!identity.editor)&&!lab;
   const submarine=useSubmarine({flowId:flow.id,identity,enabled:canEdit&&!identity.editor&&!lab,online:connection==='online',refresh:reload,send:api.watched}),{view:diving}=submarine;
   const addressed=useMemo(()=>room && messages.some(m=>m.mentions?.includes(room.self.id)),[room,messages]);
@@ -569,7 +577,7 @@ function Workspace({ flow, api, identity, onFlow, navigation, leavable, signOut,
     setOriginal({id});
     void api.boardLinks(id).then(reply=>setOriginal(now=>now?.id===id?{id,others:quotedBoardCount(reply,flow.id)}:now),()=>undefined);
   };
-  const links:Links|undefined=lab?undefined:{boards:flows,current:flow.id,closed:linkClosed(),read,
+  const links:Links|undefined=lab?undefined:{boards,current:flow.id,closed:linkClosed(),read,
     check:async(id):Promise<LinkCheck>=>{
       const found=await readLink(id),board=latest.current.canvasDoc;
       if(found.error!==undefined)return {error:found.error};
@@ -659,7 +667,7 @@ function Workspace({ flow, api, identity, onFlow, navigation, leavable, signOut,
         </div>
         {submarine.offer&&<SubmarineEntry on={diving.on} busy={diving.starting||!canvasDoc} reason={submarine.offer.reason}
           open={()=>{if(diving.on)submarine.session.leave();else{setPreview(null);void submarine.session.start();}}}/>}
-        {!identity.editor&&<><Board locked={room?.locked} shared={room?.enabled} flowId={flow.id} people={participants} focus={id=>{
+        {!identity.editor&&<><Board locked={room?.locked} shared={room?.enabled} flowId={flow.id} people={participants} followers={followers} focus={id=>{
           const type = doc?.nodes.some(n=>n.id===id) ? 'node' : doc?.edges.some(e=>e.id===id) ? 'edge' : null;
           if (!type) return setSyncError(ui('항목이 변경됐습니다. 다시 선택해 주세요.'));
           select({ type,id });
@@ -669,8 +677,9 @@ function Workspace({ flow, api, identity, onFlow, navigation, leavable, signOut,
         <SettingsMenu lab={lab} localOnly={identity.editor} api={api} human={canEdit} owner={owner} account={identity.account} signOut={signOut} />
         {!lab&&<button type="button" className="icon-button help-button" aria-label={ui("도움말")} title={ui("도움말 · 물어보기, 따라 해보기, 단축키, 연결 점검")} onClick={()=>openHelp('ask')}>?</button>}
         <div className="presence-list" role="group" aria-label={ui("접속자")}>
+          {!identity.editor&&<Followers followers={followers} flow={flow.id} api={api} error={setSyncError}/>}
           <Account account={identity.account} name={selfLabel} connection={connection} signOut={identity.account?signOut:undefined}/>
-          {participants.map((person) => <span className="person-avatar" style={{ '--person-color': person.color } as CSSProperties}
+          {company(participants,followers).rest.map((person) => <span className="person-avatar" style={{ '--person-color': person.color } as CSSProperties}
             role="img" key={person.actor} title={person.label} aria-label={person.label}>{Array.from(person.label)[0]}</span>)}
         </div>
       </div>
@@ -687,6 +696,7 @@ function Workspace({ flow, api, identity, onFlow, navigation, leavable, signOut,
       <button onClick={()=>reveal({type:'node',id:unsaved[0].id})}>{ui("노드 확인")}</button>
       <button onClick={()=>setUnsaved(current=>current.slice(1))}>{ui("초안 닫기")}</button>
     </div>}
+    <div className="sketch-slot">{sketch&&<SketchBar sketch={sketch} api={api} error={setSyncError}/>}</div>
     {doc ? <div className="editor-columns" data-side={side.open?undefined:'closed'} data-sliding={side.sliding||undefined} data-submarine-draft={diving.shown?.draft??(diving.shown?.faded?'faded':undefined)} style={side.style} onClickCapture={event=>{
       if(overlay.preview||!(event.target instanceof Element)||event.target.closest('button'))return;
       const edgeId=event.target.closest<HTMLElement>('[data-comment-edge]')?.dataset.commentEdge;
@@ -703,7 +713,7 @@ function Workspace({ flow, api, identity, onFlow, navigation, leavable, signOut,
         ? <div className="workspace-empty" role="status">{ui("보드 구성을 불러오는 중")}</div>
         : <NodeEditing.Provider value={editing}><Canvas hidden={hidden} openResult={openResult} brainstorm={brain.overlay} discussion={brain.discussion} doc={canvasDoc!} runDoc={runDoc&&runDoc!==doc?runDoc:undefined} links={links} selected={choice} select={t=>(readBrain?brain.chooseNode:select)(ownTarget(canvasDoc,t))}
         tools={overlay.preview?undefined:{history,fixedGroups:locked,privateIds,importPlan:addPlan,brain,sourceEdges:ignored??noLines,comment:allowComments?openComment:undefined}}
-        edit={applyCanvas} tidyUp={ids=>tidyUp(undefined,ids)} propose={canEdit&&!lab&&!overlay.preview?ids=>{const inside=(id:string):string[]=>boxed!.nodes.find(n=>n.id===id)?.kind==='group'?boxed!.nodes.filter(n=>n.group===id).flatMap(n=>inside(n.id)):[id],steps=[...new Set(ids.flatMap(inside))];if(!steps.length)return setSyncError(INSIDE);setScope(steps);showTab('runs');}:undefined}
+        edit={applyCanvas} tidyUp={ids=>tidyUp(undefined,ids)} propose={!sketch&&canEdit&&!lab&&!overlay.preview?ids=>{const inside=(id:string):string[]=>boxed!.nodes.find(n=>n.id===id)?.kind==='group'?boxed!.nodes.filter(n=>n.group===id).flatMap(n=>inside(n.id)):[id],steps=[...new Set(ids.flatMap(inside))];if(!steps.length)return setSyncError(INSIDE);setScope(steps);showTab('runs');}:undefined}
         fitRequest={fitRequest} threads={threads} people={participants} publish={publishPresence} issues={showIssues ? issues : []}
         focus={focus} run={runId ? details[runId] : undefined} preview={overlay.preview} openThread={showThread}
         over={diving.on?frame=><SubmarineStage frame={frame} view={diving} session={submarine.session} board={flow.id} titles={shownTitles} groups={groupIds}/>:undefined} /></NodeEditing.Provider>}
@@ -754,19 +764,20 @@ function Workspace({ flow, api, identity, onFlow, navigation, leavable, signOut,
             <EvidencePanel key={selection.type+':'+selection.id} doc={doc} p={selection} agent={tab==='brain'}
               edit={applyCanvas} busy={!online||pendingCount>0} open={openSource} threads={()=>setTab('threads')} focus={reveal}/>}
           {tab==='properties'&&!overlay.preview&&!panelEdge&&!panelNode?.link&&<IdeaTools doc={boxed!} node={panelNode} edit={applyCanvas} api={api}
-            projects={projects} flows={flows} select={select} focus={reveal} openSource={openSource}/>}
+            projects={projects} flows={boards} select={select} focus={reveal} openSource={openSource}/>}
           {tab==='brain'&&lab&&!selection&&<p className="lab-panel">{ui("선이나 노드를 선택해 가상 검토를 요청하세요.")}</p>}
           {tab==='chat' && collaboration.error && <p role="alert">{collaboration.error} <button onClick={()=>refresh()}>{ui("다시 확인")}</button></p>}
           {tab==='chat' && !room && !collaboration.error && <p role="status" className="sidebar-message">{ui("채팅을 불러오는 중입니다.")}</p>}
-          {tab==='chat' && room && <RoomPanel api={api} flowId={flow.id} room={{...room,owner}} messages={messages}
+          {tab==='chat' && room && <RoomPanel insteadOfSharing={keep} api={api} flowId={flow.id} room={{...room,owner}} messages={messages}
             onSent={collaboration.append} refresh={()=>refresh()} older={older} more={more} ask={(id,agent)=>api.askRoom(flow.id,id,agent)} models={profile?.mentions} settled={mayLeave}/>}
           {tab === 'threads' && <Threads models={profile?.mentions} room={room} alias={discussion.alias} moduleTitle={discussion.title} reveal={next=>{
             if(next){showThread(next);setFocus(last=>({...next,request:(last?.request??0)+1}));}
             else select(null);
           }} api={api} doc={doc} selection={subject} threads={threads} human={canEdit}
             update={updateThread} preview={previewSelection} setPreview={setPreview} previewError={overlay.error || ''} pendingEdits={pendingCount > 0} />}
-          {tab==='runs'&&automate&&<button className="ah-shortcut" type="button" onClick={automate}><Icon name="automation"/>{ui("자동으로 실행하기")}</button>}
-          {tab === 'runs' && <Runs selectedNodeId={node?.id} onIssue={chooseIssue} api={api} doc={runDoc!} confirmedGoal={currentFlow?.goal??null} linkVersions={run?.versions} turns={brain.turns} edit={overlay.preview?undefined:applyCanvas} human={owner} desk={canEdit} scope={scope} unscope={()=>setScope(undefined)} unfolder={unfolder} drew={()=>setFitRequest(n=>n+1)} openResult={openResult} runs={runs} details={details} selected={runId}
+          {tab==='runs'&&keep}
+          {tab==='runs'&&!sketch&&automate&&<button className="ah-shortcut" type="button" onClick={automate}><Icon name="automation"/>{ui("자동으로 실행하기")}</button>}
+          {tab === 'runs' && !sketch && <Runs selectedNodeId={node?.id} onIssue={chooseIssue} api={api} doc={runDoc!} confirmedGoal={currentFlow?.goal??null} linkVersions={run?.versions} turns={brain.turns} edit={overlay.preview?undefined:applyCanvas} human={owner} desk={canEdit} scope={scope} unscope={()=>setScope(undefined)} unfolder={unfolder} drew={()=>setFitRequest(n=>n+1)} openResult={openResult} runs={runs} details={details} selected={runId}
             onNodeFocus={id=>{
               // A step of a linked board leads to the link.
               if (overlay.preview || !runDoc!.nodes.some(n=>n.id===id)) return;
@@ -814,6 +825,8 @@ function App({credential,leavable,blocked,signOut}:{credential:Identity;leavable
   const [back,setBack]=useState(()=>readSession<ReturnPoint[]>('anthill.back',[],validReturnPoints));
   useEffect(()=>{rememberSession('anthill.back',JSON.stringify(back));},[back]);
   const [flows, setFlows] = useState<Flow[]>([]);
+  const [talks,setTalks]=useState<TalkView[]>();
+  const shelf=useShelf(api,!lab&&!identity.editor);
   const [draftSource,setDraftSource] = useState<{id:string;text:string}>();
   const [active, setActive] = useState<string | null>(() => new URL(location.href).searchParams.get('board') ?? sessionStorage.getItem('anthill.active') ?? localStorage.getItem('anthill.lastBoard'));
   useEffect(() => {
@@ -826,6 +839,7 @@ function App({credential,leavable,blocked,signOut}:{credential:Identity;leavable
       try { localStorage.setItem('anthill.lastBoard',active); } catch { /* the open board stays in this tab */ }
     }
   },[active]);
+  const {books,boards,current:page}=useMemo(()=>splitSketches(flows,talks,active),[flows,talks,active]);
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState('');
   const navigation = useRef<(later?:()=>void)=>boolean>(() => true);
@@ -890,9 +904,9 @@ function App({credential,leavable,blocked,signOut}:{credential:Identity;leavable
   },[]);
   const requestToken = useRef(0);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (quiet=false) => {
     const request = ++requestToken.current;
-    setLoading(true);
+    if(!quiet)setLoading(true);
     setListError('');
     try {
       const result = await api.listFlows();
@@ -906,6 +920,7 @@ function App({credential,leavable,blocked,signOut}:{credential:Identity;leavable
           setSeen({credential,viewer:{...credential,actor,editor,desktop,account,role:viewer.role}});
       }
       setFlows(result.flows);
+      setTalks(result.talks);
       setBack(prev=>prev.filter(row=>result.flows.some(f=>f.id===row.id)));
       setActive((id) => result.flows.some((flow) => flow.id === id) ? id : result.flows[0]?.id ?? null);
     } catch (error) {
@@ -919,8 +934,21 @@ function App({credential,leavable,blocked,signOut}:{credential:Identity;leavable
   }, [api,identity,credential,blocked]);
   useEffect(() => {
     void refresh();
-    window.addEventListener('lab-access',refresh);
-    return () => { requestToken.current++;window.removeEventListener('lab-access',refresh); };
+    // Project changes include kept pages. A conversation may also draw while the app is in the background.
+    let queued:number|undefined;
+    const reload=()=>{window.clearTimeout(queued);queued=window.setTimeout(()=>void refresh(true),50);};
+    const access=()=>{window.clearTimeout(queued);void refresh();};
+    window.addEventListener('lab-access',access);
+    if(!lab&&!identity.editor){
+      window.addEventListener('anthill-projects',reload);
+      window.addEventListener('focus',reload);
+    }
+    return () => {
+      requestToken.current++;window.clearTimeout(queued);
+      window.removeEventListener('lab-access',access);
+      window.removeEventListener('anthill-projects',reload);
+      window.removeEventListener('focus',reload);
+    };
   }, [refresh]);
 
   const updateFlow = useCallback((next: Flow) => {
@@ -942,10 +970,13 @@ function App({credential,leavable,blocked,signOut}:{credential:Identity;leavable
     const missing=new Set(index.flatMap(p=>p.links.map(l=>l.flow_id)).filter(id=>!known.has(id)));
     if(!missing.size)return;
     let live=true;
-    void api.listFlows().then(({flows:all})=>{
+    void api.listFlows().then(({flows:all,talks})=>{
       if(!live)return;
       const added=all.filter(f=>missing.has(f.id));
-      if(added.length)setFlows(current=>[...current,...added.filter(f=>!current.some(item=>item.id===f.id))]);
+      if(added.length){
+        setTalks(talks);
+        setFlows(current=>[...current,...all.filter(f=>!known.has(f.id)&&!current.some(item=>item.id===f.id))]);
+      }
     }).catch((err:Error)=>{if(live)setListError(err.message);});
     return ()=>{live=false;};
   },[index,flows,loading,api]);
@@ -974,6 +1005,14 @@ function App({credential,leavable,blocked,signOut}:{credential:Identity;leavable
     },
   };
   const current = flows.find((flow) => flow.id === active);
+  const sketch:Sketch|undefined=page&&!identity.editor?{...page,projects:shelf.shelf?.projects??[],
+    changed:()=>window.dispatchEvent(new Event('anthill-projects')),
+    turn:function turn(id){
+      if(!navigation.current(()=>turn(id)))return;
+      setSource(undefined);setActive(id);
+      // A page change mounts a new workspace. Keep the next arrow key in the strip.
+      requestAnimationFrame(()=>document.querySelector<HTMLElement>('.sketch-bar')?.focus({preventScroll:true}));
+    }}:undefined;
   useEffect(()=>{if(source && source.flowId!==active)setSource(undefined);},[source,active]);
   function openSource(flowId:string,nodeId?:string,type:Target['type']='node'){
     if(!navigation.current()||!flows.some(f=>f.id===flowId))return;
@@ -1022,6 +1061,7 @@ function App({credential,leavable,blocked,signOut}:{credential:Identity;leavable
     setView(null);
   }
   return <PromptScope.Provider value={promptScope}><MachinesProvider api={api} enabled={canAutomate}><EvidenceProvider api={api} human={owner} pick={q=>openSource(q.flowId,q.target.id,q.target.type)}>
+    {!lab&&<ApprovalDialog flow={api.confirmations}/>}
     <div className="app-shell" data-automations={inAutomation||undefined}>
     {help&&<Help key={help} api={api} tab={help} close={()=>setHelp(undefined)} start={canStart?startGuide:undefined}
       resume={place&&place.flow!==active&&flows.some(f=>f.id===place.flow)?()=>{if(navigation.current()){setBack([]);setView(null);setActive(place.flow);}}:undefined}/>}
@@ -1038,7 +1078,7 @@ function App({credential,leavable,blocked,signOut}:{credential:Identity;leavable
       if(!navigation.current()||!back.length)return;
       const row=back.at(-1)!;
       setSource(undefined);setView(returnView(row,index));setActive(row.id);setBack(prev=>prev.slice(0,-1));
-    }}>← {ui('{0}로 돌아가기',back.at(-1)?.view?(back.at(-1)?.view?.archive?ui('작업 지도'):ui('운영 규칙')):flows.find(f=>f.id===back.at(-1)?.id)?.title ?? '')}</button>} history={inAutomation?{...history,path:undefined}:history} projects={index} flows={flows} active={inAutomation?null:active} api={api} human={owner} loading={loading} error={listError} retry={() => void refresh()}
+    }}>← {ui('{0}로 돌아가기',back.at(-1)?.view?(back.at(-1)?.view?.archive?ui('작업 지도'):ui('운영 규칙')):flows.find(f=>f.id===back.at(-1)?.id)?.title ?? '')}</button>} history={inAutomation?{...history,path:undefined}:history} projects={index} shelf={shelf} books={books} all={flows} flows={boards} active={inAutomation?null:active} api={api} human={owner} loading={loading} error={listError} retry={() => void refresh()}
       open={(id,node)=>openSource(id,node)}
       remove={canStart&&!lab?removeBoard:undefined}
       pick={function pick(id){if(navigation.current(()=>pick(id))){leaveAutomations(id);started.current=true;setBack([]);setView(null);setActive(id);sessionStorage.setItem('anthill.board.'+id,'1');}}}
@@ -1050,12 +1090,13 @@ function App({credential,leavable,blocked,signOut}:{credential:Identity;leavable
           : (await api.createFlow(title,'concept',starter)).doc.flow,promptScope);
         started.current=true;setBack([]);rememberSession('anthill.board.'+next.id,'1');
         setView(null);
+        requestToken.current++;setLoading(false);
         setFlows(current=>[next,...current.filter(item=>item.id!==next.id)]);
         if (navigation.current()){leaveAutomations(next.id);setActive(next.id);}
         if(folder)window.dispatchEvent(new Event('anthill-projects'));
         return next.id;
       }} />}
-    {inAutomation&&<Automations {...automations} flows={flows} api={api} owner={owner} start={formStart} memory={formMemory}
+    {inAutomation&&<Automations {...automations} flows={boards} api={api} owner={owner} start={formStart} memory={formMemory}
       expanded={automation} expand={expandAutomation} back={()=>{
         if(window.history.state?.fromBoard)window.history.back();else leaveAutomations();
       }} openRun={(flow,id)=>{
@@ -1069,7 +1110,7 @@ function App({credential,leavable,blocked,signOut}:{credential:Identity;leavable
     <div className="editor-mount" hidden={!!shown||inAutomation} inert={!!shown||inAutomation}>
     {current ? <Workspace key={current.id} hidden={!!shown||inAutomation} flow={current} api={api} identity={identity} onFlow={updateFlow} navigation={navigation} leavable={leavable} signOut={signOut}
       automate={canAutomate?()=>showAutomations(current.id):undefined} requestedRun={requestedRun?.flow===current.id?requestedRun.id:undefined} runOpened={runOpened}
-      projects={index} flows={flows} openSource={openSource} source={source} sourceOpened={sourceOpened}
+      projects={index} boards={boards} flows={flows} sketch={sketch} openSource={openSource} source={source} sourceOpened={sourceOpened}
       initialDraft={current.id===draftSource?.id ? draftSource.text : undefined}
       onDraftSent={()=>setDraftSource(prev=>prev?.id===current.id ? undefined : prev)}
       onDraftChange={text=>setDraftSource(prev=>prev?.id===current.id ? {...prev,text} : prev)}
@@ -1077,6 +1118,7 @@ function App({credential,leavable,blocked,signOut}:{credential:Identity;leavable
         if (!navigation.current()) throw new Error(ui('저장이 끝나면 다시 시도하세요.'));
         const {doc} = await api.createFlow(ui('대화에서 만든 절차'),'concept');
         setDraftSource({id:doc.flow.id,text});
+        requestToken.current++;setLoading(false);
         setFlows(list=>[doc.flow,...list.filter(f=>f.id!==doc.flow.id)]);
         if (navigation.current()) setActive(id=>id===current.id?doc.flow.id:id);
       }} /> :

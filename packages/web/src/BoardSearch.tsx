@@ -15,8 +15,8 @@ export function marked(text:string,words:string[]):ReactNode{
 }
 
 /** Finds a board by its name, its project or anything written on its nodes. Without a word it lists the last ones. */
-export function BoardSearch({api,flows,shelf,active,open,close}:{
-  api:Pick<Api,'search'>;flows:Flow[];shelf?:BoardShelf;active:string|null;open:(id:string,node?:string)=>void;close:()=>void;
+export function BoardSearch({api,flows,recent=flows,shelf,active,open,close}:{
+  api:Pick<Api,'search'>;flows:Flow[];recent?:Flow[];shelf?:BoardShelf;active:string|null;open:(id:string,node?:string)=>void;close:()=>void;
 }){
   const dialog=useRef<HTMLDialogElement>(null),list=useRef<HTMLDivElement>(null);
   const [query,setQuery]=useState(''),[result,setResult]=useState<{q:string;boards:BoardHit[];more:boolean}>(),[at,setAt]=useState(0),[error,setError]=useState('');
@@ -34,7 +34,7 @@ export function BoardSearch({api,flows,shelf,active,open,close}:{
   const projects=useMemo(()=>new Map(shelf?.projects.map(p=>[p.id,p.name])),[shelf]);
   // Titles are at hand. They answer at once while the contents are still being searched.
   const quick=useMemo(()=>q?flows.filter(f=>words.every(w=>f.title.normalize('NFC').toLowerCase().includes(w.toLowerCase()))).slice(0,40).map(f=>({id:f.id,nodes:[]})):[],[q,flows]);
-  const boards=q?(result?.q===q?result.boards:quick):flows.filter(f=>f.id!==active).slice(0,12).map(f=>({id:f.id,nodes:[]}));
+  const boards=q?(result?.q===q?result.boards:quick):recent.filter(f=>f.id!==active).slice(0,12).map(f=>({id:f.id,nodes:[]}));
   const rows=boards.flatMap((hit):Row[]=>{const flow=byId.get(hit.id);return flow?[{key:hit.id,flow},...hit.nodes.map(node=>({key:hit.id+node.id,flow,node}))]:[];});
   const current=Math.min(at,rows.length-1);
   useEffect(()=>{list.current?.querySelector('[aria-selected=true]')?.scrollIntoView({block:'nearest'});},[current,rows.length]);

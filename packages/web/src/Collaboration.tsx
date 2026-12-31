@@ -1,3 +1,4 @@
+import { ConfirmationCancelled } from './confirmation.ts';
 import { ui } from './i18n.ts';
 import {useDraft} from './roomDrafts.ts';
 import React, { useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
@@ -21,6 +22,7 @@ type RoomApi = {
   sendChat: (flowId: string, body: string) => Promise<{ message: ChatMessage }>;
 };
 type RoomPanelProps = {
+  insteadOfSharing?: React.ReactNode;
   api: RoomApi;
   flowId: string;
   room: RoomState;
@@ -61,7 +63,7 @@ function RoleBadge({ role, name }: { role: RoomRole; name?: string }) {
 }
 
 /** What the server said, where it said something. */
-const reason = (error: unknown, otherwise: string) => error instanceof ApiError && error.status < 500 && error.status !== 403 && error.message ? error.message : otherwise;
+const reason = (error: unknown, otherwise: string) => error instanceof ConfirmationCancelled ? '' : error instanceof ApiError && error.status < 500 && error.status !== 403 && error.message ? error.message : otherwise;
 
 export { isRoomMemberName } from './mentions.ts';
 
@@ -398,8 +400,10 @@ export function RoomPanel(props: RoomPanelProps) {
         <RoleBadge role={room.owner ? 'owner' : 'editor'} name={room.self.name} />
       </div>}
     </header>
+    {props.insteadOfSharing ?? <>
     {room.local && room.owner && props.api.startSharing && <ShareStart api={props.api} flowId={flowId} settled={props.settled} refresh={props.refresh}/>}
     {legacy && room.owner && <RoomSettings key={key+String(room.enabled)} {...props} />}
+    </>}
     {room.enabled ? <RoomConversation key={key} {...props} /> :
       legacy && !room.owner && <p className="empty-compact">{ui('소유자가 보드 공유를 켜면 채팅을 이용할 수 있습니다.')}</p>}
   </section>;

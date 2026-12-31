@@ -60,6 +60,11 @@ export function Help({api,tab:first,close,start,resume}:{api:Api;tab:HelpTab;clo
       {tab==='can'&&<ul className="help-can">{abilities.filter(a=>start||a.editor).map(a=>{
         const {title,says,where}=abilityWords(a,locale);
         return <li key={a.title}><h3>{title}</h3><p>{says}</p><small>{where}</small>
+          {a.step==='run'&&<p className="approval-help">
+            {ui('명령·자동화 허용, 공유·초대, 기기 변경은 매번, 결과 승인은 12시간마다 확인합니다.')}<br/>
+            {ui('같은 계정의 앱은 자료·코드를 바꾸거나 Mac을 흉내 낼 수 있습니다. 누가 띄웠는지 알 수 없으니 내용을 읽으세요.')}<br/>
+            {ui('등록을 열면 15분간 다른 앱도 기기를 더할 수 있습니다. 목록을 확인하세요.')}
+          </p>}
           {a.step&&start&&<button type="button" disabled={busy} aria-label={ui('해보기')+' · '+title} onClick={()=>void begin(a.step!)}>{ui('해보기')}</button>}</li>;
       })}</ul>}
       {tab==='keys'&&<div className="help-keys">{shortcuts.map(([title,rows])=><section key={title}><h3>{ui(title)}</h3><dl>{rows.map(([what,keys])=><div key={what}><dt>{ui(what)}</dt><dd><kbd>{ui(keys)}</kbd></dd></div>)}</dl></section>)}</div>}

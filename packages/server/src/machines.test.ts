@@ -395,7 +395,7 @@ test('Mac은 매일 보드와 파일을 백업해 둔다', async (t) => {
   try { assert.deepEqual(store.flows().map(({ id }) => id).sort(), ['견적', '뉴스']); } finally { store.close(); }
   assert.equal(readFileSync(join(backup, 'files', file.id), 'utf8'), '원본');
   assert.equal((await fetch(h.at() + '/api/machine/backup')).status, 401);
-  for (const path of ['../aflow.db', 'files/../aflow.db', '/etc/hosts', 'push-key.pem']) assert.equal((await fetch(h.at() + '/api/machine/backup/file?path=' + encodeURIComponent(path), { headers: { authorization: 'Bearer ' + h.key() } })).status, 404, path);
+  for (const path of ['../aflow.db', 'files/../aflow.db', '/etc/hosts', 'push-key.pem', 'touch/key.json']) assert.equal((await fetch(h.at() + '/api/machine/backup/file?path=' + encodeURIComponent(path), { headers: { authorization: 'Bearer ' + h.key() } })).status, 404, path);
 });
 
 test('허용한 사람의 기기만 열리고, 다른 사이트나 모르는 키로는 Mac의 연결을 열 수 없다', async (t) => {
@@ -405,4 +405,121 @@ test('허용한 사람의 기기만 열리고, 다른 사이트나 모르는 키
   });
   const key = { authorization: 'Bearer ' + h.key() }, from = (login?: string) => ({ host: 'board.example.ts.net', 'x-forwarded-for': '100.64.0.1', ...(login && { 'tailscale-user-login': login }) });
   assert.deepEqual(await Promise.all([key, { ...key, origin: 'https://evil.example' }, { authorization: 'Bearer mac_' + 'x'.repeat(43) }, {}, { ...key, ...from('ME@example.com') }, { ...key, ...from('other@example.com') }, { ...key, ...from() }].map(line)), ['열림', '403', '401', '401', '열림', '403', '403']);
+});
+
+test('a Mac before 1.9 goes on with what was allowed ahead, so a guest cannot approve in its automations', async t => {
+  const { guestAt } = await import('./session.fixture.ts');
+  const { sure } = await import('./confirm.fixture.ts');
+  const h = await pair(t, [board('mail', [{ id: 'review', kind: 'approval' }, { id: 'send', kind: 'task', effects: 'external' }]), board('talk', [{ id: 'review', kind: 'approval' }])]);
+  const mac = h.start() as unknown as { send(message: FromMachine): void }, send = mac.send.bind(mac);
+  mac.send = (message) => send(message.type === 'hello' ? { ...message, touch: undefined } : message);
+  await until(h.online);
+  await h.gives('mail');
+  await h.gives('talk');
+  await h.ask('/flows/mail/ops', { ops: [{ op: 'node.update', id: 'send', set: { run: [h.mac.send, 'sample'] } }] });
+  const { automation: { id } } = await h.ask<{ automation: AutomationView }>('/automations', { flow_id: 'mail', trigger: daily });
+  const path = '/automations/' + id, detail = () => h.ask<AutomationDetail>(path);
+  const gate = (await detail()).gates.find(g => g.node_id === 'send')!;
+  await h.ask(path + '/allow', { node_id: gate.node_id, hash: gate.hash, allow: true });
+  await h.ask(path + '/run', {});
+  await until(async () => (await detail()).automation.state === 'waiting');
+  const run = (await detail()).past[0].run_id!, guest = guestAt(h.at(), h.dataDir);
+  const decide = async (id: string, who: Record<string, string>) => {
+    await until(async () => (await h.look(id)).approvals.length);
+    const ask = (await h.look(id)).approvals[0];
+    return fetch(h.at() + '/api/runs/' + id + '/approvals/review/decide', { method: 'POST', headers: who,
+      body: JSON.stringify({ decision: 'approved', visit: ask.visit, args_hash: ask.args_hash }) });
+  };
+  const refused = await decide(run, guest);
+  assert.equal(refused.status, 409);
+  assert.match((await refused.json()).error, /업데이트/);
+  assert.deepEqual(h.mac.sent(), []);
+  assert.equal((await decide((await h.run('talk', [])).run.id, guest)).status, 200, 'a run that a person started allows nothing ahead');
+  const headers = { 'x-human-token': owner };
+  assert.equal((await sure(extra => decide(run, { ...headers, ...extra }), headers)).status, 200);
+  await until(() => h.mac.sent().length);
+});
+
+test('a Mac that goes back to a version before 1.9 hears that a guest looked, so nothing goes ahead by itself', async t => {
+  const { guestAt } = await import('./session.fixture.ts');
+  const h = await pair(t, [board('mail', [{ id: 'review', kind: 'approval' }, { id: 'send', kind: 'task', effects: 'external' }])]);
+  await h.comes();
+  await h.gives('mail');
+  await h.ask('/flows/mail/ops', { ops: [{ op: 'node.update', id: 'send', set: { run: [h.mac.send, 'sample'] } }] });
+  const { automation: { id } } = await h.ask<{ automation: AutomationView }>('/automations', { flow_id: 'mail', trigger: daily });
+  const path = '/automations/' + id, detail = () => h.ask<AutomationDetail>(path);
+  const gate = (await detail()).gates.find(g => g.node_id === 'send')!;
+  const allow = (yes: boolean) => h.ask(path + '/allow', { node_id: gate.node_id, hash: gate.hash, allow: yes });
+  await allow(true);
+  await h.ask(path + '/run', {});
+  await until(async () => (await detail()).automation.state === 'waiting');
+  const run = (await detail()).past[0].run_id!, look = (await h.look(run)).approvals[0];
+  // Before the look, whichever version the Mac has, what is allowed ahead stays allowed.
+  const heard: ToMachine[] = [], old = async () => {
+    await h.stop();
+    await until(async () => !await h.online());
+    heard.length = 0;
+    const mac = h.start() as unknown as { send(message: FromMachine): void; hear(message: ToMachine): void }, send = mac.send.bind(mac), hear = mac.hear.bind(mac);
+    mac.send = (message) => send(message.type === 'hello' ? { ...message, touch: undefined } : message);
+    mac.hear = (message) => { heard.push(message); hear(message); };
+    await until(h.online);
+  };
+  const told = () => heard.flatMap((message) => message.type === 'allowed' && message.id === run ? [Object.keys(message.allowed)] : []);
+  await old();
+  await until(() => told().length);
+  assert.deepEqual(told(), [['send']]);
+  await h.stop();
+  await until(async () => !await h.online());
+  await h.comes();
+  assert.equal((await fetch(h.at() + '/api/runs/' + run + '/approvals/review/decide', { method: 'POST', headers: guestAt(h.at(), h.dataDir),
+    body: JSON.stringify({ decision: 'approved', visit: look.visit, args_hash: look.args_hash }) })).status, 200);
+  // It may go back while the server is away, so what it wrote down itself says so too, and a new line does not bring it back.
+  const written = () => h.kept((store) => store.taken.allowed(run));
+  assert.deepEqual(written(), {});
+  await h.bounce();
+  assert.deepEqual(written(), {});
+  await old();
+  await until(() => told().length);
+  await allow(false);
+  await allow(true);
+  await until(() => told().length === 3);
+  assert.deepEqual(told(), [[], [], []]);
+  assert.deepEqual(h.mac.sent(), []);
+});
+
+test('A20/24/26 a guest review on a remote automation waits, removal or disconnect cannot approve it', async t => {
+  const { guestAt } = await import('./session.fixture.ts');
+  const { enrolled } = await import('./confirm.fixture.ts');
+  const h = await pair(t, [board('mail', [{ id: 'review', kind: 'approval' }, { id: 'send', kind: 'task', effects: 'external' }])]);
+  await h.comes();
+  await h.gives('mail');
+  await h.ask('/flows/mail/ops', { ops: [{ op: 'node.update', id: 'send', set: { run: [h.mac.send, 'sample'] } }] });
+  const { automation: { id } } = await h.ask<{ automation: AutomationView }>('/automations', { flow_id: 'mail', trigger: daily });
+  const path = '/automations/' + id, detail = () => h.ask<AutomationDetail>(path);
+  const gate = (await detail()).gates.find(g => g.node_id === 'send')!;
+  await h.ask(path + '/allow', { node_id: gate.node_id, hash: gate.hash, allow: true });
+  await h.ask(path + '/run', {});
+  await until(async () => (await detail()).automation.state === 'waiting');
+  const run = (await detail()).past[0].run_id!, base = h.at() + '/api/runs/' + run + '/approvals/';
+  const headers = { 'x-human-token': owner }, device = await enrolled(h.at(), headers);
+  const decide = async (id: string, who: Record<string, string>) => {
+    const ask = (await h.look(run)).approvals.find(a => a.node_id === id)!;
+    return fetch(base + id + '/decide', { method: 'POST', headers: who,
+      body: JSON.stringify({ decision: 'approved', visit: ask.visit, args_hash: ask.args_hash }) });
+  };
+  assert.equal((await decide('review', guestAt(h.at(), h.dataDir))).status, 200);
+  assert.equal((await h.look(run)).approvals.find(a => a.node_id === 'send')?.status, 'pending');
+  const { confirm } = await (await decide('send', headers)).json();
+  assert.equal(confirm.about.machine, h.id);
+  assert.equal((await fetch(h.at() + '/api/confirm/asks/' + confirm.id + '/mac', { method: 'POST', headers, body: JSON.stringify({ device: device.id }) })).status, 200);
+  await h.ask('/flows/mail/place', { machine: 'server' }, 'POST', 409);
+  await h.stop();
+  await until(async () => !await h.online());
+  const proof = { ...headers, 'x-anthill-confirm': confirm.id };
+  const offline = await decide('send', proof);
+  assert.equal(offline.status, 409);
+  assert.equal((await offline.json()).confirm, undefined);
+  await h.ask('/machines/' + h.id, undefined, 'DELETE');
+  assert.equal((await decide('send', proof)).status, 409);
+  assert.deepEqual(h.mac.sent(), []);
 });

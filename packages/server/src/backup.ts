@@ -3,6 +3,7 @@ import { createReadStream, createWriteStream, lstatSync } from 'node:fs';
 import { chmod, copyFile, mkdir, mkdtemp, readdir, rename, rm, rmdir, utimes } from 'node:fs/promises';
 import type { ServerResponse } from 'node:http';
 import { dirname, join, resolve } from 'node:path';
+import { restoredConfirm } from './confirm-store.ts';
 import { DatabaseSync } from 'node:sqlite';
 import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -267,6 +268,7 @@ export async function restoreBackup(from: string, dest: string, keep: boolean, l
     try {
       db.exec('BEGIN IMMEDIATE');
       const has = (name: string) => db.prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = ?").get(name);
+      restoredConfirm(db);
       if (has('automations')) keep ? fromNow(db) : db.exec("UPDATE automations SET json = json_set(json, '$.enabled', json('false'))");
       // The key that goes with these devices is not in a backup.
       for (const gone of ['push_waiting', 'push_devices']) if (has(gone)) db.exec('DELETE FROM ' + gone);

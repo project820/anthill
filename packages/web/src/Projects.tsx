@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { ui, useLanguage } from './i18n.ts';
 import {groupBoards} from './boardNavigation.ts';
-import { useId, useMemo, useCallback, useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { useId, useMemo, useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import {SERVER,type BoardShelf,type Flow,type RecapEntry} from '@aflow/core';
 import type { Api,ShelfCommand } from './api.ts';
 import {shelve,touched,projectError,type ShelfView} from './shelf.ts';
@@ -107,8 +107,7 @@ export function BoardRow({flow,current,pick,badge,menu,disabled,place,named}:{fl
 export function DeleteBoard({flow,api,remove,close}:{flow:Flow;api:Pick<Api,'boardLinks'>;remove:(id:string)=>Promise<void>;close:()=>void}){
   useLanguage();
   const keeper=keeperOf(useMachines().reply);
-  const dialog=useRef<HTMLDialogElement>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[linked,setLinked]=useState<number|null>(null),[linkError,setLinkError]=useState(false);
-  useEffect(()=>{const el=dialog.current!;el.showModal();return ()=>el.close();},[]);
+  const [linked,setLinked]=useState<number|null>(null),[linkError,setLinkError]=useState(false);
   // The count is transitive. A failed lookup is disclosed and does not block deletion.
   useEffect(()=>{
     let live=true;
@@ -116,13 +115,27 @@ export function DeleteBoard({flow,api,remove,close}:{flow:Flow;api:Pick<Api,'boa
     void api.boardLinks(flow.id).then(reply=>{if(live)setLinked(quotedBoardCount(reply));}).catch(()=>{if(live){setLinked(0);setLinkError(true);}});
     return ()=>{live=false;};
   },[api,flow.id]);
-  return <dialog ref={dialog} className="delete-board" aria-labelledby="delete-heading" onCancel={e=>{e.preventDefault();if(!busy)close();}}>
-    <h2 id="delete-heading">{ui('‘{0}’ 보드를 삭제할까요?',itemTitle(flow.title))}</h2>
+  return <DeleteDialog title={ui('‘{0}’ 보드를 삭제할까요?',itemTitle(flow.title))} waiting={linked===null} remove={()=>remove(flow.id)} close={close}>
     <p>{ui("노드와 선, 주석과 채팅, 실행 기록과 결과가 함께 지워지고, 진행 중인 실행은 멈춥니다. 되돌릴 수 없습니다. 붙인 파일의 사본은 {0}의 Anthill 자료 폴더에 남습니다.",keeper?.name??ui('보드를 보관하는 컴퓨터'))}</p>
     <div role="status">{linked===null?<p>{ui("이 보드를 링크한 다른 보드를 확인하고 있습니다.")}</p>:linkError?<p>{ui("링크한 보드 수를 확인하지 못했습니다. 그래도 삭제할 수 있습니다.")}</p>:linked>0&&<p>{linked===1?ui('이 보드를 링크한 다른 보드 1개에서는 그 자리가 비게 됩니다.'):ui('이 보드를 링크한 다른 보드 {0}개에서는 그 자리가 비게 됩니다.',projectNumber(linked))}</p>}</div>
+  </DeleteDialog>;
+}
+
+export function DeleteDialog({title,children,waiting,remove,close}:{
+  title:string;children:ReactNode;waiting?:boolean;remove:()=>Promise<void>;close:()=>void;
+}){
+  const dialog=useRef<HTMLDialogElement>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  useLayoutEffect(()=>{
+    const el=dialog.current!,before=document.activeElement;
+    el.showModal();
+    return ()=>{el.close();if(before instanceof HTMLElement)before.focus({preventScroll:true});};
+  },[]);
+  return <dialog ref={dialog} className="delete-board" aria-labelledby="delete-heading" onCancel={e=>{e.preventDefault();if(!busy)close();}}>
+    <h2 id="delete-heading">{title}</h2>
+    {children}
     {error&&<p className="field-error" role="alert">{machineError(projectError(error))}</p>}
     <div className="button-row"><button type="button" autoFocus disabled={busy} onClick={close}>{ui("취소")}</button>
-      <button type="button" className="danger-text" disabled={busy||linked===null} onClick={()=>{setBusy(true);setError('');void remove(flow.id).then(close,(e:Error)=>{setError(e.message);setBusy(false);});}}>{busy?ui("삭제하는 중"):ui("삭제")}</button></div>
+      <button type="button" className="danger-text" disabled={busy||waiting} onClick={()=>{setBusy(true);setError('');void remove().then(close,(e:Error)=>{setError(e.message);setBusy(false);});}}>{busy?ui("삭제하는 중"):ui("삭제")}</button></div>
   </dialog>;
 }
 

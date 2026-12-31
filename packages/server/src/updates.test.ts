@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import test, { type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -18,8 +18,8 @@ function temp(t: TestContext) {
 }
 const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-c', 'user.name=a', '-c', 'user.email=a@b.c', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 /** A repository with one commit on main, and an app that was copied from it. */
-function setup(t: TestContext) {
-  const base = temp(t), origin = join(base, 'origin'), service = join(base, 'service'), app = join(service, 'app'), update = join(service, 'update');
+function setup(t: TestContext, at = 'service') {
+  const base = temp(t), origin = join(base, 'origin'), service = join(base, at), app = join(service, 'app'), update = join(service, 'update');
   mkdirSync(origin); mkdirSync(app, { recursive: true });
   git(origin, 'init', '-q', '-b', 'main');
   const commit = (text: string) => { writeFileSync(join(origin, 'what.txt'), text); git(origin, 'add', '-A'); git(origin, 'commit', '-q', '-m', text); return git(origin, 'rev-parse', 'HEAD'); };
@@ -42,7 +42,7 @@ function setup(t: TestContext) {
     t.after(() => made.close()); mkdirSync(update, { recursive: true });
     return made;
   };
-  return { origin, app, update, version: (sha: string) => join(update, 'versions', sha), commit, release, first, npm, make, breaks: (yes: boolean) => { broken = yes; }, opens: (yes: boolean | Error) => { opens = yes; } };
+  return { base, origin, app, update, version: (sha: string) => join(update, 'versions', sha), commit, release, first, npm, make, breaks: (yes: boolean) => { broken = yes; }, opens: (yes: boolean | Error) => { opens = yes; } };
 }
 
 test('main에 합친 새 버전을 옆에 만들어 두고, 누르기 전에는 쓰던 앱을 바꾸지 않는다', async (t) => {
@@ -150,6 +150,41 @@ test('한동안 켜져 있으면 새 버전이 자리를 잡고, 쓰는 버전�
   assert.deepEqual(readdirSync(f.update).sort(), ['current', 'trying', 'versions']);
   await new Promise((done) => setTimeout(done, 60));
   assert.equal(existsSync(join(f.update, 'trying')), false);
+});
+
+test('앱 안에서 업데이트해도 명령과 스킬은 새 버전을 따라간다', async (t) => {
+  const f = setup(t), next = f.version('a'.repeat(40));
+  const names = ['bin/anthill', 'scripts/aflow-mcp', '.agents/skills/agentic-flow/SKILL.md', '.claude/skills/agentic-flow/SKILL.md'];
+  mkdirSync(join(f.app, 'scripts')); writeFileSync(join(f.app, 'scripts/aflow-mcp'), 'old');
+  f.make().opened(1e6, 1);
+  await new Promise((done) => setTimeout(done, 30));
+  assert.equal(readFileSync(join(f.app, 'scripts/aflow-mcp'), 'utf8'), 'old', '배포한 폴더가 켜져 있으면 그대로 둔다');
+  for (const name of names) { mkdirSync(dirname(join(next, name)), { recursive: true }); writeFileSync(join(next, name), 'new ' + name, { mode: 0o755 }); }
+  writeFileSync(join(f.update, 'current'), 'a'.repeat(40) + '\n');
+  f.make(next).opened(1e6, 1);
+  await new Promise((done) => setTimeout(done, 30));
+  for (const name of names) {
+    assert.equal(readFileSync(join(f.app, name), 'utf8'), 'new ' + name);
+    assert.equal(lstatSync(join(f.app, name)).mode & 0o111, 0o111);
+    assert.equal(existsSync(join(f.app, name + '.part')), false);
+  }
+});
+
+test('앱 안에서 업데이트해도 터미널에서 anthill 명령을 찾고, 이미 있는 다른 명령은 두고 본다', async (t) => {
+  const f = setup(t, '.local/share/agentic-flow'), next = f.version('a'.repeat(40)), link = join(f.base, '.local/bin/anthill'), { HOME } = process.env;
+  t.after(() => { process.env.HOME = HOME; });
+  process.env.HOME = f.base;
+  for (const name of ['bin/anthill', 'scripts/aflow-mcp', '.agents/skills/agentic-flow/SKILL.md', '.claude/skills/agentic-flow/SKILL.md']) {
+    mkdirSync(dirname(join(next, name)), { recursive: true }); writeFileSync(join(next, name), 'new', { mode: 0o755 });
+  }
+  writeFileSync(join(f.update, 'current'), 'a'.repeat(40) + '\n');
+  f.make(next).opened(1e6, 1);
+  await new Promise((done) => setTimeout(done, 100));
+  assert.equal(readlinkSync(link), join(f.app, 'bin/anthill'));
+  rmSync(link); writeFileSync(link, 'mine');
+  f.make(next).opened(1e6, 1);
+  await new Promise((done) => setTimeout(done, 100));
+  assert.equal(readFileSync(link, 'utf8'), 'mine');
 });
 
 test('업데이트 폴더를 정리하지 못해도 서버는 멈추지 않는다', async (t) => {

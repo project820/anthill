@@ -24,9 +24,9 @@ const ways=[
 const uses=[
   ['그리기','{0}과 {1}로 노드를 잇습니다. 긴 글을 붙여넣으면 묶음과 노드로 나눕니다.','Tab','Enter'],
   ['구성하기','원하는 결과를 한 줄로 적으면 AI가 단계와 담당을 제안합니다. 읽어 보고 보드에 넣습니다.'],
-  ['승인하기','컴퓨터 명령은 사람이 명령줄을 보고 승인해야 실행됩니다.'],
+  ['승인하기','컴퓨터 명령은 주인이 명령줄을 보고 본인 확인을 거쳐 승인해야 실행됩니다.'],
   ['결과 받기','글, 표, 발표 자료, 웹 화면, 이미지, 카드, 영상을 만듭니다. 종류에 따라 워드, 엑셀, PPT, PDF 등으로 저장합니다.'],
-  ['대화에서 고치기','Codex나 Claude Code 대화에서도 같은 보드를 읽고 고칩니다.'],
+  ['대화에서 고치기','Codex, Claude Code, Grok 대화에서도 같은 보드를 읽고 고칩니다.'],
 ] as const;
 
 const privacy=[
@@ -46,9 +46,9 @@ const submarineFeatures=[
 ] as const;
 
 const news=[
-  ['읽는 언어와 말하는 언어 고르기','화면과 AI 답변은 앱 언어를 따릅니다. 서브마린에 말하는 언어는 따로 고릅니다. {0} → {1}에서 바꿉니다.','설정','화면과 언어'],
-  ['자동화마다 결과물 언어 정하기','정한 언어와 다른 결과가 나오면 그 단계에서 멈춥니다. 알림은 받는 기기의 언어로 옵니다.'],
-  ['내 언어로 안내서 읽기','안내서, 릴리스 노트, 화면 그림이 여섯 언어로 있습니다. 저장소 첫 화면에서 언어를 고릅니다.'],
+  ['대화가 그린 그림을 함께 보기','Codex, Claude Code, Grok과 이야기하다가 그림이 나으면 대화가 보드에 그려서 보여 줍니다. 보드를 고치면 대화가 그 뜻을 말하고 다음 일을 묻습니다.'],
+  ['명령은 본인이 확인하고 실행하기','컴퓨터 명령을 승인할 때마다 Mac에서는 Touch ID로, 휴대폰에서는 패스키로 본인인지 확인합니다.'],
+  ['단추 하나로 프로그램 연결하기','Codex, Claude Code, Grok Build에 보드 도구와 스킬을 함께 등록합니다. {0} → {1}에서 누릅니다.','설정','연결'],
 ] as const;
 
 const notes=[
@@ -59,7 +59,7 @@ const notes=[
 ] as const;
 
 const minor=release.version.split('.').slice(0,2).join('.');
-const releasedOn='2026-12-30';
+const releasedOn='2026-12-31';
 const date=new Date(releasedOn+'T00:00:00Z');
 /** Keep the original inline controls and quotes, in the order of the translated sentence. */
 function Copy({source,parts}:{source:string;parts:readonly ReactNode[]}){

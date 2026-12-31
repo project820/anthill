@@ -474,3 +474,23 @@ test('Grok이 다른 언어의 웹 화면을 냈으면 형식을 다시 맞추�
     else assert.equal(result.error, undefined, first);
   }
 });
+
+test('스킬이 있는 단계에만 Anthill 도구를 빼고 Claude의 기존 거절 목록을 유지한다', async (t) => {
+  const cwd = await mkdtemp(join(tmpdir(), 'aflow-step-mcp-')), fake = join(cwd, 'fixture');
+  t.after(() => rm(cwd, { recursive: true, force: true }));
+  await writeFile(fake, '#!' + process.execPath + '\nconst fs=require("node:fs"),args=process.argv.slice(2),answer=JSON.stringify({args,step:process.env.AFLOW_STEP});' +
+    'if(args[0]==="exec")fs.writeFileSync(args[args.indexOf("-o")+1],JSON.stringify({answer}));else console.log(JSON.stringify({structured_output:{answer}}));', { mode: 0o755 });
+  const step = { ...packet, kind: 'agent' as const, output_schema: { type: 'object', required: ['answer'], properties: { answer: { type: 'string' } } }, tools_deny: ['mcp__agentic-flow', 'Example'] };
+  const seen = async (agent: 'codex' | 'claude', skills: StepPacket['skills'], tools_deny = step.tools_deny) =>
+    JSON.parse(((await createAdapter(agent, fake)({ ...step, skills, tools_deny }, { cwd, timeoutMs: 3000 })).output as { answer: string }).answer) as { args: string[]; step?: string };
+  const disabled = 'mcp_servers.agentic-flow={command="/usr/bin/false",enabled=false}';
+  assert.equal((await seen('codex', packet.skills)).args.filter(arg => arg === disabled).length, 1);
+  assert.ok(!(await seen('codex', [])).args.includes(disabled));
+  const claude = await seen('claude', packet.skills), plain = await seen('claude', [], []);
+  assert.deepEqual(claude.args[claude.args.indexOf('--disallowedTools') + 1].split(',').filter(tool => /^mcp__|^Example$/.test(tool)), ['mcp__agentic-flow', 'Example']);
+  assert.equal(claude.step, '1');
+  const extra = await seen('claude', packet.skills, []);
+  assert.ok(extra.args[extra.args.indexOf('--disallowedTools') + 1].split(',').includes('mcp__agentic-flow'));
+  assert.equal(plain.step, undefined);
+  assert.ok(!plain.args.some(arg => arg.includes('mcp__agentic-flow')));
+});

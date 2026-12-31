@@ -10,12 +10,15 @@ import { roomAgents } from './mentions.ts';
 import { EngineSelect } from './WorkFields.tsx';
 import { openHelp } from './Help.tsx';
 import { UpdateSetting } from './Update.tsx';
+import { ApprovalDevices } from './Approval.tsx';
 import { AccountDetails } from './Account.tsx';
 import { LanguageSettings } from './LanguageSettings.tsx';
 import { ui, useLanguage } from './i18n.ts';
+import { OfferSetting } from './Sketchbook.tsx';
 import { SettingRow } from './SettingRow.tsx';
 import { MachineSettings } from './MachineSettings.tsx';
 import './settings.css';
+import './push.css';
 
 /** Lines to paste into a Codex or Claude Code session; the agentic-flow skill and MCP tools do the rest. */
 const prompts = [
@@ -108,16 +111,18 @@ export function SettingsDialog({ api, human, owner = false, account, signOut, la
         </>}</>}
         {part === 'link' && <>{reading}
           {profile?.gateway && <CodexGateway value={profile.gateway} disabled={!human} save={(gateway) => put({ gateway })} />}
-          {human && <SettingRow name={ui("연결 점검")} hint={ui("이 Mac의 Codex, Claude Code, Grok이 준비됐는지 확인하고 등록합니다.")}>
+          {human && <SettingRow name={ui("연결 점검")} hint={ui("Codex, Claude Code, Grok Build에 보드 도구와 스킬을 연결합니다.")}>
             <button type="button" disabled={machineBusy} onClick={() => { close(); openHelp('links'); }}>{ui("점검하기")}</button></SettingRow>}
+          <OfferSetting api={api} owner={human && owner}/>
           <MachineSettings api={api} owner={owner} lock={lockMachine}/>
-          <section><h4>{ui("Codex나 Claude Code 대화에서 쓰기")}</h4>
+          <section><h4>{ui("대화에서 이 보드 쓰기")}</h4>
             <p>{ui("연결 점검에서 등록한 뒤, 새 대화에 문장을 그대로 붙여넣으세요.")}</p>
             {prompts.map((item) => <Prompt key={item.title} title={ui(item.title)} text={ui(item.text)} />)}</section>
         </>}
         {part === 'look' && look}
         {part === 'update' && (human ? <UpdateSetting api={api} /> : <p>{ui('업데이트는 이 Anthill의 주인이 관리합니다.')}</p>)}
         {part === 'account' && account && <AccountDetails account={account} signOut={signOut && (() => { close(); signOut(); })} />}
+        {part === 'account' && owner && <ApprovalDevices flow={api.confirmations} />}
       </div>}
     </div>
   </dialog>;

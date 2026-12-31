@@ -1,3 +1,4 @@
+import { confirmedFetch, fakeTouch } from './confirm.fixture.ts';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
@@ -38,13 +39,13 @@ async function fixture(t: TestContext, docs: FlowDoc[] = [], settings: Parameter
     const store = new Store(join(dataDir, 'aflow.db'));
     try { seedSample(store, dataDir); } finally { store.close(); }
   }
-  const app = createApp({
+  const app = createApp({ touch: fakeTouch,
     listModels: async () => [], ...settings, dataDir, activityHome: dataDir, projectDir: dataDir, cwd: dataDir, humanToken: owner,
   });
   t.after(async () => { await app.close(); await rm(dataDir, { recursive: true, force: true }); });
   const origin = await app.listen(0, '127.0.0.1');
   async function request(path: string, json?: unknown, token = owner, method = json === undefined ? 'GET' : 'POST', headers: Record<string, string> = {}) {
-    const reply = await fetch(origin + '/api' + path, {
+    const reply = await confirmedFetch(origin + '/api' + path, {
       method, headers: { ...(token && { 'x-human-token': token }), 'content-type': 'application/json', ...headers }, body: JSON.stringify(json),
     });
     return { status: reply.status, json: await reply.json() };

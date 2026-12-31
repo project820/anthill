@@ -1,3 +1,4 @@
+import { decideCommand } from './confirm.fixture.ts';
 import { sampleContactFlow } from '../../core/src/sample.fixture.ts';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -587,7 +588,7 @@ test('실행 중인 any 작업의 추가 도착은 중복으로 거절한다', a
   try {
     const rid = runner.create(doc, {}, 'test').run.id;
     const first = submit(runner, rid, {});
-    runner.decide(rid, 'merge', 'test', 'approved', first.approvals[0].args_hash, 1);
+    await decideCommand(runner, rid, 'merge', 'test', 'approved', first.approvals[0].args_hash, 1);
     await until(() => runner.get(rid).steps.some((step) => step.node_id === 'merge' && step.status === 'running'));
     const received = submit(runner, rid, {});
     assert.deepEqual(received.steps.find((step) => step.node_id === 'merge')?.from, [
@@ -619,7 +620,7 @@ test('실행 통지에서 즉시 재시도하면 대체된 예약을 해제하�
     const created = runner.create(doc, {}, 'test');
     const rid = created.run.id;
     onRunning = () => { submit(runner, rid, { outcome: 'again' }); };
-    runner.decide(rid, 'command', 'test', 'approved', created.approvals[0].args_hash, 1);
+    await decideCommand(runner, rid, 'command', 'test', 'approved', created.approvals[0].args_hash, 1);
     await until(() => runner.get(rid).steps.some((step) => step.node_id === 'command' && step.visit === 1 && step.status === 'superseded'));
     const done = runner.get(rid);
     await assert.rejects(readFile(marker), { code: 'ENOENT' });
@@ -642,7 +643,7 @@ test('대체된 외부 작업이 시작됐으면 확인 뒤에만 새 방문을 
   try {
     const created = runner.create(doc, {}, 'test');
     const rid = created.run.id;
-    runner.decide(rid, 'command', 'test', 'approved', created.approvals[0].args_hash, 1);
+    await decideCommand(runner, rid, 'command', 'test', 'approved', created.approvals[0].args_hash, 1);
     const deadline = Date.now() + 4_000;
     while (!(await readFile(marker, 'utf8').catch(() => '')) && Date.now() < deadline) await pause(10);
     assert.equal(await readFile(marker, 'utf8'), 'started\n');
@@ -740,7 +741,7 @@ test('고정 시드의 240개 무작위 실행이 방문·합류·외부 작업 
           if (choice >= packets.length) {
             const approval = approvals[choice - packets.length];
             const decision = random(5) === 0 ? 'rejected' : 'approved';
-            runner.decide(rid, approval.node_id, 'test', decision, approval.args_hash, approval.visit);
+            await decideCommand(runner, rid, approval.node_id, 'test', decision, approval.args_hash, approval.visit);
             continue;
           }
           const [packet] = packets.splice(choice, 1);
@@ -900,7 +901,7 @@ test('실행 직전 파일이 바뀌면 예약을 해제하고 새 승인이 올
   try {
     const first = runner.create(doc, {}, 'test');
     const rid = first.run.id;
-    runner.decide(rid, 'task', 'test', 'approved', first.approvals[0].args_hash, 1);
+    await decideCommand(runner, rid, 'task', 'test', 'approved', first.approvals[0].args_hash, 1);
     await pause(0);
     const held = runner.get(rid);
     assert.equal(held.run.status, 'waiting');
@@ -910,7 +911,7 @@ test('실행 직전 파일이 바뀌면 예약을 해제하고 새 승인이 올
     assert.deepEqual(store.reservedEffects(), []);
     await assert.rejects(readFile(marker), { code: 'ENOENT' });
 
-    runner.decide(rid, 'task', 'test', 'approved', held.approvals[0].args_hash, 1);
+    await decideCommand(runner, rid, 'task', 'test', 'approved', held.approvals[0].args_hash, 1);
     for (let i = 0; i < 100 && runner.get(rid).run.status === 'running'; i++) await pause(10);
     assert.equal(runner.get(rid).run.status, 'completed');
     assert.equal(await readFile(marker, 'utf8'), 'changed');

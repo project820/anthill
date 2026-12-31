@@ -11,22 +11,22 @@
 
 *El diálogo de la demostración está preparado de antemano.*
 
-[Última versión, 1.8.1](#novedades-de-la-versión-181) · [Presentación](#qué-puedes-hacer-con-anthill) · [Inicio rápido](#inicio-rápido) · [Submarine](#submarine) · [Ejecutar en otro Mac](#ejecutar-tableros-en-otro-mac) · [Inicio y configuración](#inicio-y-configuración) · [Iniciar sesión](#iniciar-sesión)
+[Última versión, 1.9.0](#novedades-de-la-versión-190) · [Presentación](#qué-puedes-hacer-con-anthill) · [Inicio rápido](#inicio-rápido) · [Submarine](#submarine) · [Ver un tablero junto con un chat](#ver-un-tablero-junto-con-un-chat) · [Ejecutar en otro Mac](#ejecutar-tableros-en-otro-mac) · [Inicio y configuración](#inicio-y-configuración) · [Iniciar sesión](#iniciar-sesión)
 
-## Novedades de la versión 1.8.1
-<!-- section: 최신 릴리스 1.8.1 -->
+## Novedades de la versión 1.9.0
+<!-- section: 최신 릴리스 1.9.0 -->
 
-Anthill está disponible en seis idiomas. La interfaz y las respuestas de la IA siguen el idioma de la aplicación. El idioma de la entrada de voz y el de los resultados de las automatizaciones se eligen aparte.
+Los chats de Codex, Claude Code y Grok pueden dibujar diagramas en Anthill y comentarlos contigo mientras ves el mismo tablero. Para ejecutar un comando del ordenador, el propietario confirma su identidad con la huella o el móvil.
 
-![Pantalla e idioma en los ajustes de Anthill en español. A la izquierda se ven las secciones de ajustes. A la derecha están los selectores de idioma de la aplicación y de entrada de voz.](../images/es/v1.8.0-languages.jpg)
+![Pantalla de Bocetos de chats. La lista de la izquierda agrupa los bocetos por chat. En la barra superior puedes pasar de página o conservar un boceto.](../images/es/v1.9.0-sketchbook.jpg)
 
-- **Consulta la guía y las capturas en tu idioma.** Elige el idioma en la parte superior de la página del repositorio. Las notas de versiones anteriores también están traducidas.
-- **Elige el idioma de la aplicación.** Anthill admite coreano, inglés, japonés, chino simplificado y tradicional, español y francés. Tus textos y borradores se mantienen tal como están.
-- **Elige en qué idioma quieres hablar.** La entrada de voz usa por defecto el idioma de la aplicación. Si hablas en coreano, puedes seguir dando indicaciones y señalando como antes.
-- **Define el idioma de salida de cada automatización.** Si un resultado está en otro idioma, no pasa al siguiente paso. Los avisos llegan en el idioma del dispositivo que los recibe.
-- **Actualiza también los demás Mac que ejecutan tableros.** Las automatizaciones esperan hasta que el Mac asignado tenga la versión 1.8.0 o posterior.
+- **El chat se ofrece a dibujar.** Si la conversación tiene varias ramas o pasos, el chat puede dibujarlos en Anthill. Los bocetos de cada chat se agrupan.
+- **El chat responde cuando editas el tablero.** Si cambias una conexión o un paso, el chat explica qué significa el cambio y te pregunta si quieres continuar.
+- **Confirma tu identidad cada vez que apruebes un comando.** Usa Touch ID en el Mac o una llave de acceso en el móvil.
+- **Conecta con un solo clic.** Registra las herramientas y la habilidad a la vez para Codex, Claude Code y Grok Build. En Terminal, usa `anthill setup`.
+- **Actualiza también los demás Mac que ejecutan tableros.** Las versiones anteriores no pueden mostrar la ventana de Touch ID.
 
-[Notas completas de 1.8.1](es/releases/v1.8.1.md) · [Todas las versiones](https://github.com/project820/anthill/releases)
+[Notas completas de 1.9.0](es/releases/v1.9.0.md) · [Todas las versiones](https://github.com/project820/anthill/releases)
 
 ## Qué puedes hacer con Anthill
 <!-- section: 제품 소개 -->
@@ -45,9 +45,14 @@ Activa **Submarine** y di: Añade «Comprobar el anticipo» después de «Compro
 
 Crea y conecta nodos con Tab y Enter. Describe el resultado que quieres y la IA te propondrá pasos y responsables. Asigna cada paso a un agente o a una persona.
 
-Anthill sigue las conexiones de ejecución del tablero. Cuando llega a un paso de aprobación, espera la decisión de una persona. Los comandos del ordenador se ejecutan con aprobación humana.
+Anthill sigue las conexiones de ejecución del tablero. Cuando llega a un paso de aprobación, espera la decisión de una persona. Los comandos del ordenador se ejecutan cuando el propietario confirma su identidad y los aprueba.
 
 ![Tras redactar la presentación de una librería, el paso de revisión queda a la espera de aprobación.](../../packages/web/src/intro/es/run.webp)
+
+### Mira el mismo diagrama que el chat
+<!-- section: 대화와 같은 그림을 본다 -->
+
+Si un diagrama ayuda en una conversación con Codex, Claude Code o Grok, el chat puede dibujarlo en un tablero. Si cambias una conexión, el chat explica qué significa el cambio y te pregunta qué hacer a continuación. Consulta [Ver un tablero junto con un chat](#ver-un-tablero-junto-con-un-chat).
 
 ### Programa la ejecución automática
 <!-- section: 정한 때에 알아서 실행한다 -->
@@ -219,13 +224,18 @@ Un comando puede usar las rutas de los archivos recibidos. Para trabajar con el 
 ### Autorizar por adelantado
 <!-- section: 미리 허용 -->
 
-Los pasos de aprobación y los comandos también piden confirmación al ejecutarse automáticamente. Abre la automatización y activa **Autorizar por adelantado** para cada paso que elijas en **Pasos que requieren aprobación**. Revisa el comando, la carpeta de trabajo, los archivos comprobados y lo que se hará a continuación. Solo el [propietario](#iniciar-sesión) puede autorizar estos pasos.
+Los pasos de aprobación y los comandos también piden confirmación al ejecutarse automáticamente. Abre la automatización y activa **Autorizar por adelantado** para cada paso que elijas en **Pasos que requieren aprobación**. Revisa el comando, la carpeta de trabajo, los archivos comprobados y lo que se hará a continuación. Solo el [propietario](#iniciar-sesión) puede activar esa autorización y debe [confirmar su identidad](#dispositivos-de-aprobación) cada vez.
 
-Los comandos marcados como **Permitir siempre** en el tablero también se ejecutan sin pedir otro permiso en la automatización. Cada permiso anticipado se aplica a ese contenido y a esa automatización. Los pasos que envían datos fuera del Mac se indican en la revisión.
+Los comandos autorizados con **Permitir siempre este comando** en el tablero también se ejecutan sin pedir otro permiso en la automatización.
+
+Cada permiso anticipado se aplica a ese contenido y a esa automatización. Los pasos que envían datos fuera del Mac se indican en la revisión.
 
 - **Cambios que invalidan el permiso.** Anthill vuelve a preguntar si cambia el comando, el script o la carpeta de trabajo. En los pasos de aprobación, también pregunta si cambia el tramo hasta la siguiente aprobación. La ruta que se tomaría al rechazar queda fuera de esta comprobación.
 - **Historial de permisos.** Al invalidar un permiso, Anthill indica qué cambió. Si recuperas el contenido autorizado, recuperas ese permiso. Pulsa **Quitar autorización anterior** para volver a pedirlo aunque recuperes la versión anterior.
-- **Comandos variables.** Si el código que se ejecuta o el nombre de una opción cambia cada vez, el paso requiere aprobación. También la requiere si un valor se expande a una opción que empieza por `-` o a una referencia a un archivo como `@nombre`.
+- Si cambias los valores de entrada, el tipo de activador, la carpeta vigilada o el tablero vigilado, se anulan todas las autorizaciones anticipadas de esa automatización. Esto también se aplica a las ejecuciones en curso. Si solo cambias la hora o la repetición, se mantienen.
+- Si un invitado aprueba un resultado durante una ejecución, Anthill vuelve a pedir permiso al propietario incluso para los pasos ya autorizados por adelantado.
+- No puedes autorizar por adelantado los comandos cuyo código o cuyos nombres de opciones cambian en cada ejecución.
+- Si un valor insertado indica una opción que empieza por `-` o un archivo como `@nombre`, Anthill vuelve a pedir aprobación aunque el paso esté autorizado.
 
 La comprobación cubre los programas y scripts que se ejecutan. Los archivos que carga el propio script quedan fuera de esa comprobación.
 
@@ -249,7 +259,7 @@ Los avisos pasan por los servidores de notificaciones de Apple, Google, Mozilla 
 ## Ejecutar tableros en otro Mac
 <!-- section: 다른 Mac에서 보드 실행하기 -->
 
-Actualiza Anthill en el Mac que ejecuta el tablero antes de usar automatizaciones o iniciar una ejecución en otro idioma que no sea coreano. Las versiones anteriores pueden terminar trabajos ya iniciados y aceptar ejecuciones manuales en coreano.
+Actualiza Anthill en el Mac que ejecuta el tablero antes de usar automatizaciones o iniciar una ejecución en otro idioma que no sea coreano. Las versiones anteriores pueden terminar trabajos ya iniciados y aceptar ejecuciones manuales en coreano. Para usar ese Mac como [dispositivo de aprobación](#dispositivos-de-aprobación), necesitas la versión 1.9.0 o posterior.
 
 El Mac servidor guarda los tableros. Puedes elegir qué Mac ejecuta cada tablero. Con un servidor siempre encendido, los tableros asignados al servidor siguen su horario aunque cierres el portátil. Asigna al portátil los que necesiten sus carpetas o sesiones de IA. Si no añades otros Mac, el servidor ejecuta todos los tableros.
 
@@ -324,6 +334,7 @@ bin/aflow-restore <carpeta-de-la-fecha> <carpeta-nueva-de-datos>
 - **Ejecuciones.** Las ejecuciones que estaban en marcha al hacer la copia se cancelan para evitar duplicados.
 - **Automatizaciones.** Quedan desactivadas. Con `--keep-automations`, las automatizaciones activas por horario o por otro tablero se reanudan a partir de ese momento. Las que vigilan carpetas quedan desactivadas. Se omiten las ejecuciones programadas que quedaron pendientes.
 - **Notificaciones.** Vuelve a activarlas en cada móvil y Mac.
+- Vuelve a registrar el Mac que guarda los tableros como [dispositivo de aprobación](#dispositivos-de-aprobación). Los demás Mac y móviles siguen registrados.
 
 ## Primeros pasos
 <!-- section: 처음 쓸 때 -->
@@ -336,7 +347,7 @@ Abre la ayuda con **?**, arriba a la derecha. También puedes abrirla desde **Nu
 | Tutorial | Practica con un tablero de ejemplo. Puedes empezar por cualquier paso y probar la creación de nodos, los nombres, la configuración, la ejecución, la aprobación, los comentarios y el historial. El tutorial usa ejemplos preparados sin llamar a la IA. |
 | Qué puedes hacer | Encuentra las funciones principales y dónde se usan. |
 | Atajos | Consulta los controles del teclado y el ratón. |
-| Comprobar conexiones | Comprueba la instalación y el inicio de sesión de Codex, Claude Code, Grok y OpenCodex en el Mac. Basta con tener uno de los tres primeros listo. OpenCodex es opcional. Si falta algo, la ayuda muestra los comandos. **Registrar** añade el MCP de Anthill a la configuración de usuario de Codex o Claude Code y conserva las entradas existentes. Si la colaboración está activada, la pantalla muestra el comando de terminal que usa la clave de invitación. |
+| Comprobar conexiones | Comprueba la instalación y el inicio de sesión de Codex, Claude Code, Grok y OpenCodex en el Mac. Basta con tener uno de los tres primeros listo. OpenCodex es opcional. Si falta algo, la ayuda muestra los comandos. **Registrar** añade el MCP y la habilidad de Anthill a la configuración de usuario de Codex, Claude Code y Grok Build. La configuración que añadiste por tu cuenta se conserva. Si la colaboración está activada, la pantalla muestra el comando de terminal que usa la clave de invitación. |
 
 Los editores invitados ven **Qué puedes hacer** y **Atajos**. Una instalación nueva empieza sin tableros.
 
@@ -447,24 +458,56 @@ El conector MCP pasa la carpeta inicial en `AFLOW_PROJECT`. Si el cliente arranc
 
 Selecciona un nodo o una conexión para consultar su autor y su última modificación en **Propiedades**. **Nodos conectados** muestra los nodos anteriores y siguientes y permite saltar a ellos. **Historial de cambios** muestra quién cambió qué en hasta 200 cambios recientes. De los movimientos que solo alteran la posición se guarda el recuento.
 
-Los cambios en la interfaz se registran con el nombre de la cuenta activa. Durante la colaboración, los cambios del propietario se registran como «Propietario». El [propietario](#iniciar-sesión) activa **Chat → Colaborar con otras personas** y emite una clave de invitación por persona. Mientras el servidor esté en modo compartido, solo el propietario y las personas con una clave de invitación pueden abrir sus tableros. Cada invitado ve el historial desde su invitación. La edición mediante invitación desde otro Mac todavía no está disponible.
+Los cambios en la interfaz se registran con el nombre de la cuenta activa. Durante la colaboración, los cambios del propietario se registran como «Propietario». El [propietario](#iniciar-sesión) activa **Chat → Colaborar con otras personas** y emite una clave de invitación por persona. Debe [confirmar su identidad](#dispositivos-de-aprobación) al activar la colaboración y al emitir una clave. Mientras el servidor esté en modo compartido, solo el propietario y las personas con una clave de invitación pueden abrir sus tableros. Cada invitado ve el historial desde su invitación. La edición mediante invitación desde otro Mac todavía no está disponible.
 
-Durante la colaboración, las conversaciones de Codex y Claude Code también necesitan una clave de invitación. Esa clave permite editar y comentar el tablero al que se dio acceso. No permite crear ni ejecutar tableros ni escuchar el chat web.
+Durante la colaboración, las conversaciones de Codex, Claude Code y Grok también necesitan una clave de invitación. Esa clave permite editar y comentar el tablero al que se dio acceso. No permite crear ni ejecutar tableros ni escuchar el chat web.
 
-Para dejar de compartir, desactiva la colaboración en todos los tableros y elige **Volver al modo personal** en **Chat**. Solo puede hacerlo el propietario. Las claves emitidas se revocan de forma permanente. Las conversaciones se conservan y vuelven a aparecer si activas la colaboración. Vuelve a registrar en **Comprobar conexiones** los clientes Codex y Claude Code registrados con una clave de invitación.
+Para dejar de compartir, desactiva la colaboración en todos los tableros y elige **Volver al modo personal** en **Chat**. Solo puede hacerlo el propietario. Las claves emitidas se revocan de forma permanente. Las conversaciones se conservan y vuelven a aparecer si activas la colaboración. Vuelve a registrar en **Comprobar conexiones** los programas que se registraron con una clave de invitación.
 
-## Ver el tablero junto a un agente
+## Ver un tablero junto con un chat
+<!-- section: 대화와 함께 보기 -->
+
+Los chats de Codex, Claude Code y Grok pueden dibujar tableros y ver los cambios que hagas. Primero, [conecta los agentes](#conectar-agentes). Si las herramientas no aparecen en un chat que ya tenías abierto, vuelve a conectar MCP.
+
+### Bocetos de chats
+<!-- section: 대화 그림 -->
+
+Cuando una conversación tiene varias ramas o pasos, el chat pregunta una vez: «¿Quieres que te lo dibuje en Anthill?». Si dices que no, no vuelve a preguntar en ese chat. Puedes desactivarlo en **Ajustes → Conexiones → Permitir que el chat sugiera un diagrama**. Aun así, puedes pedirle que dibuje.
+
+| Qué quieres hacer | Cómo hacerlo |
+|---|---|
+| Ver bocetos | Elige un chat en **Bocetos de chats**, en la lista de la izquierda. Los bocetos de cada chat se agrupan. Pasa de página en la barra superior. |
+| Conservar un boceto | Pulsa **Conservar** en la barra superior. Puedes añadirlo a un proyecto directamente. También se conserva si lo mueves a un proyecto, lo fijas o lo enlazas desde otro tablero. |
+| Borrar bocetos | Abre ⋯ en la barra superior y elige **Borrar los bocetos de este chat**. Los tableros que conservaste se mantienen. |
+
+Puedes ver y editar los bocetos que aún no has conservado. Consérvalos para ejecutarlos, automatizarlos, compartirlos o conectarlos a una carpeta del Mac. Los cuadernos que no abras en 30 días quedan recogidos en **Cuadernos anteriores** y no se borran.
+
+### Colaborar
 <!-- section: 함께 보기 -->
 
-Pulsa **Colaborar**, copia el texto de conexión y pégalo en una conversación de Codex o Claude Code. Cada cliente debe usar el MCP `agentic-flow` del mismo servidor local. Si los nuevos comandos no aparecen en una sesión abierta, vuelve a conectar MCP.
+Pulsa **Colaborar** en la parte superior y copia el texto de conexión en el chat. También puedes decirle: «Veamos este tablero juntos».
 
-- `board_sync(flow_id)` guarda la estructura inicial por sesión. En llamadas posteriores devuelve las filas modificadas y los ID de elementos borrados. El texto de nodos y conexiones se limita a 320 caracteres. Los cambios de comandos y esquemas de salida se indican mediante huellas. Consulta el contenido íntegro con `flow_get`.
-- Usa `point` para señalar elementos del lienzo. Con `wait_s` puedes esperar cambios durante un máximo de 120 segundos. Los clientes compatibles con suscripciones pueden suscribirse a `anthill://board/{flow_id}`. Recibir un aviso de cambio no activa el modelo.
-- `flow_edit` y `flow_apply_ops` requieren el `base_rev` actual. Si no coincide, el servidor devuelve 409.
-- `board_leave` cierra la conexión. Las sesiones sin suscripción caducan a los 15 minutos de inactividad. Un proceso MCP se puede conectar a un máximo de ocho tableros.
-- En **IA → Crear un tablero a partir de una conversación**, prepara la solicitud con mensajes seleccionados o con una conversación pegada. Revísala antes de enviarla. Si recibes una propuesta, revisa la vista previa antes de pulsar **Aplicar**.
+- Si cambias una conexión, un paso, un responsable o un texto, el chat explica qué significa el cambio y a qué afecta. Después te pregunta si quieres continuar. Si solo cambias la posición, el tamaño o el color, o si pliegas algo, no interviene.
+- El chat recibe un aviso 5 segundos después del último cambio. Si sigues editando, recibe un aviso por minuto. Si deshaces los cambios y vuelves al estado anterior, no recibe ningún aviso.
+- Arriba a la derecha aparecen los programas que siguen el tablero. Pulsa uno para ver **Dejar de seguir**.
+- Si el mismo chat dibuja un boceto nuevo, la vista pasa a esa página.
+- El aviso que recibe el chat solo incluye los ID de los elementos que cambiaron. El chat lee el tablero para comprobar el contenido.
+- Mientras esté activada la colaboración, el chat no interviene por su cuenta. Lee los cambios la próxima vez que le escribas.
 
-El servidor escucha en la dirección local de este Mac (`127.0.0.1`). Para acceder desde otro dispositivo autorizado, consulta [cómo abrirlo con Tailscale](#abrir-el-servidor-desde-otro-mac). El servidor MCP y los skills conservan el nombre `agentic-flow` y los scripts conservan el prefijo `aflow-*` por compatibilidad con instalaciones existentes.
+En Claude Code y Grok los avisos llegan mediante `anthill watch`, que inicia el chat. En Codex llegan mediante `codex queue`.
+
+### Leer el tablero con herramientas
+<!-- section: 도구로 읽기 -->
+
+- `board_sync(flow_id)` guarda la estructura inicial por chat. En las llamadas siguientes devuelve las filas modificadas y los ID de los elementos borrados. El texto de los nodos y las conexiones se limita a 320 caracteres. Las huellas indican cambios de comandos y esquemas de salida. Consulta los detalles con `flow_get`. Añade `follow: true` para seguir el tablero.
+- Añade `sketch: true` a `flow_create` para crear un boceto de chat.
+- Usa `point` para señalar un elemento del lienzo. Con `wait_s` puedes esperar cambios durante un máximo de 120 segundos. Los programas compatibles con suscripciones se suscriben a `anthill://board/{flow_id}`.
+- `flow_edit` y `flow_apply_ops` requieren el `base_rev` actual. Si la revisión no coincide, el servidor devuelve 409.
+- Usa `board_leave` para cerrar la conexión. Los chats sin suscripción caducan si pasan 15 minutos sin hacer una llamada. Cada chat puede conectarse a un máximo de 8 tableros.
+
+También puedes empezar con **Crear un tablero a partir de una conversación** en la pestaña **IA**. Prepara la solicitud con los mensajes seleccionados o con una conversación que hayas pegado. Revísala antes de enviarla y consulta la vista previa de la propuesta antes de aplicarla.
+
+Para mantener la compatibilidad con las instalaciones existentes, el servidor MCP y la habilidad conservan el nombre `agentic-flow`. Los scripts conservan los nombres que empiezan por `aflow-*`.
 
 ## Inicio y configuración
 <!-- section: 켜기 -->
@@ -520,6 +563,30 @@ Para cerrar sesión, abre tu perfil arriba a la derecha o ve a **Ajustes → Cue
 
 El inicio de sesión con Google pasa por `https://anthill-login.vercel.app`. El servicio reenvía al Anthill de origen el nombre, el correo y la URL de la foto que facilita Google. No conserva esos datos ni recibe el contenido de los tableros. En el primer inicio de sesión desde una dirección de Anthill, confirma que la dirección sea correcta. Para alojar este servicio tú mismo, consulta el [servidor de inicio de sesión](es/login.md) y configura su URL en `AFLOW_LOGIN_URL`.
 
+### Dispositivos de aprobación
+<!-- section: 승인 기기 -->
+
+Cada vez que apruebas un comando, confirmas tu identidad en un dispositivo registrado. En el Mac aparece una ventana de Touch ID y en el móvil se usa una llave de acceso. Si el Mac no tiene Touch ID, te pide su contraseña.
+
+| Acción | Confirmación de identidad |
+|---|---|
+| Aprobar un comando, elegir **Permitir siempre este comando**, usar **Autorizar por adelantado** en una automatización, activar la colaboración, emitir una clave de invitación o añadir o quitar un dispositivo de aprobación | Cada vez |
+| Aprobar un resultado | Una vez cada 12 horas por pantalla. Si no hay dispositivos de aprobación registrados, no se pide confirmación. |
+| Ejecutar un comando permitido siempre o una automatización autorizada por adelantado | No se pide confirmación |
+
+Registra un dispositivo la primera vez que apruebes un comando. También puedes añadir o quitar dispositivos en **Ajustes → Cuenta → Dispositivos de aprobación**.
+
+- Registra el primer dispositivo en el Mac que guarda los tableros. Durante los 15 minutos siguientes al primer inicio de 1.9.0, también puedes registrarlo desde otro Mac que ya esté conectado.
+- Fuera de ese plazo, confirma tu identidad en un dispositivo registrado para añadir otro. Si no tienes un dispositivo para confirmar, ejecuta `anthill confirm open` en el Mac que guarda los tableros. Tienes 15 minutos para registrar un dispositivo. Después, revisa la lista.
+- La ventana de Touch ID necesita las herramientas de línea de comandos de Xcode. Si faltan, Anthill muestra el comando para instalarlas.
+- Para registrar el móvil, abre Anthill en él mediante su [dirección de Tailscale](#abrir-el-servidor-desde-otro-mac).
+
+Aunque otro programa imite las peticiones del navegador, necesita esta confirmación para aprobar comandos. La confirmación tiene límites.
+
+- No impide que los programas que se ejecutan con el mismo usuario del Mac modifiquen el código o los datos de Anthill. Un programa que lea el archivo de la clave de conexión puede hacerse pasar por ese Mac o mostrar una ventana con otro texto.
+- La ventana de aprobación de resultados por sí sola no indica quién la abrió. Esa confirmación no ejecuta ningún comando.
+- Lee el texto de la ventana y usa la huella solo si coincide con lo que pediste.
+
 ### Actualizaciones
 <!-- section: 업데이트 -->
 
@@ -537,9 +604,9 @@ Si usas el inicio automático, Anthill comprueba cada hora la rama `main` del re
 
 En **Ajustes → Modelos → Modelos para menciones**, elige qué modelo responde. De forma predeterminada, @Codex usa `gpt-6.1-terra`, @Claude usa `opus` y @Grok usa el modelo predeterminado de Grok CLI. Si `gpt-6.1-terra` no está en la lista de Codex, @Codex usa el modelo predeterminado de Codex. El botón y la respuesta muestran el nombre del modelo. Claude y Grok indican el que respondió. Codex indica el modelo solicitado o el que utilizó si no se había elegido uno.
 
-Usa este modo en un ordenador personal de confianza. Cualquier otro programa del mismo equipo puede reproducir las peticiones del navegador. Evita publicarlo mediante un proxy o túnel. Anthill trata las peticiones que llegan por `ssh -L` u otro proxy como si vinieran del propietario en el Mac servidor. Para abrirlo desde tus propios dispositivos, configura [Tailscale Serve y el acceso a la tailnet](#abrir-el-servidor-desde-otro-mac). Conserva los límites de acceso de las instalaciones compartidas que ya estén protegidas.
+El servidor solo escucha en la dirección local del Mac, `127.0.0.1`. Úsalo solo en un ordenador personal de confianza. Otros programas en el mismo equipo pueden reproducir peticiones del navegador para leer y editar tableros. Para aprobar comandos también hay que [confirmar la identidad](#dispositivos-de-aprobación). Evita publicar el servidor mediante un proxy o túnel. Anthill trata las peticiones que pasan por `ssh -L` u otro proxy como si vinieran del propietario en el Mac servidor. Usa [Tailscale Serve](#abrir-el-servidor-desde-otro-mac) y `AFLOW_TAILNET_ORIGIN` solo para acceder desde tus propios dispositivos. Conserva los límites de acceso de las instalaciones compartidas que ya estén protegidas.
 
-Solo el [propietario](#iniciar-sesión) puede conectar carpetas de proyectos y aprobar comandos del ordenador.
+Solo el [propietario](#iniciar-sesión) puede conectar carpetas de proyectos y aprobar comandos.
 
 Los tableros se guardan en `aflow.db`. Los archivos adjuntos y las imágenes generadas se guardan en `files` e `images`, junto a la base. Al arrancar de forma manual se usa `data` en la carpeta de la aplicación. En el inicio automático se usa `~/.local/share/agentic-flow/data`. Detén el servidor antes de copiar la carpeta completa para hacer una copia de seguridad. Los Mac añadidos guardan además [copias diarias](#copias-de-seguridad-y-restauración). Si dos servidores intentan usar la misma carpeta de datos, el segundo no arranca.
 
@@ -651,22 +718,36 @@ Grok CLI carece del nivel de razonamiento «Máximo». Si el modelo tampoco admi
 ## Conectar agentes
 <!-- section: 에이전트 연결 -->
 
-Con el servidor en marcha, abre **? → Comprobar conexiones → Registrar** o añade MCP con los comandos siguientes. Los archivos de configuración MCP por proyecto se administran en cada equipo y quedan fuera del repositorio.
+Con el servidor en marcha, pulsa **Registrar** en **Ajustes → Conexiones** o en **? → Comprobar conexiones**. Se conectan a la vez las herramientas MCP y la habilidad. En Terminal, usa el siguiente comando. Si vas a conectar otro Mac, ejecútalo en el Terminal de ese Mac.
 
-| Agente | Archivo de configuración | Skill |
+```sh
+anthill setup
+```
+
+| Comando | Qué hace |
+|---|---|
+| `anthill setup` | Registra Codex, Claude Code y Grok Build. Usa `--host codex` para elegir un cliente, `--dry-run` para ver los cambios previstos o `--remove` para quitar el registro. |
+| `anthill doctor` | Muestra el estado del servidor, los registros y las habilidades sin cambiar nada. |
+| `anthill open [board-id]` | Abre la aplicación. |
+| `anthill confirm open` | Abre el registro de [dispositivos de aprobación](#dispositivos-de-aprobación) durante 15 minutos. |
+| `anthill version` | Muestra la versión. |
+
+`bin/aflow-deploy` y `bin/aflow-machine join` instalan el comando `anthill` en `~/.local/bin`. También se instala al actualizar desde la aplicación a la versión 1.9.0 o posterior. Si no lo encuentras, ejecuta `bin/anthill` desde el repositorio. Se mantienen las otras configuraciones y las habilidades que hayas creado. Se sustituyen los registros de Anthill cuyo ejecutable ya no existe.
+
+| Agente | Dónde se registra | Habilidad |
 |---|---|---|
-| Claude Code | `.mcp.json` | `.claude/skills/agentic-flow` |
-| Codex | `.codex/config.toml` en un proyecto de confianza | `.agents/skills/agentic-flow` |
+| Codex | Configuración de usuario. Por proyecto, `.codex/config.toml` si es de confianza | `~/.agents/skills/agentic-flow` |
+| Claude Code | Configuración de usuario. Por proyecto, `.mcp.json` | `~/.claude/skills/agentic-flow` |
+| Grok Build | Configuración de usuario | `~/.agents/skills/agentic-flow` |
 
 Para una conexión directa, configura `./scripts/aflow-mcp` como comando stdio. `AFLOW_URL` usa por defecto `http://127.0.0.1:4848` y `AFLOW_ACTOR` usa `agent`. Ambas variables son opcionales. En un Mac añadido, el MCP registrado desde ese Mac trabaja con los tableros del servidor vinculado. Si defines `AFLOW_URL`, se usa esa dirección.
 
 Configura `AFLOW_LOCALE` en el entorno del cliente MCP para elegir el idioma de sus mensajes y solicitudes. Los valores admitidos son `ko`, `en`, `ja`, `zh-Hans`, `zh-Hant`, `es` y `fr`. Si el valor falta o no es válido, se usa `ko`. Esta elección es independiente del idioma de la aplicación y del idioma de Terminal.
 
-Para usar MCP también desde otras carpetas, regístralo una sola vez a nivel de usuario. Para quitarlo, usa `mcp remove agentic-flow` en la CLI correspondiente.
-
 ```sh
 claude mcp add --scope user agentic-flow -e AFLOW_ACTOR=claude -- "$PWD/scripts/aflow-mcp"
 codex mcp add agentic-flow --env AFLOW_ACTOR=codex -- "$PWD/scripts/aflow-mcp"
+grok mcp add --scope user -e AFLOW_ACTOR=grok agentic-flow -- "$PWD/scripts/aflow-mcp"
 ```
 
 Puedes pedirle al agente, por ejemplo:
@@ -674,11 +755,13 @@ Puedes pedirle al agente, por ejemplo:
 - «Dibuja en Anthill un flujo para preparar una reunión».
 - «Ejecuta el flujo de preparación de la reunión en Anthill».
 - «Revisa el nodo que tengo seleccionado en la pantalla».
+- «Dibújame esta estructura en Anthill».
+- «Veamos este tablero juntos».
 - «Ponte a la escucha para responder al chat web».
 
 `flow_focus` lee la selección del navegador y `flow_get` consulta su contexto. Envía como comentario las propuestas que quieras revisar. Para editar directamente, usa `flow_edit`. Para escuchar el chat, selecciona la respuesta manual en la web y llama repetidamente a `assistant_wait`. Si el cliente limita la duración de las llamadas MCP, especifica un `timeout_s` inferior a ese límite.
 
-Al ejecutar el tablero, Anthill invoca `codex exec` o `claude -p` en cada paso de agente. Los pasos de agente se ejecutan en un entorno aislado de solo lectura. La CLI solo recibe las variables de entorno necesarias para autenticarse. Solo el [propietario](#iniciar-sesión) puede aprobar los comandos del ordenador.
+Al iniciar una ejecución en **Ejecutar**, Anthill invoca directamente `codex exec` o `claude -p` en los pasos de agente correspondientes. El [propietario](#iniciar-sesión) debe [confirmar su identidad](#dispositivos-de-aprobación) para aprobar los comandos del ordenador. Los pasos de agente se ejecutan en un entorno aislado de solo lectura. La CLI solo recibe las variables de entorno necesarias para autenticarse.
 
 El nodo activo y la pestaña **Ejecutar** muestran la actividad que comunica la CLI, como el razonamiento, las búsquedas web y sus términos, la lectura o la redacción. Esa información se muestra mientras dura la ejecución y no se guarda. El brillo del nodo activo se ajusta entre 0 y 200 % en **Ajustes** y se guarda en el navegador. Las animaciones usan componentes con licencia MIT. [thinking-orbs](https://libraries.dev/orbs) · [Thinking Orbs](https://21st.dev/@yogesharc/components/thinking-orbs) para el estado de conexión · [border-beam](https://libraries.dev/beam) · [metal-fx](https://libraries.dev/metal).
 
@@ -709,7 +792,7 @@ El modelo decide la escena y el motor genera la imagen (`packages/core/src/cards
 
 En los nodos de agente y de decisión mediante un modelo puedes configurar `model`, `effort` y `skills`. Para `skills`, usa los nombres que aparecen en `GET /api/skills`. Los pasos MCP manuales y los adaptadores automáticos reciben las mismas rutas de skills.
 
-En un paso `task`, una persona revisa y aprueba la línea de comandos, incluso si un agente creó el paso e inició el flujo. Si eliges **Permitir siempre este comando**, Anthill permite la misma línea en ejecuciones posteriores. Si cambian los valores de entrada y con ellos el comando, vuelve a pedir aprobación. Puedes revocar un permiso en **Ejecutar → Comandos permitidos siempre**. Los comandos marcados como **Acciones externas** requieren aprobación cada vez.
+En un paso de comando (`task`), el propietario revisa la línea de comandos y [confirma su identidad](#dispositivos-de-aprobación) para aprobarla, sea quien sea el autor del paso. Si un agente modifica e inicia el flujo, los comandos esperan la aprobación. Si eliges **Permitir siempre este comando**, Anthill permite la misma línea en ejecuciones posteriores. Si cambian los valores de entrada y con ellos el comando, vuelve a pedir aprobación. Puedes revocar un permiso en **Ejecutar → Comandos permitidos siempre**. Los comandos marcados como **Acción externa (requiere aprobación)** no se pueden permitir siempre y requieren aprobación cada vez.
 
 ## Adjuntar y descargar archivos
 <!-- section: 파일 넣고 받기 -->
@@ -771,7 +854,7 @@ Si cambias o quitas un valor del nodo, el resultado se actualiza al momento. La 
 <!-- section: 개발 -->
 
 ```sh
-npm test           # Pruebas de core, server, web y mcp
+npm test           # Pruebas de core, server, web, mcp y cli
 npm run typecheck  # Comprobación de tipos en todos los paquetes
 npm run dev:web    # Servidor de desarrollo de la interfaz (5173)
 ```

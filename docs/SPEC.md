@@ -75,6 +75,7 @@ import는 `import { ... } from '@aflow/core'`.
 - nodes(flow_id, id, json) / edges(flow_id, id, json) — FlowNode·FlowEdge를 JSON으로 저장해도 된다.
 - oplog(flow_id, rev, actor, ops_json, ts) — 모든 편집 연산 기록(감사·되감기용).
 - oplog_effects(flow_id, rev, effects_json) — 노드 삭제나 그룹 종류 변경으로 생긴 연쇄 편집을 기록한다. 제안 충돌 검사에 사용한다.
+- oplog_sources(flow_id, rev, source, talk) — 화면이 아닌 손님이나 프로그램이 한 편집과 그 대화를 기록한다. 함께 보는 대화에 사람의 편집만 알리는 데 쓴다.
 - threads(id, flow_id, json) — Thread 전체를 JSON으로 저장해도 된다.
 - assistant_messages(flow_id, id, json, created_at) — 어시스턴트 대화와 제안 상태를 저장한다. 플로우를 삭제하면 대화도 삭제한다.
 - runs(id, flow_id, flow_rev, status, inputs_json, snapshot_json, created_by, created_at, updated_at)
@@ -87,6 +88,9 @@ import는 `import { ... } from '@aflow/core'`.
 - board_places(flow_id, machine_id) — 서버가 아닌 Mac이 맡은 보드.
 - runs_away(run_id, machine_id, order_json, stop_by, over, ended) — 다른 Mac이 가진 실행. `ended`는 그 Mac에서 몇 번째로 끝났는지다.
 - taken(run_id, kept, allowed_json, ended), machine_self(key, json) — 더한 Mac의 자료에만 있다. 받은 실행과 서버가 저장했다고 답한 번호, 이 Mac의 번호와 끝난 실행의 수를 남긴다.
+- confirm_devices — 승인 기기의 이름, 종류, 공개 열쇠, 더한 때와 마지막으로 쓴 때. 비밀 열쇠는 그 Mac의 Secure Enclave나 휴대폰에만 있다.
+- confirm_state(key, json) — 서버 번호와 첫 등록을 받는 마감 시각.
+- talks(id, program, created_at, opened_at), sketches(flow_id, talk_id, at, summary, kept_at) — 대화와 그 대화가 그린 임시 보드. `kept_at`이 있으면 일반 보드다.
 - fold_boundaries — 보드마다 그룹을 접은 때를 남긴다. 접기 전의 대화를 서브마린에 보내지 않는 데 쓴다.
 - 첫 실행 때 보드를 넣지 않는다. 화면이 새 보드와 따라 해보기를 권한다.
 
@@ -94,7 +98,7 @@ import는 `import { ... } from '@aflow/core'`.
 
 플로우·편집
 - `GET /api/flows` → `{flows: Flow[]}`
-- `POST /api/flows` body `{title, mode?: 'agentic'|'concept'}` → `{doc: FlowDoc}`. 기본 `agentic`은 시작·끝과 선 1개를 생성한다. `concept`은 제목이 '주제'인 `draft` 노드 하나를 생성한다.
+- `POST /api/flows` body `{title, mode?: 'agentic'|'concept', sketch?: boolean|string, summary?}` → `{doc: FlowDoc, url}`. `sketch`가 참이면 `X-Anthill-Talk`의 대화 그림으로 만든다. 대화 번호를 직접 줄 수도 있다. 번호를 모르면 409와 최근 대화 다섯(`recent`)을 반환한다. `summary`는 한 줄에 200자까지다. `url`은 요청이 온 주소의 보드 링크다. 기본 `agentic`은 시작·끝과 선 1개를 생성한다. `concept`은 제목이 '주제'인 `draft` 노드 하나를 생성한다.
 - `GET /api/flows/:id` → `{doc: FlowDoc, threads: Thread[], lint: LintResult, expected_links?}`. `expected_links`는 링크가 있는 보드를 주인이나 에이전트가 읽을 때만 담는다. 실행을 시작할 때 그대로 보낸다.
 - `DELETE /api/flows/:id` (사람 또는 개인 보드 창) → `{ok:true}`
 - `GET /api/flows/:id/links?with=<flowId>` (주인 또는 로그인한 화면) → `{boards, quotedBy}`. `boards`는 이 보드가 링크한 보드를 여러 겹까지 모은 것이다. 볼 수 없으면 `null`이다. 각 보드는 `{title, rev, version, doc, runDoc?}`이다. `version`은 원본에서 나눈 브레인스토밍 상태의 번호다. `runDoc`은 실행할 문서가 `doc`과 다를 때만 담는다. `with`를 주면 그 보드도 함께 담는다. `quotedBy`는 이 보드를 링크한 보드이며, 직접 링크했으면 `direct`가 참이다. 편집자에게는 주지 않는다.
@@ -128,7 +132,7 @@ import는 `import { ... } from '@aflow/core'`.
 | `GET /api/models` | | `{harnesses: {codex, claude, grok}, efforts, gateway}`를 반환한다. 각 하네스에 `models: [{id, label}]`이 있다. Codex의 `source`는 목록을 준 곳이며 `cli`, `opencodex`, `default` 가운데 하나다. `gateway`는 사용자가 고른 연결 방식(`cli` 또는 `opencodex`)이고 `PUT /api/settings`의 `gateway`로 바꾼다. `installed`는 이 Mac에 프로그램이 있는지 알린다. OpenCodex 목록은 5초, CLI 목록은 10분 캐시한다. OpenCodex가 꺼져 있으면 Codex CLI의 목록을 반환한다. 아무 데서도 받지 못하면 빈 목록과 `default`를 반환한다. |
 | `GET /api/settings` | | `{assistant, favorites?, composer, imageEngine, mentions}`를 반환한다. `mentions`는 `{Codex, Claude}`마다 `{model, effort}`이고 @로 불렀을 때 답하는 모델이다. `composer`는 ‘AI 다듬기’와 ‘구성하기’를 맡는 모델, `imageEngine`은 새로 구성하는 단계의 기본 이미지 엔진이다. |
 | `GET /api/engines` | | `{grok: {installed, ready}}`를 반환한다. 5초 캐시한다. |
-| `GET /api/connections[?again=1]`, `POST /api/connections` | `{agent: 'codex' 또는 'claude'}` | `{codex, claude, grok, proxy, models}`의 설치·로그인·등록 상태와 모델 수를 반환한다. `again=1`은 모델 목록도 새로 읽는다. POST는 등록 항목이 없을 때만 MCP를 등록한다. 공유를 켠 서버에서는 POST가 409이고, GET이 초대 키를 넣어 직접 실행할 명령을 \`byHand\`로 준다. CLI가 출력한 원문은 응답에 넣지 않는다. |
+| `GET /api/connections[?again=1]`, `POST /api/connections` | `{agent: 'codex', 'claude' 또는 'grok'}` | `{codex, claude, grok, proxy, models}`의 설치·로그인·등록 상태와 모델 수를 반환한다. 하네스마다 `tools`는 MCP 등록 상태이고 `skill`은 `none`, `ready`, `old`, `other` 가운데 하나다. `other`는 사용자가 직접 넣은 것이다. `again=1`은 모델 목록도 새로 읽는다. POST는 MCP와 스킬을 함께 등록한다. 등록 항목이 없거나, 이 앱의 등록인데 실행 파일이 사라졌을 때만 쓴다. 직접 넣은 것은 바꾸지 않는다. 실패하면 앞의 등록을 되돌린다. 공유를 켠 서버에서는 POST가 409이고, GET이 초대 키를 넣어 직접 실행할 명령을 `byHand`로 준다. 키 자리는 `YOUR_KEY`다. CLI가 출력한 원문은 응답에 넣지 않는다. |
 | `GET /api/update`, `POST /api/update/check`, `POST /api/update/restart` | restart는 `{commit, stop_runs?}` | 로그인한 화면이나 주인 권한을 요구한다. `{state, version?, ready?, checkedAt?, error?, running}`을 반환한다. `state`는 `off`, `latest`, `preparing`, `ready`, `custom`, `failed`, `returned` 가운데 하나다. `commit`은 화면에 보인 `ready.commit`이다. 그사이 바뀌었으면 409를 돌려준다. 단계가 돌고 있으면 `stop_runs: true` 없이는 restart에 409를 돌려준다. 저장소 주소는 돌려주지 않는다. |
 | `PUT /api/settings` | `{assistant?, favorites?, composer?, imageEngine?, mentions?}` | 로그인한 화면이나 주인 권한을 요구한다. SQLite `settings`에 저장하고 갱신된 설정을 반환한다. |
 | `GET /api/skills` | | `{skills: [{name, description, path, source}]}`를 반환한다. 목록을 30초 캐시한다. |
@@ -169,7 +173,7 @@ import는 `import { ... } from '@aflow/core'`.
 - `GET /api/runs/:rid/images/:name` → 그 실행에서 만든 이미지나 클립. 노드의 `makes: {kind: images|cards|video, ratio, engine, style?}`가 있는 단계의 출력은 `{answer, made: CardDeck}`이고, `made.items[].image`가 파일 이름이다. `makes: {kind: table|choices|slides|page|files, style?}`이면 출력은 `{answer, made: Work}`다(`packages/core/src/works.ts`). `each: true`인 에이전트 단계는 앞 단계 결과의 항목마다 따로 묻고 결과를 모은다. 목록이 없으면 단계가 실패한다.
 - `POST /api/runs/:rid/next` body `{agent?: AgentName}` → `{packet: StepPacket}` 또는 `{packet:null, status: Run['status'], waiting: [{node_id, status, reason?}]}`. 조건이 맞는 첫 'ready' 단계를 claim한다(lease 기본 900초, 노드 timeout_s 사용). agent 인자가 있으면 그 agent 또는 'manual' 담당 단계만 준다. 인자가 없으면 아무 agent 단계나 준다. 승인 대기 항목에는 `reason: '사람 승인 대기'`를 붙인다. 지정한 포트가 있으면 `StepPacket.ports`에 `inputs`와 `outputs` 배열을 담는다.
 - `POST /api/runs/:rid/steps/:node_id/submit` body `{lease_token, submission_id, output?, outcome?, error?}` → `{accepted: boolean, reason?, run}`. lease_token이 현재 임대와 다르면 409. 같은 제출을 재전송할 때만 `submission_id`를 재사용한다. 새 제출에는 임대 토큰과 별개의 무작위 ID를 쓴다. 서버는 제출 ID를 중복 판정용 저장소에만 둔다. 기존 이벤트의 제출 ID도 제거한다. 서버는 제출 오류에서 임대 토큰을 가리고, 토큰이 담긴 출력과 분기 결과는 거절한다. agent 단계는 `validate(output_schema, output)`, decision(규칙 없음) 단계는 outcome이 outcomes 안에 있어야 한다. error가 있으면 실패 시도로 기록하고 retry_max 안이면 다시 ready.
-- `POST /api/runs/:rid/approvals/:node_id/decide` (사람 전용) body `{decision:'approved'|'rejected', visit, args_hash, always_allow?: boolean}` → `{run}`. 트랜잭션 안에서 현재 대기 승인과 `visit`, `args_hash`를 대조한다. 하나라도 다르면 409. `always_allow: true`는 `none` 또는 effects를 생략한 명령을 승인할 때 허용한다.
+- `POST /api/runs/:rid/approvals/:node_id/decide` (사람 전용) body `{decision:'approved'|'rejected', visit, args_hash, always_allow?: boolean}` → `{run}`. 트랜잭션 안에서 현재 대기 승인과 `visit`, `args_hash`를 대조한다. 하나라도 다르면 409. `always_allow: true`는 `none` 또는 effects를 생략한 명령을 승인할 때 허용한다. 명령을 승인하려면 [본인 확인](#본인-확인)이 필요하다.
 - `GET /api/flows/:id/trusted` (사람 전용) → `{trusted: TrustedCommand[]}`. 각 항목에 `flow_id`, `node_id`, `command_hash`, `argv`, `cwd`, `identity`를 반환한다. 과거 형식의 항목에는 `identity`가 없다. 사람은 과거 항목도 조회하고 해제할 수 있다.
 - `DELETE /api/flows/:id/trusted/:node_id/:command_hash` (사람 전용) → `{ok: true}`. 이후 실행에는 해당 신뢰를 적용하지 않는다.
 - `POST /api/runs/:rid/steps/:node_id/confirm` (사람 전용) body `{result:'done'|'failed', visit, note?}` → needs_check 단계를 사람이 정리한다. 트랜잭션에서 현재 방문과 일치하는지 확인한다. 다르면 409. 이미 취소되거나 실패한 실행은 기존 실행 상태를 유지한다.
@@ -179,9 +183,9 @@ import는 `import { ... } from '@aflow/core'`.
 - 실행 상태가 바뀔 때마다 같은 flow 구독자에게 `{type:'run', run: RunDetail}` 방송.
 
 공유와 그 밖의 경로
-- `GET|POST|DELETE /api/flows/:id/room`: 공유 상태 읽기, 켜기, 중지. 켜기와 중지는 주인 전용이다. 중지하면 그 보드의 초대 키를 모두 취소한다.
+- `GET|POST|DELETE /api/flows/:id/room`: 공유 상태 읽기, 켜기, 중지. 켜기와 중지는 주인 전용이다. 켤 때마다 [본인 확인](#본인-확인)을 한다. 이미 켜져 있으면 묻지 않는다. 중지하면 그 보드의 초대 키를 모두 취소한다.
 - `DELETE /api/sharing` (주인 전용): 공유 중인 보드가 없을 때 서버를 개인 모드로 되돌린다. 있으면 409. 남은 초대 키를 모두 폐기하고 열린 WebSocket을 다시 연결하게 한다.
-- `POST /api/flows/:id/room/members`, `DELETE /api/flows/:id/room/members/:member` (주인 전용): 초대 키 발급과 취소.
+- `POST /api/flows/:id/room/members`, `DELETE /api/flows/:id/room/members/:member` (주인 전용): 초대 키 발급과 취소. 발급할 때마다 [본인 확인](#본인-확인)을 한다.
 - `GET|POST /api/flows/:id/room/chat`, `POST /api/flows/:id/room/ask`: 채팅과 모델 답변 요청.
 - `POST /api/node-add`, `POST /api/quick-edit`: 빠른 추가와 수정. 초대 키로 보낼 때 `base_rev`가 없으면 400과 이유를 반환한다.
 - `POST /api/flows/:id/plan`, `POST /api/flows/:id/outline`: 구성하기와 구조로 펼치기.
@@ -192,6 +196,41 @@ import는 `import { ... } from '@aflow/core'`.
 - `GET /api/submarine/voice/state`, `POST /api/submarine/voice/start|:id/audio|:id/cancel`: 이 Mac 안의 음성 인식.
 - `POST /api/flows/:id/submarine/talk/open|alive|say|close`: 이어지는 대화. 동의한 창이 모델 이름을 함께 보낸다.
 - `/api/projects`, `/api/recap` (주인 전용): Mac 폴더 연결, 운영 규칙, 작업 지도.
+
+#### 본인 확인
+
+주인만 쓴다. `packages/server/src/confirm.ts`, `touch.ts`, `webauthn.ts`가 맡는다. 서버의 로그인만으로는 명령을 승인할 수 없다.
+
+- 확인이 필요한 요청은 403과 `confirm`을 반환한다. 승인 기기가 없으면 `{needs: 'device'}`, 있으면 `ConfirmAsk`(`{id, about, until, challenge, ways}`)다. 화면은 기기에서 답을 받은 뒤 같은 요청을 `X-Anthill-Confirm: <id>`와 함께 다시 보낸다.
+- 물음은 6분 가고 한 번만 쓴다. 로그인, 무엇을 승인하는지(`about`), 요청의 내용에 묶인다. 하나라도 다르면 새로 묻는다.
+- 매번 묻는 일은 명령 승인, 항상 허용, 자동화의 미리 허용, 공유 시작, 초대 키 발급, 승인 기기 더하기와 빼기다. 명령을 거절할 때는 묻지 않는다.
+- 손님이 결과를 승인한 자동화 실행에서는 미리 허용한 단계도 주인에게 다시 묻는다. 이 일을 모르는 1.9.0 전의 실행 Mac에서는 손님의 결과 승인을 409로 거절한다. 손님이 승인하면 실행 Mac에 적어 둔 그 실행의 미리 허용도 비운다. 그 뒤 1.9.0 전으로 내려간 Mac도 다시 묻는다.
+- 결과 승인과 needs_check 확인은 화면 표로 받는다. 응답 머리글 `X-Anthill-Pass`로 받은 표를 화면이 페이지 메모리에만 두고 뒤의 요청에 보낸다. 12시간 가고 로그아웃하면 끝난다. 승인 기기가 없으면 묻지 않는다.
+
+| 요청 | 본문 | 응답과 조건 |
+|---|---|---|
+| `GET /api/confirm` | | `{devices, add, open_until?, here?, passkey}`를 반환한다. `add`는 `first`, `known`, `closed` 가운데 하나다. `here`는 이 화면이 열린 Mac이다. |
+| `POST /api/confirm/asks/:id/mac`, `.../passkey` | `{device}`, 패스키 서명 | 앞은 고른 Mac에 Touch ID 창을 띄우고 답을 기다린다. 화면이 연결을 끊으면 창을 닫는다. |
+| `DELETE /api/confirm/asks/:id` | | 물음을 거둔다. |
+| `POST /api/confirm/devices` | `{kind: 'mac'}` 또는 `{kind: 'passkey', name}` | Mac은 창을 띄워 등록을 마친다. 패스키는 `{creation}`을 주고 `POST /api/confirm/devices/finish`에서 마친다. |
+| `DELETE /api/confirm/devices/:id` | | 기기를 뺀다. |
+
+- 실패는 `{error, code}`다. `code`는 `busy`, `paused`, `cancelled`, `timeout`, `tools`, `enclave`, `old`, `missing`, `failed` 가운데 하나다.
+- 첫 기기는 서버 Mac에서 언제든 등록한다. 서버를 처음 켠 뒤 15분 동안은 전부터 연결된 다른 Mac에서도 된다. 서버 Mac에서 `anthill confirm open`을 실행하면 15분 동안 Mac이나 휴대폰 한 대를 더할 수 있다. 그 밖에는 등록한 기기로 확인한다.
+- Mac의 열쇠는 Secure Enclave에 있고 사람이 확인해야 서명한다. 서명하는 글은 `ConfirmText`의 JSON이다. 창의 글은 그 Mac이 서명할 글에서 직접 만든다. 손잡이는 `<데이터>/touch/key.json`에 두고 백업하지 않는다. 다시 등록할 때는 서버가 받아들일 때까지 앞의 열쇠도 남긴다.
+- 패스키는 tailnet 주소로 연 화면에서만 만들고 쓴다. 사용자 확인(UV)이 있는 ES256만 받는다.
+- 같은 macOS 사용자로 도는 프로그램이 코드나 데이터베이스를 바꾸는 것은 막지 못한다.
+
+#### 대화 그림과 함께 보기
+
+대화 번호는 `codex:`, `claude:`, `grok:`으로 시작한다. MCP와 `anthill watch`가 `X-Anthill-Talk`로 보낸다.
+
+- `GET /api/flows`는 편집자가 아니면 `talks: TalkView[]`도 준다. 보관하지 않은 그림을 대화별로 묶은 목록이다. 30일 동안 열지 않은 묶음은 `folded`가 참이다.
+- `POST /api/sketches/:flow/keep` `{project_id?}`: 일반 보드로 바꾼다. 프로젝트에 넣거나 고정하거나 일반 보드가 링크해도 바뀐다. 바꾸기 전에는 실행, 자동화, 공유, 폴더 연결이 409다.
+- `DELETE /api/talks/:id?pages=<보드 ID,...>`: 그 대화의 그림 가운데 `pages`에 적은 것만 지운다. `pages`가 없으면 400이다. 보관한 보드는 지우지 않는다.
+- `POST /api/follow` `{flow_id}`, `DELETE /api/follow`: 요청한 대화의 함께 보기를 켜고 끈다. 대화 하나는 한 보드만 본다.
+- `DELETE /api/flows/:id/followers/:talk`: 화면의 그만 보기.
+- `GET|POST /api/offers` `{on}`: 대화가 먼저 그림을 권할지 정한다. 기본은 켜짐이다.
 
 ### 1.3 실행기 규칙(서버가 강제)
 
@@ -253,6 +292,9 @@ CLI 응답 스키마는 `{reply, summary, questions, ops_json}`이다. `ops_json
 - 어시스턴트 메시지가 추가되거나 바뀌면 `{type:'assistant', messages}`로 해당 메시지를 방송한다. 대화를 비우면 빈 배열을 방송한다.
 - 더한 Mac이 켜지거나 꺼지거나 맡은 보드가 바뀌면 `{type:'machines_changed'}`를 방송한다.
 - 더한 Mac은 `/machine`에 `Authorization: Bearer <키>`로 연결한다. 키를 모르면 401, 접속을 허용하지 않으면 403, 키를 찾다가 잠시 실패하면 503이다. 주고받는 말은 `packages/core/src/machines.ts`의 `FromMachine`과 `ToMachine`이다. 받은 Mac은 서버가 `kept`로 답하기 전에는 첫 단계를 시작하지 않는다.
+- 함께 보는 대화는 `{type:'hello', flow_id, actor, observer: true, follow: true, talk, rev?, visit?}`로 시작한다. 서버는 대화가 어느 장을 보는 동안마다 번호를 붙이고 `snapshot`의 `visit`에 싣는다. 다시 연결할 때 마지막으로 본 보드, `rev`, `visit`을 보내면 그 뒤의 편집을 누가 했는지와 함께 `{type:'missed', edits}`로 500건씩 보내고, 이어서 `snapshot`을 보낸다. `snapshot`을 받으면 `{type:'seen', visit}`으로 답하고, 서버는 그보다 앞의 장을 버린다. 보지 못한 장은 마지막 열 장까지만 남긴다. 사람에게 알렸으면 `{type:'told', flow_id}`를 보낸다.
+- 화면은 `{type:'followers', followers}`로 함께 보는 대화를 안다. 대화가 다른 장으로 옮기면 그 대화에 `{type:'follow_moved', flow_id}`를, 그만 보면 `{type:'follow_ended'}`를 보낸다. 연결이 끊긴 사이에 옮겼으면 앞의 장을 떠날 때까지의 편집부터 차례로 보낸다. 장마다 `follow_moved`, 옮겨 온 때의 `snapshot`, `missed`, 떠난 때나 지금의 `snapshot`을 보낸다. 끊긴 사이에 그만 보기를 눌렀으면 다시 연결할 때 알린다.
+- `ops` 방송의 `from`은 `screen`, `guest`, `program` 가운데 하나다. `talk`은 고친 대화다. 편집자에게는 둘 다 주지 않는다. 받는 쪽은 `packages/core/src/flowChange.ts`로 뜻이 바뀐 편집만 가린다.
 - `{type:'presence', cursor, selection}` → 다른 구독자에게 `{type:'presence', actor, color, cursor, selection}` 방송. 연결이 끊기면 `left`.
 
 ## 2. 웹 편집기 (packages/web)
@@ -283,9 +325,17 @@ stdio MCP는 로그인 토큰 없이 HTTP API를 호출한다. `list_themes`는 
 
 `flow_focus(flow_id?)`는 브라우저에서 열린 플로우와 선택 대상을 반환한다. `flow_get`은 문서의 리비전과 노드의 `model`, `effort`, `skills`를 포함한다. 바로 편집하려면 `flow_edit(flow_id, ops, base_rev?)`를 호출한다. `flow_apply_ops`도 같은 동작을 한다. 검토할 수정안은 열린 주석에 `thread_propose`로 제출한다.
 
+도구는 24개다. `board_sync`에 `follow: true`를 넣으면 함께 보기를 켜고, 대화가 돌릴 명령(`follow.run`)을 준다. `flow_create`의 `sketch`와 `summary`는 대화 그림을 만든다. `flow_list`는 대화 그림에 `sketch: {talk, mine}`을 붙인다. 대화 번호는 프로그램이 주는 환경 변수와 요청 정보에서 읽고, 찾지 못하면 만들지 않는다.
+
+Claude Code와 Grok은 `anthill watch`의 출력을 읽고 이야기를 시작한다. Codex는 MCP가 `codex queue`로 알린다. 알림에는 보드 ID와 리비전, 바뀐 항목의 ID만 담는다. 마지막 편집에서 5초 뒤에 모아 알리고, 편집이 이어지면 1분에 한 번 알린다. 되돌린 편집, 위치·크기·색·접기만 바꾼 편집, 프로그램이 한 편집은 알리지 않는다. 공유를 켠 서버에서는 쓰지 않는다.
+
 `assistant_pending(flow_id?)`로 수동 요청을 즉시 조회한다. 듣기 모드는 `assistant_wait(flow_id?, timeout_s?)`를 반복 호출한다. 기본 대기는 45초이며 최대 600초다. `assistant_reply(flow_id, message_id, body, questions?, ops?, summary?, base_rev?)`로 웹 채팅에 답한다. 제안을 제출할 때 읽은 문서의 `doc.flow.rev`를 `base_rev`로 보낸다. `assistant_read(flow_id)`로 대화와 진행 상태를 읽는다.
+
+### 3.1 anthill 명령 (packages/cli)
+
+`bin/anthill`이 실행한다. `setup`은 Codex, Claude Code, Grok Build에 MCP와 스킬을 등록한다(`--host`, `--dry-run`, `--remove`). `doctor`는 읽기만 한다. `open [보드 ID]`는 화면을 연다. `confirm open`은 서버 Mac에서 승인 기기 등록을 15분 동안 연다. `watch`는 함께 보기의 변화를 한 줄씩 낸다. 등록을 읽고 쓰는 코드는 서버와 함께 `packages/server/src/hosts.ts`를 쓴다.
 
 ## 4. 완료 판정
 
-- `npm test`(core·server·web) 통과, `npm run typecheck` 통과, `npm run build` 통과.
+- `npm test`(core·server·web·mcp·cli) 통과, `npm run typecheck` 통과, `npm run build` 통과.
 - 임시 포트 서버와 stdio MCP E2E: 예제 플로우를 실행해 next/submit → decision 자동 → approval 대기 → 사람 승인 → task(echo) 실행 → completed. 거절 경로는 register를 실행하지 않고 completed.

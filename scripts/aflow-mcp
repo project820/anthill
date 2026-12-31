@@ -18,9 +18,10 @@ pick_node() {
   fi
   return 1
 }
+INSTALL="$DIR"
 # Conversations name the folder that bin/aflow-deploy fills. Their tools come from the version that is open.
 if [ "$DIR" = "$HOME/.local/share/agentic-flow/app" ] && read -r now _ 2>/dev/null < "$DIR/../update/current"; then
-  case "$now" in *[!0-9a-f]*|"") ;; *) [ -f "$DIR/../update/versions/$now/packages/mcp/src/main.ts" ] && DIR="$(cd "$DIR/../update/versions/$now" && pwd)" ;; esac
+  case "$now" in *[!0-9a-f]*|"") ;; *) [ -f "$DIR/../update/versions/$now/packages/mcp/src/main.ts" ] && { [ "${1:-}" != --anthill ] || [ -f "$DIR/../update/versions/$now/packages/cli/src/main.ts" ]; } && DIR="$(cd "$DIR/../update/versions/$now" && pwd)" ;; esac
 fi
 NODE="$(pick_node)" || exit 1
 if [ -z "${AFLOW_URL+x}" ] && [ -f "$HOME/.config/agentic-flow/machine.json" ]; then
@@ -30,6 +31,13 @@ if [ -z "${AFLOW_URL+x}" ] && [ -f "$HOME/.config/agentic-flow/machine.json" ]; 
 fi
 export AFLOW_PROJECT="${AFLOW_PROJECT:-$PWD}"
 cd "$DIR" || exit 1
+if [ "${1:-}" = --anthill ]; then
+  shift
+  if [ -z "${AFLOW_LOCALE+x}" ] && command -v aflow_install_locale >/dev/null 2>&1; then
+    export AFLOW_LOCALE="$(aflow_install_locale)"
+  fi
+  exec "$NODE" --disable-warning=ExperimentalWarning --import tsx packages/cli/src/main.ts "$INSTALL" "$@"
+fi
 case "$(basename "$0")" in
   aflow-server) exec "$NODE" --disable-warning=ExperimentalWarning --import tsx packages/server/src/main.ts ;;
   *) exec "$NODE" --disable-warning=ExperimentalWarning --import tsx packages/mcp/src/main.ts ;;

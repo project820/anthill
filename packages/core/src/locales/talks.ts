@@ -1,0 +1,68 @@
+export default {
+  '임시 그림입니다. 먼저 ‘보관’을 눌러 주세요.': [
+    'This is a temporary sketch. Select Keep first.',
+    '一時的な図です。先に「保存」を押してください。',
+    '这是临时草图。请先点“保留”。',
+    '這是暫存的草圖。請先點「保留」。',
+    'Es un boceto temporal. Pulsa «Conservar» primero.',
+    'Ce croquis est temporaire. Sélectionnez d’abord « Conserver ».',
+  ],
+  '대화 번호를 확인해 주세요.': [
+    'Check the conversation ID.', '会話 ID を確認してください。', '请检查对话 ID。', '請檢查對話 ID。',
+    'Comprueba el ID de la conversación.', 'Vérifiez l’identifiant de la conversation.',
+  ],
+  '대화 번호가 없습니다. 최근 대화 그림에서 골라 주세요.': [
+    'No conversation ID. Choose a recent sketchbook.',
+    '会話 ID がありません。最近のスケッチブックから選んでください。',
+    '没有对话 ID。请从最近的草图本中选择。', '沒有對話 ID。請從最近的草圖本中選擇。',
+    'Falta el ID de la conversación. Elige un cuaderno de bocetos reciente.',
+    'Identifiant de conversation manquant. Choisissez un carnet de croquis récent.',
+  ],
+  '요약은 한 줄에 200자까지 쓸 수 있습니다.': [
+    'Use one line of up to 200 characters for the summary.',
+    '要約は 1 行で 200 文字以内にしてください。', '摘要限一行，最多 200 个字符。', '摘要限一行，最多 200 個字元。',
+    'Escribe el resumen en una línea de hasta 200 caracteres.', 'Limitez le résumé à une ligne de 200 caractères maximum.',
+  ],
+  '그림을 먼저 권할지 선택해 주세요.': [
+    'Choose whether to suggest a sketch.', '図を提案するかどうかを選んでください。',
+    '请选择是否主动提议画图。', '請選擇是否主動提議畫圖。',
+    'Elige si se debe proponer un boceto.', 'Choisissez si un croquis doit être proposé.',
+  ],
+  'board_sync로 읽고, 뜻을 말하고, 진행할지 물으세요': [
+    'Read with board_sync, explain what changed and ask whether to proceed',
+    'board_sync で読み、変更の意味を伝え、進めてよいか尋ねてください',
+    '用 board_sync 读取，说明改动的含义，并询问是否继续',
+    '用 board_sync 讀取，說明變更的意義，並詢問是否繼續',
+    'Lee con board_sync, explica el cambio y pregunta si debes continuar',
+    'Lisez avec board_sync, expliquez le changement et demandez s’il faut continuer',
+  ],
+  'follow를 켜면 보드가 바뀔 때 알려 준다. follow.run은 Monitor로 실행한다.': [
+    'Enable follow for board changes. Run follow.run with Monitor.',
+    'follow を有効にするとボードの変更が届く。follow.run は Monitor で実行する。',
+    '开启 follow 可收到看板更改通知。用 Monitor 运行 follow.run。',
+    '開啟 follow 可收到看板變更通知。用 Monitor 執行 follow.run。',
+    'Activa follow para recibir cambios del tablero. Ejecuta follow.run con Monitor.',
+    'Activez follow pour suivre les changements du tableau. Lancez follow.run avec Monitor.',
+  ],
+  'sketch에 true나 대화 번호를 넣으면 임시 그림을 만든다. summary는 한 줄에 200자까지 쓴다.': [
+    'Set sketch to true or a conversation ID to create a temporary sketch. Keep summary to one line of at most 200 characters.',
+    'sketch に true または会話 ID を指定して一時的な図を作る。summary は 1 行で 200 文字以内。',
+    '将 sketch 设为 true 或对话 ID 来创建临时草图。summary 限一行，最多 200 个字符。',
+    '將 sketch 設為 true 或對話 ID 來建立暫存草圖。summary 限一行，最多 200 個字元。',
+    'Usa true o un ID de conversación en sketch para crear un boceto temporal. Limita summary a una línea de 200 caracteres.',
+    'Utilisez true ou un identifiant de conversation pour sketch afin de créer un croquis temporaire. Limitez summary à une ligne de 200 caractères.',
+  ],
+  'Anthill로 그리자고 먼저 권하지 않는다.': [
+    'Do not offer to draw in Anthill unprompted.', 'Anthill で図を描くことを自分から提案しない。',
+    '不要主动提议用 Anthill 画图。', '不要主動提議用 Anthill 畫圖。',
+    'No propongas dibujar en Anthill por iniciativa propia.', 'Ne proposez pas spontanément de dessiner dans Anthill.',
+  ],
+  'Anthill은 일의 흐름을 그려 사용자와 함께 보는 보드다. 요소가 넷 이상이고 갈래, 순서, 의존 관계가 얽혀 글로 따라가기 어려울 때만 “Anthill로 그려서 보여 드릴까요?”라고 한 번 묻는다. 거절하면 그 대화에서 다시 묻지 않는다. 단순한 목록이나 짧은 수정에는 묻지 않는다. 허락하면 flow_create에 sketch: true를 넣어 그리고 주소를 준다. 같은 대화의 다음 장은 다시 묻지 않는다.': [
+    'Anthill is a board for drawing workflows and viewing them with the user. Only for four or more elements whose branches, order or dependencies are hard to follow in text, ask once “Shall I show you a diagram in Anthill?” Never ask again in that conversation if declined. Skip simple lists and small edits. If accepted, draw with flow_create using sketch: true and give the URL. Do not ask again for later pages in this conversation.',
+    'Anthill は仕事の流れを描いてユーザーと一緒に見るボード。要素が 4 つ以上あり、分岐、順序、依存関係が複雑で文章では追いにくい場合に限り「Anthill で図にしてお見せしましょうか？」と一度だけ尋ねる。断られたらその会話では再度尋ねない。簡単な一覧や短い修正では尋ねない。許可されたら flow_create に sketch: true を指定して描き、URL を渡す。同じ会話の次のページでは再度尋ねない。',
+    'Anthill 是与用户一起查看工作流程图的看板。仅当有四个以上（含四个）元素且分支、顺序或依赖关系复杂，文字难以说明时，问一次“要我用 Anthill 画图给您看吗？”若被拒绝，本次对话不再问。简单列表或小改动无需询问。同意后，用 flow_create 和 sketch: true 画图并给出网址。同一对话后续页面不再问。',
+    'Anthill 是畫出工作流程與使用者一起查看的看板。只有在至少四個元素且分支、順序或相依關係複雜，文字難以說明時，問一次「要我用 Anthill 畫圖給您看嗎？」若被拒絕，本次對話不再問。簡單清單或小修改無需詢問。同意後，用 flow_create 和 sketch: true 畫圖並提供網址。同一對話後續頁面不再問。',
+    'Anthill es un tablero para dibujar flujos de trabajo y verlos con el usuario. Solo si hay cuatro o más elementos con ramas, orden o dependencias difíciles de seguir por escrito, pregunta una vez «¿Te lo dibujo en Anthill?». Si lo rechaza, no insistas en esa conversación. Omite listas sencillas y cambios breves. Si acepta, dibuja con flow_create y sketch: true y comparte la URL. No vuelvas a preguntar para las siguientes páginas de esa conversación.',
+    'Anthill est un tableau où dessiner des processus et les voir ensemble. Pour au moins quatre éléments dont les branches, l’ordre ou les dépendances sont difficiles à suivre par écrit, demandez une fois « Voulez-vous un schéma dans Anthill ? ». En cas de refus, ne redemandez rien dans cette conversation. Évitez les listes simples et retouches. Si accepté, dessinez avec flow_create et sketch: true et donnez l’URL. Ne redemandez pas pour les pages suivantes de cette conversation.',
+  ],
+} as const;

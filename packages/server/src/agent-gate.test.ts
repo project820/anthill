@@ -1,3 +1,4 @@
+import { confirmedFetch, fakeTouch } from './confirm.fixture.ts';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -24,13 +25,13 @@ function cake(id = 'f_cake', nodes = [node('take', 'draft', { title: '케이크 
 async function fixture(t: TestContext, { on = true, docs = [cake(), cake('f_other', [node('x', 'note')])], submarineCheckMs }: { on?: boolean; docs?: FlowDoc[]; submarineCheckMs?: number } = {}) {
   const dataDir = await mkdtemp(join(tmpdir(), 'aflow-gate-'));
   seed(dataDir, ...docs);
-  const open = (submarine = on) => createApp({ listModels: async () => [], dataDir, humanToken: 'test-token', submarine, submarineCheckMs });
+  const open = (submarine = on) => createApp({ touch: fakeTouch, listModels: async () => [], dataDir, humanToken: 'test-token', submarine, submarineCheckMs });
   let app = open(), origin = await app.listen(0, '127.0.0.1');
   const token = guestToken(dataDir);
   t.after(async () => { await app.close(); await rm(dataDir, { recursive: true, force: true }); });
   /** screen: the headers a browser sends for a page of this server in which somebody signed in. */
   async function request(path: string, body?: unknown, { screen = true, method = body === undefined ? 'GET' : 'POST', headers = {} as Record<string, string> } = {}) {
-    const response = await fetch(origin + '/api' + path, { method, body: body === undefined ? undefined : JSON.stringify(body),
+    const response = await confirmedFetch(origin + '/api' + path, { method, body: body === undefined ? undefined : JSON.stringify(body),
       headers: { 'content-type': 'application/json', ...(screen && { ...screenAt(origin), 'x-human-token': token }), ...headers } });
     return { status: response.status, json: await response.json() };
   }

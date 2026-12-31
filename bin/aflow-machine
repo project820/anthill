@@ -174,7 +174,7 @@ case "${1:-}" in
     for try in {1..40}; do
       while IFS= read -r line; do
         case "$line" in
-          *서버에\ 연결했습니다*) print -r -- "$(machine_notice "${line#* }")"; exit 0 ;;
+          *서버에\ 연결했습니다*) print -r -- "$(machine_notice "${line#* }")"; "$DEST/app/bin/anthill" --install-link || true; exit 0 ;;
           *'이 Mac을 확인할 수 없습니다'*|*'허용하지 않습니다'*|*'거절했습니다'*|*'연결 설정'*) answer="${line#* }"; break 2 ;;
           *'연결하지 못했습니다'*) answer="${line#* }" ;;
         esac

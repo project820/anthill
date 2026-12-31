@@ -1,3 +1,4 @@
+import { phoneFetch, phoneOrigin } from './confirm.fixture.ts';
 import assert from 'node:assert/strict';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
@@ -27,14 +28,15 @@ async function server(t: TestContext, held: string, send: Partial<FlowNode> = { 
   let child: ChildProcess | undefined, base = '';
   const open = async () => {
     child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', '--import', 'tsx', main], { stdio: ['ignore', 'pipe', 'inherit'], env: {
-      HOME: folder, TMPDIR: process.env.TMPDIR, PATH: [bin, process.env.PATH].join(delimiter), AFLOW_DATA: join(folder, 'data'), AFLOW_PORT: '0', AFLOW_HUMAN_TOKEN: key, AFLOW_UPDATE: '0', AFLOW_SUBMARINE: '0', AFLOW_OPENCODEX_URL: 'http://127.0.0.1:1/v1' } });
+      HOME: folder, TMPDIR: process.env.TMPDIR, PATH: [bin, process.env.PATH].join(delimiter), AFLOW_DATA: join(folder, 'data'), AFLOW_TAILNET_ORIGIN: phoneOrigin, AFLOW_PORT: '0', AFLOW_HUMAN_TOKEN: key, AFLOW_UPDATE: '0', AFLOW_SUBMARINE: '0', AFLOW_OPENCODEX_URL: 'http://127.0.0.1:1/v1' } });
     for await (const line of child.stdout!) { const found = /http:\/\/\S+/.exec(String(line)); if (found) { base = found[0]; break; } }
   };
   const kill = async (how: NodeJS.Signals = 'SIGKILL') => { if (!child || child.exitCode !== null || child.signalCode) return; const gone = once(child, 'exit'); child.kill(how); await gone; };
   await open();
   t.after(async () => { await kill(); writeFileSync(hold, ''); await new Promise((done) => setTimeout(done, 100)); await rm(folder, { recursive: true, force: true }); });
+  const confirmed = phoneFetch(join(folder, 'data'), key);
   const ask = async <T>(path: string, body?: unknown, as: Record<string, string> = { 'x-human-token': key }) => {
-    const response = await fetch(base + '/api' + path, { method: body === undefined ? 'GET' : 'POST', headers: { 'content-type': 'application/json', ...as }, ...(body !== undefined && { body: JSON.stringify(body) }) });
+    const response = await confirmed(base + '/api' + path, { method: body === undefined ? 'GET' : 'POST', headers: { 'content-type': 'application/json', ...as }, ...(body !== undefined && { body: JSON.stringify(body) }) });
     return { status: response.status, data: await response.json() as T };
   };
   const lines = (path: string) => readFileSync(path, 'utf8').split('\n').filter(Boolean);

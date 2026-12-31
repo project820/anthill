@@ -4,7 +4,7 @@ import { createReadStream, createWriteStream } from 'node:fs';
 import { mkdir, rename, rm, stat } from 'node:fs/promises';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { isIP } from 'node:net';
-import { hostname } from 'node:os';
+import { hostname, networkInterfaces } from 'node:os';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { isAutomationMessage, tr, machineProblemSources, type AppLocale, type AutomationMessage, MACHINE_PROTOCOL, MOST_FILE_BYTES, SERVER, newId, type AgentName, type FileRef, type FlowDoc, type FromMachine, type MachineBoard, type MachineForm, type MachinesReply, type MachineView, type Run, type RunDetail,
@@ -15,7 +15,7 @@ import { WebSocket, WebSocketServer } from 'ws';
 import { ApiError, errorMessage, object, text } from './errors.ts';
 import type { FileStore } from './files.ts';
 import type { MachineRow, RunAway } from './machine-store.ts';
-import type { Store } from './store.ts';
+import { guestLooked, type Store } from './store.ts';
 
 /*
  * The other Macs of this person that run boards for this server. Each opens one line from its side and keeps it.
@@ -26,6 +26,7 @@ interface Line {
   socket: WebSocket;
   ip?: string;
   runLanguage?: boolean;
+  touch?: boolean;
   alive: boolean;
   told: string;
   asks: Map<number, { locale: AppLocale; done: (value: unknown) => void; fail: (error: Error) => void }>;
@@ -34,6 +35,8 @@ interface Line {
 interface Options {
   now: () => number;
   joins?: (request: IncomingMessage) => { ok: true; } | { ok: false, reason: string; };
+  /** Stands in for the network addresses of this Mac. */
+  addresses?: () => string[];
   files: FileStore;
   imagesDir: string;
   /** Whether Codex goes through OpenCodex. Each Mac has its own. */
@@ -98,6 +101,7 @@ function tailnetIp(value: string | string[] | undefined) {
   // A single address is enough; a forwarded chain does not identify a device here.
   if (family === 6 && /^fd7a:115c:a1e0:/i.test(ip) && !ip.includes('%')) return new URL('http://[' + ip + ']').hostname;
 }
+const ownAddresses = () => Object.values(networkInterfaces()).flatMap((all) => all!.map(({ address }) => address));
 
 async function joinBody(request: IncomingMessage) {
   const parts: Buffer[] = [];
@@ -163,6 +167,10 @@ export class Machines {
     return row;
   }
   private nameOf(id: string) { return this.rows.get(id)?.name ?? tr(requestLocale(), '뺀 Mac'); }
+  touchLine(id: string) {
+    const line = this.lines.get(id);
+    return line?.touch && line.socket.readyState === WebSocket.OPEN ? line : undefined;
+  }
   online(id: string) { return this.lines.has(id); }
 
   // ---------------- which board runs where ----------------
@@ -229,6 +237,7 @@ export class Machines {
     if (forwarded === undefined && addressOf(request.socket.remoteAddress ?? '') === '127.0.0.1') return SERVER;
     const ip = tailnetIp(forwarded);
     if (!ip) return;
+    if ((this.options.addresses ?? ownAddresses)().some((address) => tailnetIp(address) === ip)) return SERVER;
     const matches = [...this.lines.values()].filter((line) => line.ip === ip);
     if (matches.length === 1) return matches[0].id;
   }
@@ -383,7 +392,11 @@ export class Machines {
   allow(runId: string, allowed: Record<string, string>) {
     const away = this.rows.away(runId);
     const line = away && this.lines.get(away.machine_id);
-    if (away && !away.over && line) this.send(line, { type: 'allowed', id: runId, allowed: this.reportOnly(line, away) ? {} : allowed });
+    if (away && !away.over && line) this.send(line, { type: 'allowed', id: runId, allowed: this.reportOnly(line, away) ? {} : this.stillAllowed(runId, allowed)! });
+  }
+  /** After a guest looked, what was allowed ahead asks again. A Mac before 1.9 does not know that, so every Mac hears that nothing is allowed. */
+  private stillAllowed(runId: string, allowed?: Record<string, string>) {
+    return allowed && guestLooked(this.store.run(runId)) ? {} : allowed;
   }
 
   /** The board is gone, and so is what its Mac kept of it. One that is away learns it from the list of its boards. */
@@ -391,6 +404,21 @@ export class Machines {
     if (id) { this.to(id, { type: 'forget', flow_id: flowId }); this.boardsChanged(); }
     // Nobody will tell of its runs any more, whichever Mac had them.
     for (const [machine, owes] of this.owes) for (const run of [...owes.keys()]) if (!this.has(run) && this.paid(machine, run, Infinity)) this.options.came();
+  }
+
+  checkRun(runId: string) {
+    const away = this.rows.away(runId);
+    if (!away) return;
+    if (away.over) throw new ApiError(409, '이미 끝난 실행입니다.');
+    const line = this.lines.get(away.machine_id);
+    if (!line || line.socket.readyState !== WebSocket.OPEN) throw this.away(away.machine_id);
+    if (this.reportOnly(line, away)) throw machineError(409, { source: updateMac });
+  }
+
+  /** A Mac before 1.9 goes on as soon as a guest approved, before it could hear anything. So there a guest cannot approve in an automation. */
+  checkGuest(runId: string) {
+    const away = this.rows.away(runId), line = away && this.lines.get(away.machine_id);
+    if (line && !line.touch && (this.store.run(runId)?.run.automated || this.options.allowedOf(runId))) throw machineError(409, { source: updateMac });
   }
 
   /** Asks the Mac that has the run. Its news of what came of it is here before the answer. */
@@ -496,10 +524,11 @@ export class Machines {
     // What was begun is written down in one folder. Another one with the same key knows nothing of it, and would begin it again.
     if (row.instance && row.instance !== hello.instance) return refuse(machineProblemSources.otherInstance);
     line.runLanguage = hello.runLanguage === true;
+    line.touch = hello.touch === true;
     const has = new Map(hello.runs.map(({ id, v }) => [id, v]));
     const going = new Map<string, ReplayOrder>(this.rows.going(line.id).map(away => {
       const { run_id, order } = away;
-      const allowed = this.options.allowedOf(run_id);
+      const allowed = this.stillAllowed(run_id, this.options.allowedOf(run_id));
       // Before there was an automated flag, only automation orders carried allowed, even when it was empty.
       const legacyAutomation = !order.run.automated && (order.allowed !== undefined || allowed !== undefined);
       return [run_id, { ...away, order: { ...order, allowed }, legacyAutomation }];

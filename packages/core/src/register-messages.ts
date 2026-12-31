@@ -1,3 +1,7 @@
+import packApprovalUi from './locales/approval-ui.ts';
+import packConfirm from './locales/confirm.ts';
+import packTalks from './locales/talks.ts';
+import packAgentKit from './locales/agent-kit.ts';
 import packApi from './locales/api.ts';
 import packAppearance from './locales/appearance.ts';
 import packAssist from './locales/assist.ts';
@@ -30,6 +34,7 @@ import packProjects from './locales/projects.ts';
 import packRun from './locales/run.ts';
 import packRun160 from './locales/run160.ts';
 import packSetup from './locales/setup.ts';
+import packSketchbook from './locales/sketchbook.ts';
 import packSpeech from './locales/speech.ts';
 import packSpeechChange from './locales/speech-change.ts';
 import packSpeechExtra from './locales/speech-extra.ts';
@@ -41,6 +46,10 @@ import packLabels from './locales/labels.ts';
 import { registerCatalogs, type Messages } from './messages.ts';
 
 export const catalogs: readonly Messages[] = [
+  packTalks,
+  packAgentKit,
+  packConfirm,
+  packApprovalUi,
   packApi,
   packAppearance,
   packAssist,
@@ -73,6 +82,7 @@ export const catalogs: readonly Messages[] = [
   packRun,
   packRun160,
   packSetup,
+  packSketchbook,
   packSpeech,
   packSpeechChange,
   packSpeechExtra,

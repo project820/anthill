@@ -1,3 +1,4 @@
+import { confirmedFetch, fakeTouch } from './confirm.fixture.ts';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { chmodSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
@@ -88,14 +89,14 @@ export async function pair(t: TestContext, docs: FlowDoc[], more: Partial<Machin
   let time = Date.parse('2026-12-30T07:00:00+09:00');
   const now = () => time, logs: string[] = [];
   const opened = async () => {
-    const app = createApp({ dataDir, humanToken: owner, now, listModels: async () => [], executables: { claude: here.claude }, activityHome: folder, projectDir: folder, openCodexUrl: 'http://127.0.0.1:1/v1', pushFetch: async () => assert.fail(),
+    const app = createApp({ touch: fakeTouch, dataDir, humanToken: owner, now, listModels: async () => [], executables: { claude: here.claude }, activityHome: folder, projectDir: folder, openCodexUrl: 'http://127.0.0.1:1/v1', pushFetch: async () => assert.fail(),
       ...(tailnetUsers && { tailnetOrigin: 'https://board.example.ts.net', tailnetUsers, owners: ['owner@example.com'], mac: { tailscale: async () => [] } }) });
     way.leads(await app.listen(await listenTest()));
     return app;
   };
   let app = await opened(), machine: Machine | undefined, key = '';
   const start = (set: Partial<MachineOptions> = {}) => {
-    machine = new Machine({ server: way.url, key, dataDir: macDir, now, listModels: async () => [], executables: { claude: mac.claude }, activityHome: folder, openCodexUrl: 'http://127.0.0.1:1/v1', hardware: 'first', aloneMs: 60_000, againMs: [20, 100], log: (line) => logs.push(line), ...more, ...set });
+    machine = new Machine({ touch: fakeTouch, server: way.url, key, dataDir: macDir, now, listModels: async () => [], executables: { claude: mac.claude }, activityHome: folder, openCodexUrl: 'http://127.0.0.1:1/v1', hardware: 'first', aloneMs: 60_000, againMs: [20, 100], log: (line) => logs.push(line), ...more, ...set });
     machine.start();
     return machine;
   };
@@ -104,7 +105,7 @@ export async function pair(t: TestContext, docs: FlowDoc[], more: Partial<Machin
   // People and programs reach the server by a way of their own.
   const at = () => 'http://127.0.0.1:' + (app.server.address() as { port: number }).port;
   const ask = async <T>(path: string, body?: unknown, method = body === undefined ? 'GET' : 'POST', status = 200) => {
-    const response = await fetch(at() + '/api' + path, { method, headers: { 'content-type': 'application/json', 'x-human-token': owner, 'x-actor': 'me' }, ...(body !== undefined && { body: JSON.stringify(body) }) });
+    const response = await confirmedFetch(at() + '/api' + path, { method, headers: { 'content-type': 'application/json', 'x-human-token': owner, 'x-actor': 'me' }, ...(body !== undefined && { body: JSON.stringify(body) }) });
     const data = await response.json() as T & { error?: string };
     assert.equal(response.status, status, method + ' ' + path + ': ' + (data.error ?? ''));
     return data;

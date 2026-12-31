@@ -66,7 +66,7 @@ export interface MachineBoard { flow_id: string; folder?: string }
 
 export type FromMachine =
   /** runs: those that go on there, and those whose end the server has not kept. */
-  | { type: 'hello'; protocol: number; runLanguage?: true; instance: string; host: string; form?: MachineForm; runs: { id: string; v: number }[] }
+  | { type: 'hello'; protocol: number; runLanguage?: true; touch?: true; instance: string; host: string; form?: MachineForm; runs: { id: string; v: number }[] }
   /** What it can work with. Asking the programs takes a while, so it comes after the hello. */
   | { type: 'has'; skills: SkillInfo[]; models: unknown }
   | { type: 'news'; news: RunNews }

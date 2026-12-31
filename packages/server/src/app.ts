@@ -1,4 +1,8 @@
+import { requestFrom, withSource } from './talk.ts';
+import { sketchOf, talkRoutes } from './talks.ts';
 import '../../core/src/register-messages.ts';
+import { Confirm, checkStep, decision as checkDecision, type Confirmation, type Sure } from './confirm.ts';
+import type { TouchHelper } from './touch.ts';
 import { RoomAccess, localRoom, ownerOnly, type Principal } from './room-access.ts';
 import { Accounts, tailnetPerson, type AsksMac } from './accounts.ts';
 import { Google } from './google.ts';
@@ -14,7 +18,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { extname, join, resolve, sep } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
-import { tr, isAppLocale, localeTag, AGENT_NAMES, GATEWAYS, SERVER, IMAGE_ENGINES, brainChoice, isWork, lint, type FlowDoc, type AgentName, type AgentReceipt, type AssistantSettings, type FlowMode, type MentionModels, type ModelChoice, type RunDetail, type ServerMsg, type Account, type Door, type SignedIn } from '@aflow/core';
+import { tr, confirmLabel, isAppLocale, localeTag, AGENT_NAMES, GATEWAYS, SERVER, IMAGE_ENGINES, brainChoice, isWork, lint, type FlowDoc, type AgentName, type AgentReceipt, type AssistantSettings, type FlowMode, type MentionModels, type ModelChoice, type RunDetail, type ServerMsg, type Account, type Door, type SignedIn } from '@aflow/core';
 import { BoardLinks } from './board-links.ts';
 import { Assistant } from './assistant.ts';
 import { Automations } from './automations.ts';
@@ -78,6 +82,9 @@ interface Options {
   webDir?: string;
   /** Lets a program in as the owner. updates.ts and tests give it. */
   humanToken?: string;
+  touch?: TouchHelper;
+  /** Stands in for the network addresses of this Mac. */
+  addresses?: () => string[];
   /** The emails of the owners. Without them it is the account of this Mac. */
   owners?: string[];
   /** The service that asks Google who somebody is. 0 leaves Google out. */
@@ -130,6 +137,8 @@ interface Options {
 }
 
 interface RequestContext {
+  confirmation: Confirmation;
+  sure: Sure;
   user: Principal;
   desktop: boolean;
   params: string[];
@@ -140,7 +149,7 @@ interface RequestContext {
   signal: AbortSignal;
 }
 
-interface Route {
+export interface Route {
   method: string;
   pattern: RegExp;
   /** Takes the body as it comes. */
@@ -339,7 +348,7 @@ export function createApp(options: Options = {}) {
   const lock = lockDataDirectory(dataDir);
   let store: Store;
   try {
-    store = new Store(join(dataDir, 'aflow.db'));
+    store = new Store(join(dataDir, 'aflow.db'), now);
     try {
       store.transaction(() => {
         store.migrateConceptBoards();
@@ -386,7 +395,7 @@ export function createApp(options: Options = {}) {
    */
   const isScreen = (request: IncomingMessage) => !laboratory && ('x-anthill-desktop' in request.headers ||
     fromTailnet(request, tailnet) && ['origin', 'sec-fetch-site', 'sec-fetch-dest'].some((name) => name in request.headers));
-  const realtime = new Realtime();
+  const realtime = new Realtime(now);
   const denied = () => laboratory ? deniedBoards(store) : new Set<string>();
   const links = new BoardLinks(store);
   const linksChanged = (id: string) => {
@@ -396,7 +405,7 @@ export function createApp(options: Options = {}) {
     lint(user.role !== 'editor' && doc.nodes.some(node => node.link) ? links.run(doc, denied()) : doc, requestLocale());
   const imagesDir = join(dataDir, 'images'), files = new FileStore(join(dataDir, 'files'));
   const machines: Machines = new Machines(store, {
-    now, files, imagesDir, opencodex: () => gateway() === 'opencodex', changed: () => { realtime.machinesChanged(); realtime.automationsChanged(); }, came: () => { if (!laboratory) void automations.look(); },
+    now, addresses: options.addresses, files, imagesDir, opencodex: () => gateway() === 'opencodex', changed: () => { realtime.machinesChanged(); realtime.automationsChanged(); }, came: () => { if (!laboratory) void automations.look(); },
     onRun: (run) => ranOn(run), onDoing: (flowId, step) => broadcast(flowId, { type: 'doing', ...step }), onActivity: () => realtime.projectsChanged(), joins, allowedOf: (id) => automations.allowedOf(id),
     backup: backupFrom(store, dataDir),
   });
@@ -407,6 +416,8 @@ export function createApp(options: Options = {}) {
       links.record(id, message.ops);
       linksChanged(id);
       talk?.edited(id);
+      // A quoted page is temporary no longer. Other screens still list it as one.
+      if (message.ops.some(op => op.op === 'node.add' ? op.node.link : op.op === 'node.update' && op.set.link)) realtime.projectsChanged();
     }
     if (message.type === 'brain') linksChanged(id);
   };
@@ -428,6 +439,7 @@ export function createApp(options: Options = {}) {
 
   /** The board as it runs now, with what it links to. Throws when nobody was asked to do anything on it. */
   const runnable = (id: string, expectedLinks?: Record<string, unknown>) => {
+    store.talks.keptOnly(id);
     const doc = editing.doc(id), snapshot = links.run(doc, denied(), expectedLinks);
     if (doc.flow.mode === 'concept' && !snapshot.nodes.some(isWork)) {
       const checks = lint(snapshot, requestLocale());
@@ -438,11 +450,25 @@ export function createApp(options: Options = {}) {
     return snapshot;
   };
   const push = laboratory ? undefined : store.push({ keyFile: join(dataDir, 'push-key.pem'), now, fetch: options.pushFetch });
-  const automations: Automations = new Automations(store, runner, { now, snapshot: (id) => runnable(id), changed: () => realtime.automationsChanged(), tell: (news) => push?.tell(news), quiet: (tag) => push?.quiet(tag) });
+  const confirm = laboratory ? undefined : new Confirm(dataDir, now, machines, (name, added) => {
+    realtime.machinesChanged();
+    const source = added ? '승인 기기가 더해졌습니다. {0}' : '승인 기기를 뺐습니다. {0}';
+    push?.tell({ title: 'Anthill', body: tr('ko', source, name), bodyText: { source, values: [name] }, url: '/', tag: randomUUID() });
+  }, options.touch);
+  const automations: Automations = new Automations(store, runner, { now, serverName: () => machines.serverName(), snapshot: (id) => runnable(id), changed: () => realtime.automationsChanged(), tell: (news) => push?.tell(news), quiet: (tag) => push?.quiet(tag) });
 
   const routes: Route[] = [];
   const route = (method: string, pattern: RegExp, handle: Route['handle'], human: Route['human'] = false, raw = false) =>
     routes.push({ method, pattern, human, handle, raw });
+
+  if (confirm) {
+    route('GET', /^\/confirm$/, ({ confirmation }) => confirm.state(confirmation), true);
+    route('POST', /^\/confirm\/asks\/([^/]+)\/(mac|passkey)$/, ({ params: [id, kind], confirmation, body }) => confirm.answer(confirmation, id, kind, body), true);
+    route('DELETE', /^\/confirm\/asks\/([^/]+)$/, ({ params: [id], confirmation }) => confirm.withdraw(confirmation, id), true);
+    route('POST', /^\/confirm\/devices$/, ({ confirmation, body }) => confirm.add(confirmation, body), true);
+    route('POST', /^\/confirm\/devices\/finish$/, ({ confirmation, body }) => confirm.finish(confirmation, body), true);
+    route('DELETE', /^\/confirm\/devices\/([^/]+)$/, ({ params: [id], confirmation }) => confirm.remove(confirmation, id), true);
+  }
   const voiceDir = join(dataDir, 'submarine-voice');
   /** Writes the final words where it was set up. Apple's are used without it and whenever it fails. */
   const speech = listening ? options.speechModels ?? (northpole && new NorthpoleRegistry({ ...northpole, dir: voiceDir, start: northpoleVoice })) : undefined;
@@ -611,9 +637,11 @@ export function createApp(options: Options = {}) {
     const state = desktop ? localRoom() : access.state(id,user);
     return user.role === 'editor' && links.has(id) ? { ...state, linked_work: links.work(editing.doc(id), denied()) } : state;
   });
-  route('POST',/^\/flows\/([^/]+)\/room$/,({params:[id],user})=>{
-    store.flowHeader(id);
+  route('POST',/^\/flows\/([^/]+)\/room$/,({params:[id],user,sure})=>{
+    const board=store.flowHeader(id);
+    store.talks.keptOnly(id);
     if(!store.rooms.enabled(id)){
+      sure({kind:'share',flow:id,board:confirmLabel(board.title)},board.title);
       access.enable(id);
       submarine?.leave(id);
       realtime.secure();
@@ -636,8 +664,15 @@ export function createApp(options: Options = {}) {
     realtime.reopen();
     return {ok:true};
   },true);
-  route('POST',/^\/flows\/([^/]+)\/room\/members$/,({params:[id],body})=>{
-    const result=access.issue(id,body.name);
+  route('POST',/^\/flows\/([^/]+)\/room\/members$/,({params:[id],body,sure})=>{
+    if(!store.rooms.enabled(id))throw new ApiError(409,'먼저 협업을 켜세요.');
+    const name=text(body.name,'name').trim().normalize('NFC');
+    if(!/^[\p{L}\p{N}_-][\p{L}\p{M}\p{N}_-]{0,23}$/u.test(name) || /^(소유자|나|owner|agent|manual|codex|claude|grok|agy|antigravity)$/i.test(name))
+      throw new ApiError(400,'예약어를 제외한 문자, 숫자, 밑줄, 붙임표로 24자 이내의 이름을 입력하세요.');
+    if(confirm!.invited(id,name))throw new ApiError(409,'이미 사용한 이름입니다. 다른 이름을 입력하세요.');
+    const board=store.flowHeader(id);
+    sure({kind:'invite',flow:id,board:confirmLabel(board.title),name},board.title);
+    const result=access.issue(id,name);
     broadcast(id,{type:'room_changed'});
     return result;
   },true);
@@ -769,7 +804,7 @@ export function createApp(options: Options = {}) {
   }, 'board');
   route('POST', /^\/connections$/, async ({ request, body }) => {
     const agent = agentFrom(body.agent);
-    if (agent !== 'codex' && agent !== 'claude') throw new ApiError(400, 'Codex나 Claude를 고르세요.');
+    if (agent !== 'codex' && agent !== 'claude' && agent !== 'grok') throw new ApiError(400, 'Codex, Claude 또는 Grok을 고르세요.');
     looked = undefined;
     return register(agent, reach(request));
   }, 'board');
@@ -812,6 +847,7 @@ export function createApp(options: Options = {}) {
   route('GET', /^\/flows$/, ({user,desktop}) => {
     const hidden=denied();
     return {flows:store.flows().filter(f=>!hidden.has(f.id)&&(user.role!=='editor'||f.id===user.flow)),
+      ...(user.role!=='editor' && {talks:store.talks.views(hidden)}),
       viewer:{role:user.role,actor:access.actor(user,''),...(desktop && {desktop:true}),...(user.role!=='editor' && user.account && {account:user.account})} };
   });
   const shelf = new Shelf(store, () => realtime.projectsChanged());
@@ -842,7 +878,9 @@ export function createApp(options: Options = {}) {
   },true);
   route('POST', /^\/recap$/, ({ body }) => ({ entry: projects.saveRecap(body.path, body.entry) }), true);
   route('POST', /^\/projects$/, async ({body})=>{
-    const id=text(body.flow_id,'flow_id'), machine=machineIn(body.machine), path=body.path===null ? null : await projects.at(body.path,machine);
+    const id=text(body.flow_id,'flow_id');
+    if (body.path !== null) store.talks.keptOnly(id);
+    const machine=machineIn(body.machine), path=body.path===null ? null : await projects.at(body.path,machine);
     editing.doc(id);
     return projects.update(id,path,body.primary===true,body.path!==null,machine);
   },true);
@@ -859,14 +897,24 @@ export function createApp(options: Options = {}) {
     quickAdd(editingFor(context), () => realtime.participants(store), context.actor, quickTarget(context), context.user.role==='editor'));
   route('POST', /^\/quick-edit$/, (context) =>
     quickEdit(editingFor(context), () => realtime.participants(store), context.actor, quickTarget(context), context.user.role==='editor'));
-  route('POST', /^\/flows$/, ({ body }) => {
-    const doc = editing.create(text(body.title, 'title'), flowModeFrom(body.mode), body.starter, choiceOf(assistantSettings()).agent);
+  route('POST', /^\/flows$/, ({ body, request }) => {
+    const sketch = sketchOf(body,store,denied());
+    const doc = editing.newDocument(text(body.title, 'title'), flowModeFrom(body.mode), body.starter, choiceOf(assistantSettings()).agent);
+    store.transaction(() => {
+      store.saveDoc(doc);
+      if (sketch) store.talks.add(doc.flow.id, sketch.talk, sketch.summary);
+    });
     links.record(doc.flow.id);
     linksChanged(doc.flow.id);
-    return { doc };
+    if (sketch && sketch.talk === requestFrom()?.talk) realtime.follow(sketch.talk, doc, true);
+    // The lists of the windows that are open show it at once, wherever it was drawn.
+    realtime.projectsChanged();
+    const origin = fromTailnet(request,tailnet) ? tailnet!.at.origin : 'http://' + request.headers.host;
+    return { doc, url: origin + '/?board=' + encodeURIComponent(doc.flow.id) };
   });
   route('GET', /^\/flows\/([^/]+)$/, ({ params: [id], user }) => {
     const doc = editing.doc(id);
+    if (requestFrom()?.from === 'screen') store.talks.opened(id);
     // Sent back with a run, so that an original that changed since is not run unseen.
     const versions = user.role !== 'editor' && doc.nodes.some(node => node.link) && links.versions(doc, denied());
     return { doc, threads: store.threads(id), lint: boardLint(doc, user), ...(versions && { expected_links: versions }) };
@@ -874,7 +922,7 @@ export function createApp(options: Options = {}) {
   route('GET', /^\/flows\/([^/]+)\/links$/, ({ params: [id], query }) =>
     links.list(editing.doc(id), query.get('with'), denied()), 'board');
   /** Whoever may empty a board may also throw it away. An editor who was invited may not. */
-  route('DELETE', /^\/flows\/([^/]+)$/, ({ params: [id], user }) => {
+  function deleteFlow(id:string, user:Principal) {
     editing.doc(id);
     // Links to folders on this Mac are the owner's to undo.
     if (user.role !== 'owner' && store.setting('projects')?.some((link) => link.flow_id === id))
@@ -893,7 +941,9 @@ export function createApp(options: Options = {}) {
     realtime.dropFlow(id);
     submarine?.leave(id);
     return { ok: true };
-  }, 'board');
+  }
+  route('DELETE', /^\/flows\/([^/]+)$/, ({params:[id], user}) => deleteFlow(id,user), 'board');
+  talkRoutes(route, store, shelf, realtime, deleteFlow);
   route('POST', /^\/flows\/([^/]+)\/ops$/, ({ params: [id], actor, body, user }) => {
     const rev = body.base_rev === undefined ? undefined : integer(body.base_rev, 'base_rev');
     if (body.require_current === true && editing.doc(id).flow.rev !== rev)
@@ -994,7 +1044,7 @@ export function createApp(options: Options = {}) {
       lease_token: text(body.lease_token, 'lease_token'), submission_id: text(body.submission_id, 'submission_id'),
       output: body.output, outcome: optionalText(body.outcome, 'outcome'), error: optionalText(body.error, 'error'),
     }));
-  route('POST', /^\/runs\/([^/]+)\/approvals\/([^/]+)\/decide$/, async ({ params: [id, node], actor, body, user }) => {
+  route('POST', /^\/runs\/([^/]+)\/approvals\/([^/]+)\/decide$/, async ({ params: [id, node], actor, body, user, sure }) => {
     const { decision, args_hash, visit, always_allow, note } = body;
     if (decision !== 'approved' && decision !== 'rejected') throw new ApiError(400, '승인 결정이 올바르지 않습니다.');
     if (always_allow !== undefined && typeof always_allow !== 'boolean') throw new ApiError(400, 'always_allow는 참 또는 거짓이어야 합니다.');
@@ -1002,12 +1052,16 @@ export function createApp(options: Options = {}) {
     if (user.role !== 'owner' && (always_allow || runner.isCommand(id, node))) throw ownerOnly();
     const said = optionalText(note, 'note');
     if (said && said.length > 4000) throw new ApiError(400, '하고 싶은 말은 4,000자까지 적을 수 있습니다.');
-    return { run: await runner.decide(id, node, actor, decision, text(args_hash, 'args_hash'), integer(visit, 'visit'), always_allow, said, user.role !== 'owner') };
+    const hash = text(args_hash, 'args_hash'), at = integer(visit, 'visit');
+    if (user.role === 'owner') checkDecision(runner.get(id), node, at, hash, decision === 'approved', always_allow === true, machines, sure);
+    return { run: await runner.decide(id, node, actor, decision, hash, at, always_allow, said, user.role !== 'owner') };
   }, 'board');
-  route('POST', /^\/runs\/([^/]+)\/steps\/([^/]+)\/confirm$/, async ({ params: [id, node], actor, body }) => {
+  route('POST', /^\/runs\/([^/]+)\/steps\/([^/]+)\/confirm$/, async ({ params: [id, node], actor, body, sure }) => {
     const { result, note, visit } = body;
     if (result !== 'done' && result !== 'failed') throw new ApiError(400, '확인 결과가 올바르지 않습니다.');
-    return { run: await runner.confirm(id, node, actor, result, integer(visit, 'visit'), optionalText(note, 'note')) };
+    const at = integer(visit, 'visit'), message = optionalText(note, 'note');
+    checkStep(runner.get(id), node, at, machines, sure);
+    return { run: await runner.confirm(id, node, actor, result, at, message) };
   }, true);
   route('GET', /^\/runs\/([^/]+)\/images\/([\w-]+\.(?:png|jpg|webp|mp4))$/, async ({ params: [id, name] }) => {
     const { run } = runner.get(id);
@@ -1020,14 +1074,21 @@ export function createApp(options: Options = {}) {
     const mayRead = (user: Principal, trigger: unknown) => {
       if (user.role !== 'owner' && (trigger as { kind?: unknown } | undefined)?.kind === 'folder') throw ownerOnly();
     };
+    const keptAutomation = (id:string | undefined, body:Record<string,unknown>) => {
+      const saved = id ? store.automations.get(id) : undefined;
+      const flow = saved?.flow_id ?? body.flow_id;
+      if (typeof flow === 'string') store.talks.keptOnly(flow);
+      const trigger = (body.trigger ?? saved?.trigger) as {kind?:unknown;flow_id?:unknown} | undefined;
+      if (trigger?.kind === 'board' && typeof trigger.flow_id === 'string') store.talks.keptOnly(trigger.flow_id);
+    };
     route('GET', /^\/automations$/, () => ({ automations: automations.list() }), 'board');
-    route('POST', /^\/automations$/, async ({ body, actor, user }) => { mayRead(user, body.trigger); return { automation: await automations.create(body, actor) }; }, 'board');
+    route('POST', /^\/automations$/, async ({ body, actor, user }) => { mayRead(user, body.trigger); keptAutomation(undefined,body); return { automation: await automations.create(body, actor) }; }, 'board');
     route('GET', /^\/automations\/([^/]+)$/, ({ params: [id] }) => automations.detail(id), 'board');
-    route('POST', /^\/automations\/([^/]+)$/, async ({ params: [id], body, user }) => { mayRead(user, body.trigger); return { automation: await automations.update(id, body) }; }, 'board');
+    route('POST', /^\/automations\/([^/]+)$/, async ({ params: [id], body, user }) => { mayRead(user, body.trigger); keptAutomation(id,body); return { automation: await automations.update(id, body) }; }, 'board');
     route('DELETE', /^\/automations\/([^/]+)$/, ({ params: [id] }) => { automations.remove(id); return { ok: true }; }, 'board');
-    route('POST', /^\/automations\/([^/]+)\/run$/, ({ params: [id], body }) => ({ automation: automations.runNow(id, body.again) }), 'board');
+    route('POST', /^\/automations\/([^/]+)\/run$/, ({ params: [id], body }) => { keptAutomation(id,{}); return { automation: automations.runNow(id, body.again) }; }, 'board');
     route('POST', /^\/automations\/([^/]+)\/stop$/, ({ params: [id], body, actor }) => ({ automation: automations.stop(id, body.run_id, actor) }), 'board');
-    route('POST', /^\/automations\/([^/]+)\/allow$/, ({ params: [id], body }) => automations.allow(id, body), true);
+    route('POST', /^\/automations\/([^/]+)\/allow$/, ({ params: [id], body, sure }) => automations.allow(id, body, sure), true);
     route('GET', /^\/push$/, () => push!.state(), 'board');
     route('POST', /^\/push\/devices$/, ({ body }) => push!.add(body), 'board');
     route('DELETE', /^\/push\/devices\/([^/]+)$/, ({ params: [id] }) => { push!.remove(id); return { ok: true }; }, 'board');
@@ -1094,7 +1155,7 @@ export function createApp(options: Options = {}) {
       const account = user?.role === 'editor' ? undefined : user?.account ?? (user?.role === 'owner' ? { name: '주인', owner: true } : undefined);
       return { ...(device && { known: device }), google: !laboratory && google.on, invited: access.locked, server: { name, form }, ...(account && { account }) };
     }
-    if (method === 'DELETE' && path === '/session') { realtime.signOut(accounts.signOut(token)); return { ok: true }; }
+    if (method === 'DELETE' && path === '/session') { const session = accounts.signOut(token); confirm?.forget(token === humanToken ? 'token' : session); realtime.signOut(session); return { ok: true }; }
     if (method !== 'POST' || !['/session', '/session/google', '/session/google/finish'].includes(path)) throw new ApiError(404, 'API 주소를 찾을 수 없습니다.');
     if (!from || request.headers['x-anthill-desktop'] !== '1' || request.headers['sec-fetch-site'] !== 'same-origin') throw new ApiError(403, 'Anthill 화면에서 로그인해 주세요.');
     const body = await readBody(request), origin = request.headers.origin!;
@@ -1172,6 +1233,7 @@ export function createApp(options: Options = {}) {
         }
         const body = !route.raw && (method === 'POST' || method === 'PUT') ? await readBody(request) : {};
         const user=identify();
+        if (route.human === true && user.role !== 'owner') throw ownerOnly();
         // A room can become protected while an incoming body is still streaming.
         const desktop=desktopAllowed();
         if(route.human==='board' && !desktop && user.role!=='owner')throw new ApiError(403,'보드 편집이 제한되었습니다.');
@@ -1183,11 +1245,19 @@ export function createApp(options: Options = {}) {
         if (response.destroyed) return;
         const controller = new AbortController();
         response.once('close', () => controller.abort());
-        const data = await route.handle({
+        const success = new Map<string, string>();
+        const confirmation: Confirmation = {
+          request, signal: controller.signal, session: user.role === 'owner' ? user.session ?? 'token' : '',
+          origin: fromTailnet(request, tailnet) ? tailnet?.at : undefined,
+          owner: requireHuman, header: (name, value) => success.set(name, value),
+        };
+        const data = await withSource(user, isScreen(request) || !!request.headers.origin, request.headers['x-anthill-talk'], () => route.handle({
+          confirmation, sure: (about, scope) => confirm!.sure(confirmation, about, scope),
           user, desktop, params, actor: access.actor(user,actorFrom(request)), body, request, query: url.searchParams, signal: controller.signal,
-        });
+        }));
         identify(); // A long poll may predate enabling collaboration or signing out.
         if (response.destroyed) return;
+        for (const [name, value] of success) response.setHeader(name, value);
         if (data instanceof Picture) {
           response.writeHead(200, { 'Content-Type': data.type, 'Content-Length': data.bytes.length, 'Cache-Control': 'private, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox", ...(!data.inline && { 'Content-Disposition': 'attachment' }) });
           response.end(data.bytes);
@@ -1222,6 +1292,7 @@ export function createApp(options: Options = {}) {
       speech?.close();
       log.close();
       projects.close();
+      confirm?.close();
       machines.close();
       realtime.close();
       const stopped = server.listening ? new Promise<void>((resolve) => server.close(() => resolve())) : Promise.resolve();
@@ -1259,6 +1330,7 @@ export function createApp(options: Options = {}) {
         // So that the first screen already knows whose Mac this is.
         if (!laboratory && !isTrial(dataDir)) void accounts.look();
         store.rooms.recover();
+        store.talks.keepUsed();
         runner.recover();
         assistant.recover();
         if (!laboratory && !isTrial(dataDir)) { automations.start(); push?.resume(); }

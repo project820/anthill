@@ -1,3 +1,4 @@
+import { confirmedFetch, fakeTouch } from './confirm.fixture.ts';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdtemp } from 'node:fs/promises';
@@ -50,7 +51,7 @@ async function fixture(t: TestContext, ask: AskModel = async () => answer(), fla
   if (!existing) seed(dir, board('f_cake'), board('f_other'));
   const asked: Parameters<AskModel>[0][] = [], old: unknown[] = [];
   const profiles: Parameters<typeof askModel>[0][] = [], settings: Parameters<typeof askModel>[2][] = [];
-  const app = createApp({
+  const app = createApp({ touch: fakeTouch,
     dataDir: dir, humanToken: auth['x-human-token'], submarine: true, ...flags,
     listModels: async () => [],
     luna: { executable: '/synthetic/codex', codexHome: dir, proxyUrl: 'http://127.0.0.1:9/v1' },
@@ -70,7 +71,7 @@ async function fixture(t: TestContext, ask: AskModel = async () => answer(), fla
   t.after(() => app.close());
   const origin = await app.listen(0, '127.0.0.1');
   const send = async (path: string, body?: unknown, signal?: AbortSignal) => {
-    const response = await fetch(origin + '/api/flows/' + path, {
+    const response = await confirmedFetch(origin + '/api/flows/' + path, {
       method: body === undefined ? 'GET' : 'POST', signal,
       headers: { ...auth, 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body),
     });

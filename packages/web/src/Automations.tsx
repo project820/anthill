@@ -1,4 +1,5 @@
 /** @jsxRuntime automatic */
+import { ConfirmationCancelled } from './confirmation.ts';
 import {lazy,Suspense,useCallback,useEffect,useId,useRef,useState} from 'react';
 import {automationWords,isAppLocale,languageNames,triggerText,workIn,type AutomationDetail,type AutomationGate,type AutomationNext,type AutomationState,type AutomationView,type CommandArgs,type Flow,type RunDetail} from '@aflow/core';
 import type {Api} from './api.ts';
@@ -149,7 +150,7 @@ function RunCards({detail,api,owner,busy,perform,openRun}:Context&Actions&{detai
         <ApprovalCard approval={approval} title={title} command={command} canTrust={false} about={ideaText(node?.body??'').trim()||undefined} choices={choices}
           disabled={busy||task&&!command} held={held} error={approval.requires_reapproval?stepErrorText(step):undefined}
           before={previous.map((s,i)=><Left key={i} locale={run.locale} title={nodes.get(s.node_id)?.title??''} output={s.output} open={()=>openRun(run.flow_id,run.id)}/>)}
-          decide={(decision,_,note)=>void perform(()=>api.decide(run.id,id,decision,approval.args_hash,visit,false,note))}/>
+          decide={(decision,_,note)=>void perform(()=>api.decide(run.id,id,decision,approval.args_hash,visit,false,note,command))}/>
       </div>;
     })}
   </Suspense>;
@@ -258,7 +259,7 @@ function Detail({row,edit,expand,busy,perform,...context}:RowProps&Actions){
       <div><h3>{ui('승인이 필요한 단계')}</h3>
         {detail.gates_problem?<p className="ah-allow" role="status">{automationErrorText(detail.gates_problem)}</p>:!detail.gates.length&&<p className="ah-allow">{ui('없습니다')}</p>}
         {!detail.gates_problem&&detail.gates.map(gate=><Gate key={[gate.node_id,gate.hash,gate.state].join(':')} gate={gate} owner={owner} busy={busy}
-          allow={on=>void perform(async()=>setDetail(await api.allowAutomation(row.id,gate.node_id,gate.hash,on)))}/>)}
+          allow={on=>void perform(async()=>setDetail(await api.allowAutomation(row.id,gate.node_id,gate.hash,on,gate.hash?{hash:gate.hash,line:gate.about,folder:gate.cwd}:undefined)))}/>)}
       </div>
     </div>}
     <div className="ah-settings"><span>{ui('완료 알림')}</span>
@@ -288,7 +289,7 @@ function Row({table,open,...props}:RowProps&{table:boolean;open:boolean}){
       const answer=await act();
       if(update&&answer&&'automation' in answer)update(answer.automation);
       else refresh();
-    }catch(err){setError((err as Error).message);refresh();}
+    }catch(err){if(!(err instanceof ConfirmationCancelled)){setError((err as Error).message);refresh();}}
     finally{setBusy(false);}
   };
   const runId=row.progress?.run_id,again=state==='failed'?row.again:undefined;

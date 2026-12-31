@@ -88,3 +88,5 @@ done
 aflow_install_message done "$DEST/app"
 aflow_install_message data "$DEST/data"
 aflow_install_message url "http://127.0.0.1:$PORT/"
+
+"$DEST/app/bin/anthill" --install-link || true

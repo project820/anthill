@@ -53,7 +53,7 @@ export class Shelf {
         return this.write((shelf) => {
           const id = 'p_' + randomUUID().slice(0, 8);
           shelf.projects.push({ id, name: label });
-          for (const flow of first) shelf.boards[flow] = id;
+          for (const flow of first) { this.store.talks.keep(flow); shelf.boards[flow] = id; }
           return id;
         });
       }
@@ -69,12 +69,12 @@ export class Shelf {
         if (!ids.length) throw new ApiError(400, '옮길 보드를 고르세요.');
         return this.write((shelf) => {
           const to = body.project_id === null ? undefined : project(shelf, body.project_id).id;
-          for (const id of ids) if (to) shelf.boards[id] = to; else delete shelf.boards[id];
+          for (const id of ids) if (to) { this.store.talks.keep(id); shelf.boards[id] = to; } else delete shelf.boards[id];
         });
       }
       case 'pin': { const id = board(); return this.write((shelf) => {
         shelf.pinned = shelf.pinned.filter((item) => item !== id);
-        if (body.pinned === true) shelf.pinned.unshift(id);
+        if (body.pinned === true) { this.store.talks.keep(id); shelf.pinned.unshift(id); }
       }); }
       default: throw new ApiError(400, '프로젝트에 할 일을 확인하세요.');
     }

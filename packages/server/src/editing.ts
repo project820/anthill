@@ -1,3 +1,4 @@
+import { requestFrom } from './talk.ts';
 import { attribution, checkEditorOps, isLocalDiscussion } from './room-access.ts';
 import { BoardLinks, checkLinks } from './board-links.ts';
 import { startConcept } from './starters.ts';
@@ -365,7 +366,7 @@ export class Editing {
     const rev = ++doc.flow.rev;
     doc.flow.updated_at = ts;
     this.store.saveDoc(doc);
-    this.store.addOps(id, { rev, actor, ops, ts, effects }, baseRev);
+    this.store.addOps(id, { rev, actor, ops, ts, effects, ...requestFrom() }, baseRev);
     const nodes = new Set(doc.nodes.map(node => node.id));
     const edges = new Set(doc.edges.map(edge => edge.id));
     const restoredNodes = new Set(ops.flatMap(op => op.op === 'node.add' ? [op.node.id] : []));
@@ -401,7 +402,7 @@ export class Editing {
   }
 
   emitEdit(id: string, ops: Op[], actor: string, rev: number, threadChanges: Thread[], clientSeq?: number) {
-    this.broadcast(id, { type: 'ops', rev, ops, actor, ...(clientSeq === undefined ? {} : { client_seq: clientSeq }) });
+    this.broadcast(id, { type: 'ops', rev, ops, actor, ...requestFrom(), ...(clientSeq === undefined ? {} : { client_seq: clientSeq }) });
     this.emitThreads(threadChanges);
   }
 
@@ -548,8 +549,7 @@ export class Editing {
       this.store.saveThread(thread);
       return { thread, rev, ops, threadChanges: threadChanges.filter((item) => item.id !== thread.id) };
     });
-    this.broadcast(thread.flow_id, { type: 'ops', rev, ops, actor });
-    this.emitThreads([...threadChanges, thread]);
+    this.emitEdit(thread.flow_id, ops, actor, rev, [...threadChanges, thread]);
     return { thread, rev };
   }
 

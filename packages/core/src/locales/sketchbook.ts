@@ -1,0 +1,42 @@
+export default {
+  '대화 그림': ['Conversation sketches', '会話の図', '对话草图', '對話草圖', 'Bocetos de chats', 'Croquis des discussions'],
+  '지난 대화 그림 {0}권': ['Past sketchbooks ({0})', '以前のスケッチブック（{0} 冊）', '以往的草图本（{0} 本）', '過去的草圖本（{0} 本）', 'Cuadernos anteriores ({0})', 'Anciens carnets ({0})'],
+  '이전 장': ['Previous page', '前のページ', '上一页', '上一頁', 'Página anterior', 'Page précédente'],
+  '다음 장': ['Next page', '次のページ', '下一页', '下一頁', 'Página siguiente', 'Page suivante'],
+  '보관': ['Keep', '保存', '保留', '保留', 'Conservar', 'Conserver'],
+  '프로젝트 없이 보관': ['Keep without a project', 'プロジェクトに入れずに保存', '保留但不加入项目', '保留但不加入專案', 'Conservar sin proyecto', 'Conserver sans projet'],
+  '보관하면 쓸 수 있습니다': ['Keep this page to use this', '保存すると使えます', '保留后即可使用', '保留後即可使用', 'Disponible al conservarlo', 'Disponible après enregistrement'],
+  '이 대화 그림 모두 지우기': ['Delete all sketches in this chat', 'この会話の図をすべて削除', '删除此对话的所有草图', '刪除此對話的所有草圖', 'Borrar los bocetos de este chat', 'Supprimer les croquis de cette discussion'],
+  '이 대화의 그림 {0}장을 지울까요?': ['Delete sketches from this chat ({0})?', 'この会話の図を {0} ページ削除しますか？', '要删除此对话中的 {0} 张草图吗？', '要刪除此對話中的 {0} 張草圖嗎？', '¿Borrar los bocetos de este chat ({0})?', 'Supprimer les croquis de cette discussion ({0}) ?'],
+  '보관한 보드는 남습니다. 지운 그림은 되돌릴 수 없습니다.': [
+    'Boards you kept will stay. Deleted sketches can’t be restored.', '保存済みのボードは残ります。削除した図は元に戻せません。',
+    '已保留的看板不会被删除。删除的草图无法恢复。', '已保留的看板會留下。刪除的草圖無法復原。',
+    'Los tableros que conservaste se mantienen. Los bocetos borrados no se pueden recuperar.',
+    'Les tableaux conservés resteront disponibles. La suppression des croquis est définitive.',
+  ],
+  '그림 목록이 바뀌었습니다. 닫고 다시 확인하세요.': [
+    'The sketches have changed. Close this window and check again.', '図の一覧が変わりました。閉じてもう一度確認してください。',
+    '草图列表已更改。请关闭窗口后再次确认。', '草圖清單已變更。請關閉視窗後再次確認。',
+    'Los bocetos han cambiado. Cierra la ventana y vuelve a revisarlos.', 'Les croquis ont changé. Fermez cette fenêtre et vérifiez à nouveau.',
+  ],
+  '방금 알렸습니다': ['Just notified', 'たった今通知しました', '刚刚已通知', '剛剛已通知', 'Aviso recién enviado', 'Notification à l’instant'],
+  '이 대화가 보드를 함께 봅니다. 연결이나 단계를 바꾸면 먼저 말을 꺼냅니다.': [
+    'This chat follows the board. It will speak up when you change a connection or step.',
+    'この会話はボードを一緒に見ています。接続やステップを変えると、会話の側から声をかけます。',
+    '此对话正在关注看板。更改连线或步骤时，它会主动回应。', '此對話正在關注看板。變更連線或步驟時，它會主動回應。',
+    'Este chat sigue el tablero. Te avisará si cambias una conexión o un paso.',
+    'Cette discussion suit le tableau. Elle réagira si vous modifiez un lien ou une étape.',
+  ],
+  '그만 보기': ['Stop following', '一緒に見るのをやめる', '停止关注', '停止關注', 'Dejar de seguir', 'Ne plus suivre'],
+  '대화가 먼저 그림을 권하기': [
+    'Let chats suggest a diagram', '会話で図の作成を提案する', '允许对话主动提议画图', '允許對話主動提議畫圖',
+    'Permitir que el chat sugiera un diagrama', 'Autoriser les suggestions de schémas',
+  ],
+  '흐름이 복잡할 때 Codex, Claude Code, Grok이 그려 줄지 한 번 묻습니다.': [
+    'For complex flows, Codex, Claude Code or Grok will offer to draw a diagram once.',
+    '流れが複雑なとき、Codex、Claude Code、Grok が図にするか一度だけ尋ねます。',
+    '流程复杂时，Codex、Claude Code 或 Grok 会问一次是否需要画图。', '流程複雜時，Codex、Claude Code 或 Grok 會問一次是否需要畫圖。',
+    'Si el flujo es complejo, Codex, Claude Code o Grok ofrecerá dibujarlo una sola vez.',
+    'Si le processus est complexe, Codex, Claude Code ou Grok proposera une seule fois de le dessiner.',
+  ],
+} as const;
