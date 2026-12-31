@@ -26,7 +26,7 @@ Anthill now supports six languages. Choose your app language, set a separate voi
 - **Set an output language for each automation.** Results in another language stop at that step. Notifications use the receiving device's language.
 - **Update every Mac that runs your boards.** Automations on an assigned Mac wait until it runs 1.8.0 or later.
 
-[Full 1.8.1 release notes](docs/i18n/en/releases/v1.8.1.md) · [1.8.0 Six languages](docs/i18n/en/releases/v1.8.0.md) · [1.7.0 Sign-in](docs/i18n/en/releases/v1.7.0.md) · [1.6.1](docs/i18n/en/releases/v1.6.1.md) · [1.6.0 Run on multiple Macs](docs/i18n/en/releases/v1.6.0.md) · [1.5.0 Automations](docs/i18n/en/releases/v1.5.0.md) · [1.4.0 Node animations](docs/i18n/en/releases/v1.4.0.md) · [1.3.0 Ask for help](docs/i18n/en/releases/v1.3.0.md) · [1.2.1](docs/i18n/en/releases/v1.2.1.md) · [1.2.0 Board links](docs/i18n/en/releases/v1.2.0.md) · [1.1.0](docs/i18n/en/releases/v1.1.0.md) · [1.0.0](docs/i18n/en/releases/v1.0.0.md)
+[Full 1.8.1 release notes](docs/i18n/en/releases/v1.8.1.md) · [All releases](https://github.com/project820/anthill/releases)
 
 ## What you can do
 <!-- section: 제품 소개 -->
@@ -309,7 +309,7 @@ Once another Mac has been added, the [owner](#sign-in) can choose **Run on** in 
 | You try to start or approve a run on an offline Mac | Anthill rejects the request and gives the reason. |
 | You remove a Mac in Settings | Runs in progress end as failed. Folder connections are removed and the server takes over the boards. If the Mac was offline when removed, it may keep working on its current steps until it reconnects. |
 
-**Before restoring an execution Mac's data from an older copy, remove that Mac in the server's settings.** Restoring while the Mac is still assigned can repeat external commands that already ran. Before rolling back to Anthill 1.5.0, remove all added Macs in Settings to prevent the server and another Mac from running the same board.
+**Before restoring an execution Mac's data from an older copy, remove that Mac in the server's settings.** Restoring while the Mac is still assigned can repeat external commands that already ran.
 
 After a restart, Anthill starts when someone logs in. A Mac with FileVault enabled requires a person to log in after restarting it.
 
@@ -528,7 +528,6 @@ A login installation checks the repository's `main` once an hour. When a newer v
 - **Repository access.** Git on this Mac needs a GitHub login with read access to the repository.
 - **Local changes.** A deployment with uncommitted changes or commits outside `main` stays on that version. After merging into `main`, run `bin/aflow-deploy` again to resume updates.
 - **Manual starts.** Anthill started with `npm start` stays on the version you launched. To disable update checks for a login installation, set `AFLOW_UPDATE=0` in its launch configuration. It continues to start the installed version.
-- **Updating to 1.7.0.** Sign in once per browser after the update. Your boards and settings carry over. Already connected Macs stay registered.
 
 After you sign in, you can edit your boards. New tabs load both the notes and the executable workflow. Use `@` in comments or chat to pick a recipient. Choose the corresponding request button, such as **Request a reply from Codex**, to send the message to the model. [Open Anthill](http://127.0.0.1:4848/).
 

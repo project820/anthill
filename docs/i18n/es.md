@@ -26,7 +26,7 @@ Anthill está disponible en seis idiomas. La interfaz y las respuestas de la IA 
 - **Define el idioma de salida de cada automatización.** Si un resultado está en otro idioma, no pasa al siguiente paso. Los avisos llegan en el idioma del dispositivo que los recibe.
 - **Actualiza también los demás Mac que ejecutan tableros.** Las automatizaciones esperan hasta que el Mac asignado tenga la versión 1.8.0 o posterior.
 
-[Notas completas de 1.8.1](es/releases/v1.8.1.md) · [1.8.0, seis idiomas](es/releases/v1.8.0.md) · [1.7.0, inicio de sesión](es/releases/v1.7.0.md) · [1.6.1](es/releases/v1.6.1.md) · [1.6.0, ejecución en varios Mac](es/releases/v1.6.0.md) · [1.5.0, automatizaciones](es/releases/v1.5.0.md) · [1.4.0, nodos que se separan como gotas](es/releases/v1.4.0.md) · [1.3.0, preguntas a la ayuda](es/releases/v1.3.0.md) · [1.2.1](es/releases/v1.2.1.md) · [1.2.0, enlaces a tableros](es/releases/v1.2.0.md) · [1.1.0](es/releases/v1.1.0.md) · [1.0.0](es/releases/v1.0.0.md)
+[Notas completas de 1.8.1](es/releases/v1.8.1.md) · [Todas las versiones](https://github.com/project820/anthill/releases)
 
 ## Qué puedes hacer con Anthill
 <!-- section: 제품 소개 -->
@@ -527,9 +527,8 @@ Si usas el inicio automático, Anthill comprueba cada hora la rama `main` del re
 
 - **Comprobación previa.** Anthill abre una copia de los tableros en la versión nueva. Si no puede abrirla, conserva la versión en uso.
 - **Copia de los datos.** Justo antes del cambio, se copian los datos a `~/.local/share/agentic-flow/update/data-before`. Solo se conserva la última copia.
-- **Recuperación.** Tras cuatro intentos de inicio fallidos seguidos, Anthill inicia la versión anterior. Los datos permanecen como están. Si necesitas restaurarlos, detén el servidor y copia el contenido de `data-before` a `data`. Si vas a volver a 1.5.0, quita primero todos los Mac añadidos desde **Ajustes → Conexiones → Mac de ejecución**. Así evitas que el servidor y otro Mac ejecuten el mismo tablero.
+- **Recuperación.** Tras cuatro intentos de inicio fallidos seguidos, Anthill inicia la versión anterior. Los datos permanecen como están. Si necesitas restaurarlos, detén el servidor y copia el contenido de `data-before` a `data`.
 - **Trabajo pendiente.** Guarda las ediciones antes de reiniciar. Si hay texto sin guardar o sin enviar, la aplicación te pide que lo revises primero. Si hay tableros activos, revisa el aviso antes de pulsar **Interrumpir y reiniciar**. Al volver a arrancar, los pasos de IA que estaban en curso se repiten desde el principio. Si se estaba ejecutando un comando, confirma su resultado para continuar.
-- **Al pasar a 1.7.0.** Inicia sesión una vez en cada navegador. Los tableros y los ajustes se conservan. Los Mac ya conectados siguen registrados. Consulta los detalles en las [notas de 1.7.0](es/releases/v1.7.0.md).
 - **Acceso al repositorio.** Git necesita una sesión de GitHub con permiso de lectura del repositorio.
 - **Instalaciones con cambios locales.** El actualizador conserva una instalación con cambios sin confirmar o con commits ajenos a `main`. Para reactivar las actualizaciones tras integrar los cambios en `main`, vuelve a ejecutar `bin/aflow-deploy`.
 - **Arranque manual.** El actualizador no sustituye una instancia iniciada con `npm start`. Si quieres desactivar la búsqueda en el inicio automático, añade `AFLOW_UPDATE=0` a su configuración. Se mantiene la versión que estabas usando.

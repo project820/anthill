@@ -26,7 +26,7 @@ Anthill 支持六种语言。界面和 AI 回复跟随应用语言，语音输�
 - **为每项自动化设置输出语言。** 使用其他语言的结果不会传给下一步。通知使用接收设备的语言。
 - **同时更新运行看板的其他 Mac。** 低于 1.8.0 版本的 Mac 无法运行自动化。
 
-[1.8.1 完整发行说明](zh-Hans/releases/v1.8.1.md) · [1.8.0 六种语言](zh-Hans/releases/v1.8.0.md) · [1.7.0 登录](zh-Hans/releases/v1.7.0.md) · [1.6.1](zh-Hans/releases/v1.6.1.md) · [1.6.0 在多台 Mac 上运行](zh-Hans/releases/v1.6.0.md) · [1.5.0 自动化](zh-Hans/releases/v1.5.0.md) · [1.4.0 水滴般分离的节点](zh-Hans/releases/v1.4.0.md) · [1.3.0 在帮助中提问](zh-Hans/releases/v1.3.0.md) · [1.2.1](zh-Hans/releases/v1.2.1.md) · [1.2.0 看板链接](zh-Hans/releases/v1.2.0.md) · [1.1.0](zh-Hans/releases/v1.1.0.md) · [1.0.0](zh-Hans/releases/v1.0.0.md)
+[1.8.1 完整发行说明](zh-Hans/releases/v1.8.1.md) · [所有版本](https://github.com/project820/anthill/releases)
 
 ## 产品介绍
 <!-- section: 제품 소개 -->
@@ -526,14 +526,11 @@ Google 登录经由公共登录服务器 `https://anthill-login.vercel.app`。�
 - **检查数据副本。** 重启前会用新版本试着打开看板的副本。打开失败时，继续使用当前版本。
 - **备份。** 切换前会将看板数据复制到 `~/.local/share/agentic-flow/update/data-before`，只保留最近一次备份。
 - **恢复。** 新版本连续 4 次启动失败时，会启动上一版本。看板数据不会自动回滚。如需恢复备份，先停止服务，再把 `data-before` 中的内容复制到 `data`。
-- **回退到 1.5.0。** 先在服务器设置中移除所有已添加的 Mac，否则同一块看板可能被服务器和另一台 Mac 同时运行。
 - **未保存的输入。** 有改动还在保存时，等保存完成。若当前页面还有未保存内容，先保存，再重启或刷新。
 - **运行中的看板。** 重启前会再次提醒。恢复时，中断的 AI 步骤从头运行。执行中的命令要先核对结果，再继续。
 - **GitHub 权限。** 这台 Mac 的 git 须用有权读取仓库的 GitHub 账号登录。
 - **本地改动。** 部署了未提交的工作或尚未合入 `main` 的提交时，更新不会自动切换版本。合入 `main` 后，再运行 `bin/aflow-deploy` 即可继续获取更新。
 - **手动启动。** 通过 `npm start` 启动的 Anthill 不会自动更新。要禁用自动启动安装的更新检查，将 `AFLOW_UPDATE=0` 写入登录启动配置。Anthill 会继续启动当前版本。
-
-从 1.6.x 更新到 1.7.0 后，每个浏览器需要登录一次。看板和设置会保留，已连接的 Mac 无需重新登记。
 
 在 [打开 Anthill](http://127.0.0.1:4848/) 并登录后即可编辑个人看板。新标签页也会载入构思历史和运行流程。
 

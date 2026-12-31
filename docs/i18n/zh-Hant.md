@@ -26,7 +26,7 @@ Anthill 支援 6 種語言。介面和 AI 回覆會跟隨應用程式語言，�
 - **為每項自動化指定輸出語言。** 使用其他語言的成果不會傳到下一步。通知會使用接收裝置的語言。
 - **一併更新負責執行看板的其他 Mac。** 低於 1.8.0 版本的 Mac 須更新後才會執行自動化。
 
-[1.8.1 完整版本說明](zh-Hant/releases/v1.8.1.md) · [1.8.0 六種語言](zh-Hant/releases/v1.8.0.md) · [1.7.0 登入](zh-Hant/releases/v1.7.0.md) · [1.6.1](zh-Hant/releases/v1.6.1.md) · [1.6.0 在多台 Mac 上執行](zh-Hant/releases/v1.6.0.md) · [1.5.0 自動化](zh-Hant/releases/v1.5.0.md) · [1.4.0 水滴分岔動畫](zh-Hant/releases/v1.4.0.md) · [1.3.0 在說明中心提問](zh-Hant/releases/v1.3.0.md) · [1.2.1](zh-Hant/releases/v1.2.1.md) · [1.2.0 看板連結](zh-Hant/releases/v1.2.0.md) · [1.1.0](zh-Hant/releases/v1.1.0.md) · [1.0.0](zh-Hant/releases/v1.0.0.md)
+[1.8.1 完整版本說明](zh-Hant/releases/v1.8.1.md) · [所有版本](https://github.com/project820/anthill/releases)
 
 ## 產品介紹
 <!-- section: 제품 소개 -->
@@ -531,10 +531,6 @@ Google 登入會透過共用登入伺服器 `https://anthill-login.vercel.app`�
 - 這部 Mac 的 git 須能以 GitHub 登入身分讀取此儲存庫。
 - 若部署版本含有未提交的變更，或含有不在 `main` 的提交，須等變更合併到 `main`，再執行 `bin/aflow-deploy` 才會接續自動更新。
 - 透過 `npm start` 啟動時，更新由使用者自行管理。若要關閉自動啟動版本的更新檢查，在自動啟動設定加入 `AFLOW_UPDATE=0`。目前版本會繼續運作。
-
-**若要從 1.6.x 退回 1.5.0，請先從設定移除所有新增的 Mac。** 否則伺服器與另一台 Mac 可能會同時執行同一張看板。
-
-從 1.6.x 更新至 1.7.0 後，每個瀏覽器需要登入一次。看板和設定會保留，已連線的 Mac 無須重新登記。
 
 登入後即可開啟個人看板進行編輯。新分頁也會載入構思紀錄和執行流程。在註解及聊天可用 `@` 選擇對象。點選回覆請求按鈕（例如 **請 Codex 回覆**）後才會傳送訊息給模型。 [開啟 Anthill](http://127.0.0.1:4848/)
 

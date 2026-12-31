@@ -26,7 +26,7 @@ Anthill est disponible en six langues. L’interface et les réponses de l’IA 
 - **Définissez la langue de sortie de chaque automatisation.** Un livrable dans une autre langue ne passe pas à l’étape suivante. Chaque appareil reçoit les notifications dans sa propre langue.
 - **Mettez aussi à jour les autres Mac qui exécutent vos tableaux.** Les automatisations ne s’exécutent pas sur un Mac dont la version est antérieure à 1.8.0.
 
-[Notes complètes de la version 1.8.1](fr/releases/v1.8.1.md) · [1.8.0 – Six langues](fr/releases/v1.8.0.md) · [1.7.0 – Connexion](fr/releases/v1.7.0.md) · [1.6.1](fr/releases/v1.6.1.md) · [1.6.0 – Exécution sur plusieurs Mac](fr/releases/v1.6.0.md) · [1.5.0 – Automatisations](fr/releases/v1.5.0.md) · [1.4.0 – Animation des nouveaux nœuds](fr/releases/v1.4.0.md) · [1.3.0 – Questions dans l’aide](fr/releases/v1.3.0.md) · [1.2.1](fr/releases/v1.2.1.md) · [1.2.0 – Liens entre tableaux](fr/releases/v1.2.0.md) · [1.1.0](fr/releases/v1.1.0.md) · [1.0.0](fr/releases/v1.0.0.md)
+[Notes complètes de la version 1.8.1](fr/releases/v1.8.1.md) · [Toutes les versions](https://github.com/project820/anthill/releases)
 
 ## Présentation
 <!-- section: 제품 소개 -->
@@ -526,9 +526,7 @@ Lorsqu’Anthill démarre automatiquement, il vérifie la branche `main` toutes 
 - **Modifications en cours.** Si un texte reste à enregistrer ou à envoyer, Anthill vous demande de le vérifier avant de redémarrer. Enregistrez ou envoyez ce texte, puis relancez le redémarrage.
 - **Sauvegarde.** Juste avant le changement, Anthill copie les données vers `~/.local/share/agentic-flow/update/data-before`. Seule la dernière copie est conservée.
 - **Retour à la version précédente.** Après quatre échecs de démarrage consécutifs, Anthill relance la version précédente. La restauration des données reste manuelle. Au besoin, arrêtez le serveur et copiez le contenu de `data-before` dans `data`.
-- **Retour à la version 1.5.0.** Retirez d’abord tous les Mac d’exécution dans les paramètres du serveur. Le serveur et un Mac encore associé pourraient exécuter le même tableau en parallèle.
 - **Exécution en cours.** Anthill demande une confirmation supplémentaire avant de redémarrer. Les étapes IA interrompues repartent du début. Pour une commande interrompue, vérifiez le résultat avant de poursuivre.
-- **Passage à la version 1.7.0.** Connectez-vous une fois dans chaque navigateur. Vos tableaux et paramètres sont conservés. Les Mac déjà connectés restent inscrits. Voir les [notes de la version 1.7.0](fr/releases/v1.7.0.md).
 - **Accès à GitHub.** Le git de ce Mac doit pouvoir lire le dépôt avec des identifiants GitHub.
 - **Version locale.** Une version déployée avec des modifications non commitées ou des commits absents de `main` reste en place. Une fois intégrée à `main`, relancez `bin/aflow-deploy` pour réactiver les mises à jour.
 - **Désactivation.** Une instance lancée avec `npm start` conserve sa version. Pour désactiver la recherche en démarrage automatique, ajoutez `AFLOW_UPDATE=0` à la configuration du service.
