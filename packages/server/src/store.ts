@@ -502,6 +502,9 @@ export class Store {
     return Number(this.db.prepare("SELECT count(DISTINCT run_id) AS n FROM steps WHERE json_extract(json, '$.status') = 'running' AND run_id NOT IN (SELECT run_id FROM runs_away)").get()!.n);
   }
 
+  /** How many runs have ended well, over all boards. */
+  completedRuns(): number { return Number(this.db.prepare("SELECT count(*) AS n FROM runs WHERE status = 'completed'").get()!.n); }
+
   /** Everything as it is at this moment, in a file of its own. */
   copyTo(path: string) { this.db.prepare('VACUUM INTO ?').run(path); }
 

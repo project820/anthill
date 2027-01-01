@@ -23,7 +23,7 @@ test('1.6.0 설명서의 새 절 여섯 개는 고정 키로 선택하고 누락
   const folder=mkdtempSync(join(tmpdir(),'anthill-help-160-'));
   t.after(()=>rmSync(folder,{recursive:true,force:true}));
   const docs=join(folder,'docs','i18n'), source=join(folder,'README.md');
-  const guide=(locale: string)=>locale==='en'?source:join(docs,locale+'.md');
+  const guide=(locale: string)=>join(docs,locale+'.md');
   mkdirSync(docs,{recursive:true});
   writeFileSync(guide('ko'),korean+'\n\n## 개발\nDO_NOT_INCLUDE');
   for (const locale of appLocales.slice(1)) {

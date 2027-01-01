@@ -5,8 +5,8 @@
 - 커밋할 때마다 변경 내용을 릴리스 노트에 적고 같은 커밋에 포함한다.
 - 버전이 정해지기 전에는 `docs/releases/Unreleased.md`에 모은다. 버전이 정해지면 해당 항목을 `docs/releases/v<버전>.md`로 옮긴다.
 - 버전을 정할 때 `docs/i18n/ko.md`의 최신 릴리스 절도 새 버전 내용으로 바꾼다.
-- 한국어로 먼저 쓰고 나머지 언어를 같은 커밋에서 맞춘다. 저장소 첫 화면인 `README.md`는 영어 안내서다.
-  - 안내서는 `README.md`(영어)와 `docs/i18n/<언어>.md`에 있다.
+- 한국어로 먼저 쓰고 나머지 언어를 같은 커밋에서 맞춘다. 저장소 첫 화면인 `README.md`는 처음 온 사람을 위한 짧은 영어 소개다.
+  - 전체 안내서는 언어마다 `docs/i18n/<언어>.md`에 있다. 버전을 정할 때 `README.md`의 최신 릴리스 링크도 바꾼다.
   - 릴리스 노트는 한국어가 `docs/releases/`에, 나머지가 `docs/i18n/<언어>/releases/`에 있다. `Unreleased.md`는 버전을 정할 때 번역한다.
   - 화면 그림은 `docs/images/<언어>/`, `packages/web/src/intro/<언어>/`, `packages/web/src/skins/<언어>/`에 있다. 한국어 릴리스 노트의 그림만 `docs/releases/images/`에 있다. 한 언어의 그림을 바꾸면 나머지도 다시 찍는다.
   - 안내서 맨 위의 언어 단추는 `docs/images/languages/`에 있다. 언어를 늘리면 단추도 함께 만든다.

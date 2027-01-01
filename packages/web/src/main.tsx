@@ -47,6 +47,8 @@ import { itemTitle } from './labels.ts';
 import { Appearance, ConflictEditableField, Properties } from './Properties.tsx';
 import { SettingsMenu } from './Settings.tsx';
 import { UpdateNote } from './Update.tsx';
+import { StarAsk } from './Star.tsx';
+import './star.css';
 import { ApprovalDialog, ApprovalHint } from './Approval.tsx';
 import './approval.css';
 import { SidebarStatus, tellSync } from './SidebarStatus.tsx';
@@ -788,6 +790,7 @@ function Workspace({ flow, api, identity, onFlow, navigation, leavable, signOut,
         </div></DraftScope.Provider>
       </aside>
     </div> : <div className="workspace-empty" role="status">{ui("보드를 불러오는 중입니다.")}</div>}
+    {owner&&!lab&&!identity.editor&&<StarAsk api={api} completed={runs.filter(run=>run.status==='completed').length} quiet={!runsLoaded||diving.on||!!overlay.preview||runs.some(run=>run.status==='running'||run.status==='waiting')}/>}
   </main></TitleConflictScope>;
 }
 

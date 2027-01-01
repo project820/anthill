@@ -1,12 +1,12 @@
 {
   "name": "@aflow/cli",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node --disable-warning=ExperimentalWarning --import tsx --import @aflow/core/register-messages --test src/*.test.ts"
   },
   "dependencies": {
-    "@aflow/core": "1.9.0"
+    "@aflow/core": "1.10.0"
   }
 }

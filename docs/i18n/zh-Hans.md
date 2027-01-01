@@ -1,6 +1,6 @@
 # Anthill
 
-[![English](../images/languages/en.svg)](../../README.md) [![한국어](../images/languages/ko.svg)](ko.md) [![日本語](../images/languages/ja.svg)](ja.md) ![简体中文](../images/languages/zh-Hans-on.svg) [![繁體中文](../images/languages/zh-Hant.svg)](zh-Hant.md) [![Español](../images/languages/es.svg)](es.md) [![Français](../images/languages/fr.svg)](fr.md)
+[![English](../images/languages/en.svg)](en.md) [![한국어](../images/languages/ko.svg)](ko.md) [![日本語](../images/languages/ja.svg)](ja.md) ![简体中文](../images/languages/zh-Hans-on.svg) [![繁體中文](../images/languages/zh-Hant.svg)](zh-Hant.md) [![Español](../images/languages/es.svg)](es.md) [![Français](../images/languages/fr.svg)](fr.md)
 
 **在白板上边说边画，再按图运行。** 用节点把想法连起来，Codex、Claude Code 和 Grok 就会按图上的顺序工作。Anthill 在你自己的 Mac 上运行。
 
@@ -11,22 +11,18 @@
 
 *演示中的指令和回复均为预设内容。*
 
-[最新版本 1.9.0](#最新版本-190) · [产品介绍](#产品介绍) · [快速开始](#快速开始) · [潜航模式](#潜航模式) · [在对话中一起查看看板](#在对话中一起查看看板) · [在另一台 Mac 上运行看板](#在另一台-mac-上运行看板) · [启动与配置](#启动与配置) · [登录](#登录)
+[最新版本 1.10.0](#最新版本-1100) · [产品介绍](#产品介绍) · [快速开始](#快速开始) · [潜航模式](#潜航模式) · [在对话中一起查看看板](#在对话中一起查看看板) · [在另一台 Mac 上运行看板](#在另一台-mac-上运行看板) · [启动与配置](#启动与配置) · [登录](#登录)
 
-## 最新版本 1.9.0
-<!-- section: 최신 릴리스 1.9.0 -->
+## 最新版本 1.10.0
+<!-- section: 최신 릴리스 1.10.0 -->
 
-在 Codex、Claude Code 和 Grok 的对话中，可以把说明画成图，边看边讨论。电脑上的命令须由所有者用指纹或手机确认身份后才会执行。
+Anthill 现已开源，在终端粘贴一行命令即可安装。
 
-![“对话草图”页面。左侧列表按对话归集草图，顶部可以翻页或保留草图。](../images/zh-Hans/v1.9.0-sketchbook.jpg)
+- **许可证改为 AGPL-3.0。** 可以在公司使用，也可以修改后分发。分发修改版或让他人通过网络使用时，须向对方提供源代码。
+- **在终端粘贴一行命令即可安装。** 再次运行会更新到最新版本，看板保持不变。运行中的看板会中断，请等运行结束后再执行。
+- **看板成功运行三次后，会请你在 GitHub 上点 Star。** 点击按钮之前，不会为 Star 向 GitHub 发送任何内容。
 
-- **对话会主动提议画图。** 遇到分支和顺序交错的内容，会用 Anthill 画图展示。同一段对话中的草图会归在一起。
-- **编辑看板后，对话会主动回应。** 连线或步骤变更时，对话会说明改动的含义，并询问是否继续。
-- **每次批准命令都要确认身份。** 在 Mac 上用触控 ID，在手机上用通行密钥。
-- **点击一个按钮即可连接。** 将工具和技能一起注册到 Codex、Claude Code 和 Grok Build。在终端中使用 `anthill setup`。
-- **请同时更新负责运行看板的其他 Mac。** 使用旧版 Anthill 的 Mac 无法显示触控 ID 确认窗口。
-
-[1.9.0 完整发行说明](zh-Hans/releases/v1.9.0.md) · [所有版本](https://github.com/project820/anthill/releases)
+[1.10.0 完整发行说明](zh-Hans/releases/v1.10.0.md) · [所有版本](https://github.com/project820/anthill/releases)
 
 ## 产品介绍
 <!-- section: 제품 소개 -->
@@ -79,7 +75,13 @@
 ## 快速开始
 <!-- section: 빠른 시작 -->
 
-需要 macOS 和 Node 22.13 或更高版本。获取 [Anthill 源码](../../)，在仓库根目录运行以下命令。
+需要 macOS 和 Node 22.13 或更高版本。在终端中运行下面这一行，即可下载并构建 Anthill，立即启动并设为登录时启动，然后在浏览器中打开。再次运行可手动更新。
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/project820/anthill/main/install.sh | sh
+```
+
+如果要从已下载的仓库安装，请在仓库根目录运行以下命令。
 
 ```sh
 npm install
@@ -590,7 +592,6 @@ Google 登录经由公共登录服务器 `https://anthill-login.vercel.app`。�
 - **恢复。** 新版本连续 4 次启动失败时，会启动上一版本。看板数据不会自动回滚。如需恢复备份，先停止服务，再把 `data-before` 中的内容复制到 `data`。
 - **未保存的输入。** 有改动还在保存时，等保存完成。若当前页面还有未保存内容，先保存，再重启或刷新。
 - **运行中的看板。** 重启前会再次提醒。恢复时，中断的 AI 步骤从头运行。执行中的命令要先核对结果，再继续。
-- **GitHub 权限。** 这台 Mac 的 git 须用有权读取仓库的 GitHub 账号登录。
 - **本地改动。** 部署了未提交的工作或尚未合入 `main` 的提交时，更新不会自动切换版本。合入 `main` 后，再运行 `bin/aflow-deploy` 即可继续获取更新。
 - **手动启动。** 通过 `npm start` 启动的 Anthill 不会自动更新。要禁用自动启动安装的更新检查，将 `AFLOW_UPDATE=0` 写入登录启动配置。Anthill 会继续启动当前版本。
 
@@ -860,11 +861,12 @@ npm run dev:web    # 界面开发服务器（5173）。另行以 AFLOW_DEV_ORIGI
 ## 许可证
 <!-- section: 라이선스 -->
 
-Anthill 采用 [PolyForm Strict License 1.0.0](../../LICENSE.md)。源代码可以查看，但不属于开源软件。
+Anthill 是采用 [GNU AGPL-3.0](../../LICENSE.md)（AGPL-3.0-only）的开源软件。
 
-- 可用于个人使用、学习和研究等非商业用途。学校、政府机构、慈善组织等许可证中列明的机构也可以使用。
-- 不得修改 Anthill 本身、基于它制作其他软件或分发 Anthill。
-- 用于公司业务等商业用途时，请先取得 [project820](https://github.com/project820) 的许可。
+- 任何人都可以使用、研究、修改和分享 Anthill，包括用于公司业务。
+- 分发修改版，或让他人通过网络使用修改版时，须以相同许可证提供其源代码。
+- 1.8.1 和 1.9.0 采用 PolyForm Strict License 1.0.0。1.9.0 之后的版本适用 AGPL。
+- 欢迎在 [Issues](https://github.com/project820/anthill/issues) 中反馈问题和建议。目前暂不接受代码贡献。
 - 第三方代码和字体适用各自的许可证。`packages/web/src/thinkingOrbs.tsx` 采用 MIT 许可证。
 
 本摘要与英文原文不一致时，以原文为准。

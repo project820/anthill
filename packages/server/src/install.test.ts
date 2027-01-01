@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { chmod, copyFile, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { chmod, copyFile, mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,7 +26,7 @@ async function machine(t: TestContext) {
   await put(join(bin, 'sleep'), '#!/bin/sh\n', 0o755);
   const run = () => new Promise<{ code: number; said: string }>((done) => execFile('/bin/zsh', [join(src, 'bin', 'aflow-deploy')], { env: { HOME: home, AFLOW_LOCALE:'ko', PATH: bin + ':/usr/bin:/bin' } },
     (error, stdout, stderr) => done({ code: error ? Number(error.code) : 0, said: stdout + stderr })));
-  return { root, src, home, data: join(home, '.local/share/agentic-flow/data'), put, run };
+  return { root, src, home, bin, data: join(home, '.local/share/agentic-flow/data'), put, run };
 }
 const skip = process.platform !== 'darwin';
 
@@ -73,4 +74,57 @@ test('화면이 실제로 열린 뒤에 끝났다고 알리고, 열리지 않으
   assert.equal(stuck.code, 1);
   assert.match(stuck.said, /아직 열리지 않습니다.*agentic-flow\.log/);
   assert.doesNotMatch(stuck.said, /배포 완료/);
+});
+/** The one line for a new Mac, with a source folder on this Mac in place of GitHub and a stand-in for npm. */
+async function oneLine(t: TestContext) {
+  const m = await machine(t), { root, src, home, bin, put } = m, tmp = join(root, 'tmp');
+  await mkdir(tmp);
+  await put(join(src, '.gitignore'), 'packages/web/dist\n');
+  await put(join(bin, 'node'), '#!/bin/sh\nexec "' + process.execPath + '" "$@"\n', 0o755);
+  await put(join(bin, 'npm'), '#!/bin/sh\n[ "$1" = ci ] && exit 0\n[ -f "$(dirname "$0")/../broken" ] && { echo "no room left"; exit 1; }\nmkdir -p packages/web/dist && echo new > packages/web/dist/index.html\n', 0o755);
+  await put(join(bin, 'open'), '#!/bin/sh\necho "$@" >> "$(dirname "$0")/../opened"\n', 0o755);
+  await put(join(bin, 'xcode-select'), '#!/bin/sh\n', 0o755);
+  const git = (...args: string[]) => new Promise<string>((done, fail) => execFile('/usr/bin/git', ['-C', src, '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], (error, out) => error ? fail(error) : done(out.trim())));
+  await git('init', '-q'); await git('add', '.'); await git('commit', '-qm', 'one');
+  const install = () => new Promise<{ code: number; said: string }>((done) => {
+    const child = execFile('/bin/sh', [], { env: { HOME: home, TMPDIR: tmp, AFLOW_LOCALE: 'en', AFLOW_NODE: join(bin, 'node'), ANTHILL_REPOSITORY: 'file://' + src, PATH: bin + ':/usr/bin:/bin' } },
+      (error, stdout, stderr) => done({ code: error ? Number(error.code) : 0, said: stdout + stderr }));
+    createReadStream(join(dirname(deploy), '..', 'install.sh')).pipe(child.stdin!);
+  });
+  return { ...m, tmp, git, install, app: join(home, '.local/share/agentic-flow/app') };
+}
+
+test('한 줄 설치는 받아서 켜고, 다시 부르면 보드를 둔 채 새 버전으로 바꾼다', { skip }, async (t) => {
+  const { root, src, home, data, put, tmp, git, install, app } = await oneLine(t);
+  const release = async () => JSON.parse(await readFile(join(app, '.release.json'), 'utf8'));
+  const first = await install();
+  assert.equal(first.code, 0, first.said);
+  assert.equal(await readFile(join(app, 'packages/web/dist/index.html'), 'utf8'), 'new\n');
+  // With this Anthill can tell later that there is a newer version.
+  assert.deepEqual([(await release()).commit, (await release()).origin], [await git('rev-parse', 'HEAD'), 'file://' + src]);
+  assert.match(await readFile(join(root, 'launchctl'), 'utf8'), /bootstrap/);
+  assert.match(await readFile(join(root, 'opened'), 'utf8'), /127\.0\.0\.1:4848/);
+  assert.deepEqual(await readdir(tmp), []);
+
+  await put(join(data, 'aflow.db'), 'boards'); await put(join(root, 'loaded'), '');
+  await git('commit', '-q', '--allow-empty', '-m', 'two');
+  const second = await install();
+  assert.equal(second.code, 0, second.said);
+  assert.equal((await release()).commit, await git('rev-parse', 'HEAD'));
+  assert.equal(await readFile(join(data, 'aflow.db'), 'utf8'), 'boards');
+
+  // Somebody who moved Anthill to another address gets that one opened.
+  await new Promise<void>((done, fail) => execFile('/usr/bin/plutil', ['-insert', 'EnvironmentVariables.AFLOW_PORT', '-string', '4900', join(home, 'Library/LaunchAgents/com.local.agentic-flow.plist')], (error) => error ? fail(error) : done()));
+  assert.equal((await install()).code, 0);
+  assert.match(await readFile(join(root, 'opened'), 'utf8'), /127\.0\.0\.1:4900\/\n$/);
+});
+
+test('한 줄 설치에서 빌드가 실패하면 까닭을 보여 주고 아무것도 설치하지 않는다', { skip }, async (t) => {
+  const { root, put, tmp, install, app } = await oneLine(t);
+  await put(join(root, 'broken'), '');
+  const { code, said } = await install();
+  assert.equal(code, 1);
+  assert.match(said, /no room left[\s\S]*The build failed/);
+  await assert.rejects(stat(app)); await assert.rejects(stat(join(root, 'launchctl')));
+  assert.deepEqual(await readdir(tmp), []);
 });

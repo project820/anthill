@@ -1,0 +1,10 @@
+.star-ask { position: fixed; z-index: 30; left: 16px; bottom: 76px; width: min(340px, calc(100vw - 32px)); padding: 14px; display: grid; gap: 12px; color: var(--text); background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-card); box-shadow: var(--shadow-pop); }
+.star-ask p, .star-now p { margin: 0; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.star-buttons { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 8px; }
+.star-now { display: grid; gap: 10px; padding: 10px 0; }
+/* A way to GitHub beside buttons, so it looks like one of them. */
+:is(.star-ask, .about-source) a.button { min-height: 32px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--line-2); border-radius: var(--r-control); font-size: 12px; font-weight: 500; text-decoration: none; }
+:is(.star-ask, .about-source) a.button:not(.primary) { color: var(--text); background: var(--surface); }
+:is(.star-ask, .about-source) a.button:not(.primary):hover { background: var(--hover); }
+:is(.star-ask, .about-source) a.button.primary { color: var(--on-primary); border-color: transparent; }
+:is(.star-ask, .about-source) a.button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

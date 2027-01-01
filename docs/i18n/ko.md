@@ -1,6 +1,6 @@
 # Anthill
 
-[![English](../images/languages/en.svg)](../../README.md) ![한국어](../images/languages/ko-on.svg) [![日本語](../images/languages/ja.svg)](ja.md) [![简体中文](../images/languages/zh-Hans.svg)](zh-Hans.md) [![繁體中文](../images/languages/zh-Hant.svg)](zh-Hant.md) [![Español](../images/languages/es.svg)](es.md) [![Français](../images/languages/fr.svg)](fr.md)
+[![English](../images/languages/en.svg)](en.md) ![한국어](../images/languages/ko-on.svg) [![日本語](../images/languages/ja.svg)](ja.md) [![简体中文](../images/languages/zh-Hans.svg)](zh-Hans.md) [![繁體中文](../images/languages/zh-Hant.svg)](zh-Hant.md) [![Español](../images/languages/es.svg)](es.md) [![Français](../images/languages/fr.svg)](fr.md)
 
 **말하면서 그리고, 그린 대로 실행하는 화이트보드.** 생각을 노드로 이으면 Codex, Claude Code, Grok이 그 순서대로 일한다. 내 Mac에서 돈다.
 
@@ -11,21 +11,17 @@
 
 *정해 둔 말과 답으로 만든 시연이다.*
 
-[최신 릴리스 1.9.0](#최신-릴리스-190) · [제품 소개](#제품-소개) · [빠른 시작](#빠른-시작) · [서브마린](#서브마린) · [대화와 함께 보기](#대화와-함께-보기) · [다른 Mac에서 실행](#다른-mac에서-보드-실행하기) · [켜기와 설정](#켜기) · [로그인](#로그인)
+[최신 릴리스 1.10.0](#최신-릴리스-1100) · [제품 소개](#제품-소개) · [빠른 시작](#빠른-시작) · [서브마린](#서브마린) · [대화와 함께 보기](#대화와-함께-보기) · [다른 Mac에서 실행](#다른-mac에서-보드-실행하기) · [켜기와 설정](#켜기) · [로그인](#로그인)
 
-## 최신 릴리스 1.9.0
+## 최신 릴리스 1.10.0
 
-Codex, Claude Code, Grok 대화가 설명을 그림으로 그리고, 그 그림을 함께 보며 이야기한다. 컴퓨터 명령은 주인이 지문이나 휴대폰으로 확인해야 실행된다.
+Anthill이 오픈소스가 됐다. 터미널에 한 줄을 붙여 넣어 설치한다.
 
-![대화 그림 화면. 왼쪽 목록에 대화마다 그림 묶음이 있고, 위쪽 줄에서 장을 넘기거나 보관한다.](../releases/images/v1.9.0-sketchbook.jpg)
+- **라이선스를 AGPL-3.0으로 바꿨다.** 회사에서도 쓸 수 있고, 고쳐서 나눠 줄 수도 있다. 고친 것을 나눠 주거나 네트워크로 서비스하면 그 이용자에게 소스도 제공한다.
+- **터미널에 한 줄을 붙여 넣어 설치한다.** 다시 실행하면 보드를 그대로 두고 새 버전으로 바꾼다. 실행 중인 보드는 끊기므로 끝난 뒤에 실행한다.
+- **보드 실행이 세 번 성공하면 GitHub 스타를 부탁한다.** 누르기 전에는 스타 때문에 GitHub에 보내는 것이 없다.
 
-- **대화가 먼저 그림을 권한다.** 갈래와 순서가 얽힌 이야기는 Anthill로 그려서 보여 준다. 한 대화의 그림은 한 묶음으로 모인다.
-- **보드를 고치면 대화가 먼저 말을 꺼낸다.** 연결이나 단계를 바꾸면 그 뜻을 말하고 진행할지 묻는다.
-- **명령을 승인할 때마다 본인인지 확인한다.** Mac에서는 Touch ID로, 휴대폰에서는 패스키로 확인한다.
-- **단추 하나로 연결한다.** Codex, Claude Code, Grok Build에 도구와 스킬을 함께 등록한다. 터미널에서는 `anthill setup`을 쓴다.
-- **보드를 실행하는 다른 Mac도 함께 올린다.** 전 버전의 Mac에서는 Touch ID 창을 띄울 수 없다.
-
-[1.9.0 전체 릴리스 노트](../releases/v1.9.0.md) · [모든 릴리스](https://github.com/project820/anthill/releases)
+[1.10.0 전체 릴리스 노트](../releases/v1.10.0.md) · [모든 릴리스](https://github.com/project820/anthill/releases)
 
 ## 제품 소개
 
@@ -75,7 +71,13 @@ Codex, Claude Code, Grok과 이야기하다가 그림이 나으면 대화가 보
 
 보드에서는 **설정 → 화면과 언어 → 앱 언어**를 고른다. 설정을 누르면 이 탭이 먼저 열린다. 한국어, 영어, 일본어, 중국어 간체와 번체, 스페인어, 프랑스어를 지원한다. 언어를 바꿔도 작성 중인 글과 기존 보드는 그대로 남는다.
 
-macOS와 Node 22.13 이상이 필요하다. 저장소 루트에서 실행한다.
+macOS와 Node 22.13 이상이 필요하다. 터미널에서 아래 한 줄을 실행한다. Anthill을 받아 빌드하고, 지금부터 Mac에 로그인할 때마다 켜지게 한 뒤 브라우저에서 연다. 다시 실행하면 직접 업데이트할 수 있다.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/project820/anthill/main/install.sh | sh
+```
+
+받아 둔 저장소에서 설치하려면 저장소 맨 위 폴더에서 아래 명령을 실행한다.
 
 ```sh
 npm install
@@ -527,7 +529,6 @@ Google 로그인은 공용 로그인 서버(`https://anthill-login.vercel.app`)�
 - 바꾸기 직전에 보드 자료를 `~/.local/share/agentic-flow/update/data-before`에 복사한다. 마지막 한 번 것만 남는다.
 - 새 버전이 네 번 이어서 켜지지 않으면 이전 버전을 켠다. 보드 자료는 자동으로 되돌리지 않는다. 필요하면 서버를 끄고 `data-before`의 내용을 `data`에 복사한다.
 - 실행 중인 보드가 있으면 다시 시작하기 전에 한 번 더 알린다. AI가 하던 단계는 켜진 뒤 처음부터 다시 하고, 명령을 실행하던 단계는 결과를 확인해야 이어진다.
-- 저장소를 읽을 수 있는 GitHub 로그인이 이 Mac의 git에 있어야 한다.
 - 커밋하지 않은 작업이나 `main`에 없는 커밋을 배포했으면 자동으로 바꾸지 않는다. `main`에 합친 뒤 `bin/aflow-deploy`를 다시 실행하면 이어서 받는다.
 - `npm start`로 켠 Anthill은 바꾸지 않는다. 새 버전 확인을 끄려면 자동 실행 설정에 `AFLOW_UPDATE=0`을 넣는다. 그때까지 쓰던 버전이 그대로 켜진다.
 
@@ -781,11 +782,12 @@ npm run dev:web    # 화면 개발 서버(5173). 서버는 AFLOW_DEV_ORIGIN=http
 
 ## 라이선스
 
-Anthill은 [PolyForm Strict License 1.0.0](../../LICENSE.md)을 따른다. 코드를 볼 수 있지만 오픈소스는 아니다.
+Anthill은 [GNU AGPL-3.0](../../LICENSE.md)(AGPL-3.0-only)으로 공개한 오픈소스다.
 
-- 개인 용도, 공부와 연구 같은 비상업 용도로 쓸 수 있다. 학교, 정부 기관, 자선 단체처럼 라이선스에 적힌 기관도 쓸 수 있다.
-- Anthill 자체를 고치거나, 이를 바탕으로 다른 프로그램을 만들거나, 다른 사람에게 나눠 줄 수 없다.
-- 회사 업무 같은 상업적 이용은 [project820](https://github.com/project820)에게 먼저 허락을 받는다.
+- 회사 업무를 포함해 누구나 쓰고, 살펴보고, 고치고, 나눌 수 있다.
+- 고친 버전을 배포하거나 네트워크로 다른 사람이 쓰게 하면, 그 소스도 같은 라이선스로 제공해야 한다.
+- 1.8.1과 1.9.0은 PolyForm Strict License 1.0.0으로 공개했다. 1.9.0 다음 버전부터 AGPL을 적용한다.
+- 버그와 의견은 [Issues](https://github.com/project820/anthill/issues)에서 받는다. 코드 기여는 당분간 받지 않는다.
 - 함께 쓰는 외부 코드와 글꼴은 각자의 라이선스를 따른다. `packages/web/src/thinkingOrbs.tsx`는 MIT다.
 
 이 요약보다 영어 원문이 우선한다.

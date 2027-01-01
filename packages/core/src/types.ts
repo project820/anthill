@@ -40,7 +40,15 @@ export interface BoardShelf {
 }
 /** A board that matches a search, and the nodes that say so. */
 export interface BoardHit { id: string; nodes: { id: string; title: string; text?: string }[] }
+/** Where Anthill lives on GitHub. */
+export const STAR_REPOSITORY = 'project820/anthill';
+export type StarAnswer = 'star' | 'later' | 'never' | 'opened' | 'undo';
+export interface StarAsked { ask: boolean }
+/** Without starred the login of the Mac could not be used, and the page of GitHub is the way. */
+export interface StarReply { starred: boolean; account?: string; already?: boolean }
 export interface AppSettings {
+  /** What the owner said when asked for a star. account: the login that gave one from here. */
+  star: { again?: number; done?: 'starred' | 'opened' | 'never'; account?: string };
   offers: boolean;
   shelf: BoardShelf;
   [key: `brain:${string}`]: import('./brainstorm.ts').BrainState;

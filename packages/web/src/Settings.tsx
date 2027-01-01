@@ -10,6 +10,7 @@ import { roomAgents } from './mentions.ts';
 import { EngineSelect } from './WorkFields.tsx';
 import { openHelp } from './Help.tsx';
 import { UpdateSetting } from './Update.tsx';
+import { AboutSource } from './Star.tsx';
 import { ApprovalDevices } from './Approval.tsx';
 import { AccountDetails } from './Account.tsx';
 import { LanguageSettings } from './LanguageSettings.tsx';
@@ -76,6 +77,7 @@ export function SettingsDialog({ api, human, owner = false, account, signOut, la
   const look = <>
     <LanguageSettings api={api} human={!restricted && human && owner} />
     <section><h4>{ui('작업 중인 노드의 빛')}</h4><p>{ui('AI가 일하는 노드가 얼마나 빛날지 정합니다. 이 브라우저에만 저장합니다.')}</p><GlowSetting /></section>
+    <AboutSource api={api} owner={!restricted && human && owner} />
   </>;
   const reading = failed ? <p className="setting-note field-error" role="alert">{ui(failed)} <button type="button" className="link-button" onClick={retry}>{ui("다시 불러오기")}</button></p>
     : !profile && <p className="setting-note muted" role="status">{ui("불러오는 중입니다.")}</p>;

@@ -1,6 +1,6 @@
 # Anthill
 
-[![English](../images/languages/en.svg)](../../README.md) [![한국어](../images/languages/ko.svg)](ko.md) [![日本語](../images/languages/ja.svg)](ja.md) [![简体中文](../images/languages/zh-Hans.svg)](zh-Hans.md) [![繁體中文](../images/languages/zh-Hant.svg)](zh-Hant.md) [![Español](../images/languages/es.svg)](es.md) ![Français](../images/languages/fr-on.svg)
+[![English](../images/languages/en.svg)](en.md) [![한국어](../images/languages/ko.svg)](ko.md) [![日本語](../images/languages/ja.svg)](ja.md) [![简体中文](../images/languages/zh-Hans.svg)](zh-Hans.md) [![繁體中文](../images/languages/zh-Hant.svg)](zh-Hant.md) [![Español](../images/languages/es.svg)](es.md) ![Français](../images/languages/fr-on.svg)
 
 **Un tableau blanc que vous dessinez à la voix et qui exécute les étapes tracées.** Reliez vos idées sous forme de nœuds. Codex, Claude Code et Grok suivent l’ordre que vous avez tracé. Anthill tourne sur votre Mac.
 
@@ -11,22 +11,18 @@
 
 *Cette démonstration utilise un dialogue préparé.*
 
-[Dernière version 1.9.0](#dernière-version-190) · [Présentation](#présentation) · [Démarrage rapide](#démarrage-rapide) · [Submarine](#submarine) · [Suivre un tableau avec une discussion](#suivre-un-tableau-avec-une-discussion) · [Exécution sur un autre Mac](#exécuter-un-tableau-sur-un-autre-mac) · [Installation et démarrage](#installation-et-démarrage) · [Se connecter](#se-connecter)
+[Dernière version 1.10.0](#dernière-version-1100) · [Présentation](#présentation) · [Démarrage rapide](#démarrage-rapide) · [Submarine](#submarine) · [Suivre un tableau avec une discussion](#suivre-un-tableau-avec-une-discussion) · [Exécution sur un autre Mac](#exécuter-un-tableau-sur-un-autre-mac) · [Installation et démarrage](#installation-et-démarrage) · [Se connecter](#se-connecter)
 
-## Dernière version 1.9.0
-<!-- section: 최신 릴리스 1.9.0 -->
+## Dernière version 1.10.0
+<!-- section: 최신 릴리스 1.10.0 -->
 
-Dans une discussion avec Codex, Claude Code ou Grok, l’agent peut dessiner un schéma dans Anthill et en parler avec vous pendant que vous consultez le même tableau. Pour exécuter une commande sur l’ordinateur, le propriétaire confirme son identité avec son empreinte ou son téléphone.
+Anthill est désormais open source et s’installe en collant une ligne dans le terminal.
 
-![Écran Croquis des discussions. La liste de gauche regroupe les croquis par discussion. La barre du haut permet de changer de page ou de conserver un croquis.](../images/fr/v1.9.0-sketchbook.jpg)
+- **Anthill passe à la licence AGPL-3.0.** Vous pouvez l’utiliser au travail, le modifier et le distribuer. Si vous distribuez une version modifiée ou laissez d’autres personnes l’utiliser via un réseau, proposez-leur son code source.
+- **L’installation se fait en collant une ligne dans le terminal.** Relancez-la pour passer à la dernière version. Vos tableaux sont conservés. Les exécutions en cours sont interrompues, attendez donc qu’elles se terminent.
+- **Après trois exécutions réussies, Anthill vous demande une étoile sur GitHub.** Tant que vous n’avez choisi aucun bouton, rien n’est envoyé à GitHub au sujet de l’étoile.
 
-- **La discussion vous propose un schéma.** Si plusieurs branches ou étapes s’entrecroisent, l’agent peut les dessiner dans Anthill. Les croquis d’une même discussion sont regroupés.
-- **La discussion réagit quand vous modifiez le tableau.** Si vous changez un lien ou une étape, l’agent explique ce que cela signifie et vous demande si vous voulez continuer.
-- **Confirmez votre identité à chaque approbation de commande.** Utilisez Touch ID sur Mac ou une clé d’accès sur votre téléphone.
-- **Connectez les agents en un clic.** Enregistrez les outils et la compétence ensemble pour Codex, Claude Code et Grok Build. Dans le terminal, utilisez `anthill setup`.
-- **Mettez aussi à jour les autres Mac qui exécutent vos tableaux.** Les versions antérieures ne peuvent pas afficher la fenêtre Touch ID.
-
-[Notes complètes de la version 1.9.0](fr/releases/v1.9.0.md) · [Toutes les versions](https://github.com/project820/anthill/releases)
+[Notes complètes de la version 1.10.0](fr/releases/v1.10.0.md) · [Toutes les versions](https://github.com/project820/anthill/releases)
 
 ## Présentation
 <!-- section: 제품 소개 -->
@@ -83,7 +79,13 @@ Vous pouvez modifier la **Langue de l’application** depuis l’écran de conne
 
 Depuis un tableau, ouvrez **Paramètres → Affichage et langue → Langue de l’application**. Cet onglet s’ouvre en premier dans les paramètres. Le coréen, l’anglais, le japonais, le chinois simplifié et traditionnel, l’espagnol et le français sont disponibles. Vos tableaux et les textes en cours de rédaction sont conservés lorsque vous changez de langue.
 
-Il vous faut macOS et Node 22.13 ou ultérieur. Récupérez le dépôt avec `git clone https://github.com/project820/anthill.git` et ouvrez sa racine avec `cd anthill`. Vous pouvez aussi télécharger le dépôt depuis GitHub et ouvrir le dossier extrait. Exécutez ces commandes à la racine.
+Il vous faut macOS et Node 22.13 ou ultérieur. Exécutez cette ligne dans le Terminal. Elle télécharge et compile Anthill, le démarre maintenant et à l’ouverture de session, puis l’ouvre dans le navigateur. Relancez-la pour effectuer une mise à jour manuelle.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/project820/anthill/main/install.sh | sh
+```
+
+Pour l’installer depuis une copie du dépôt, exécutez ces commandes à sa racine.
 
 ```sh
 npm install
@@ -593,7 +595,6 @@ Lorsqu’Anthill démarre automatiquement, il vérifie la branche `main` toutes 
 - **Sauvegarde.** Juste avant le changement, Anthill copie les données vers `~/.local/share/agentic-flow/update/data-before`. Seule la dernière copie est conservée.
 - **Retour à la version précédente.** Après quatre échecs de démarrage consécutifs, Anthill relance la version précédente. La restauration des données reste manuelle. Au besoin, arrêtez le serveur et copiez le contenu de `data-before` dans `data`.
 - **Exécution en cours.** Anthill demande une confirmation supplémentaire avant de redémarrer. Les étapes IA interrompues repartent du début. Pour une commande interrompue, vérifiez le résultat avant de poursuivre.
-- **Accès à GitHub.** Le git de ce Mac doit pouvoir lire le dépôt avec des identifiants GitHub.
 - **Version locale.** Une version déployée avec des modifications non commitées ou des commits absents de `main` reste en place. Une fois intégrée à `main`, relancez `bin/aflow-deploy` pour réactiver les mises à jour.
 - **Désactivation.** Une instance lancée avec `npm start` conserve sa version. Pour désactiver la recherche en démarrage automatique, ajoutez `AFLOW_UPDATE=0` à la configuration du service.
 - **Erreur de préparation.** Consultez l’état dans **Mises à jour** et le journal `~/Library/Logs/agentic-flow.log`.
@@ -868,11 +869,12 @@ Pour le développement web, lancez le serveur Anthill séparément avec `AFLOW_D
 ## Licence
 <!-- section: 라이선스 -->
 
-Anthill est proposé sous la [PolyForm Strict License 1.0.0](../../LICENSE.md). Le code source est consultable, mais ce n’est pas un logiciel open source.
+Anthill est un logiciel open source sous licence [GNU AGPL-3.0](../../LICENSE.md) (AGPL-3.0-only).
 
-- Vous pouvez utiliser Anthill à des fins non commerciales, par exemple pour des projets personnels, l’étude et la recherche. Les organismes cités dans la licence, comme les écoles, les institutions publiques et les associations caritatives, peuvent aussi l’utiliser.
-- Vous ne pouvez pas modifier Anthill, créer un autre logiciel à partir de celui-ci ni le distribuer.
-- Pour une utilisation commerciale, comme le travail d’une entreprise, demandez d’abord l’autorisation à [project820](https://github.com/project820).
+- Chacun peut utiliser, étudier, modifier et partager Anthill, y compris au travail.
+- Si vous distribuez une version modifiée ou permettez à d’autres de l’utiliser via un réseau, vous devez leur fournir son code source sous la même licence.
+- Les versions 1.8.1 et 1.9.0 ont été publiées sous la PolyForm Strict License 1.0.0. L’AGPL s’applique aux versions postérieures à la 1.9.0.
+- Signalez les bugs et proposez vos idées dans les [Issues](https://github.com/project820/anthill/issues). Les contributions de code ne sont pas acceptées pour le moment.
 - Le code et les polices de tiers conservent leur propre licence. `packages/web/src/thinkingOrbs.tsx` est sous licence MIT.
 
 En cas de différence entre ce résumé et le texte original en anglais, l’original prévaut.

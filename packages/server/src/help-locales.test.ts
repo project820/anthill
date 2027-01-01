@@ -9,8 +9,7 @@ import { askHelp, helpPrompt, manualOf, readManual } from './helper.ts';
 
 const readme = fileURLToPath(new URL('../../../README.md', import.meta.url));
 const translatedLocales = appLocales.slice(1);
-/** English is the front page of the repository. */
-const guide = (locale: string) => locale === 'en' ? readme : fileURLToPath(new URL('../../../docs/i18n/' + locale + '.md', import.meta.url));
+const guide = (locale: string) => fileURLToPath(new URL('../../../docs/i18n/' + locale + '.md', import.meta.url));
 const headings = (markdown: string) => [...markdown.matchAll(/^#{2,3} (.+)$/gm)].map(match => match[1]);
 
 test('각 언어의 사용 설명만 선택하고 제목 번역이나 개발 절과 섞지 않는다', () => {
@@ -93,11 +92,11 @@ test('모든 안내서는 원래 절 식별자와 설치 명령, 실제 화면�
       assert.equal(markers.length, length, locale);
       assert.deepEqual(markers.sort(), headings(source).sort(), locale);
     }
-    // Every guide opens with a way to each of the others.
+    // Every guide opens with a way to each of the others, and so does the front page of the repository.
+    if (locale !== 'en') assert.ok(readFileSync(readme, 'utf8').split('\n## ')[0].includes('](docs/i18n/' + locale + '.md)'), 'README → ' + locale);
     for (const other of appLocales) if (other !== locale) {
-      const link = locale === 'en' ? 'docs/i18n/' + other + '.md' : other === 'en' ? '../../README.md' : other + '.md';
-      const image = (locale === 'en' ? 'docs' : '..') + '/images/languages/' + other + '.svg';
-      assert.ok(file.split('\n## ')[0].includes('[![' + languageNames[other] + '](' + image + ')](' + link + ')'), locale + ' → ' + other);
+      const button = '[![' + languageNames[other] + '](../images/languages/' + other + '.svg)](' + other + '.md)';
+      assert.ok(file.split('\n## ')[0].includes(button), locale + ' → ' + other);
     }
     assert.deepEqual(commands(file), commands(source), locale);
     for (const key of ['설정', '화면과 언어', '앱 언어', '음성 입력', '앱 언어와 동일', '설치 안내', '예약 해제', '자동화', '결과물 언어', '시작 대기', '멈추는 중', '멈춤', '연결 점검', '확정하기', '승인', '거절', '이 기기에서 알림 받기'])

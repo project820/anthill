@@ -39,6 +39,7 @@ import packSpeech from './locales/speech.ts';
 import packSpeechChange from './locales/speech-change.ts';
 import packSpeechExtra from './locales/speech-extra.ts';
 import packSubmarineExtra from './locales/submarine-extra.ts';
+import packStar from './locales/star.ts';
 import packSubui from './locales/subui.ts';
 import packTemplates from './locales/templates.ts';
 import packCommon from './locales/common.ts';
@@ -47,6 +48,7 @@ import { registerCatalogs, type Messages } from './messages.ts';
 
 export const catalogs: readonly Messages[] = [
   packTalks,
+  packStar,
   packAgentKit,
   packConfirm,
   packApprovalUi,

@@ -44,11 +44,10 @@ export function manualOf(readme: string, locale: AppLocale = 'ko'): string {
   return [...manualSections(readme,locale).values()].join('\n\n');
 }
 
-/** The README is the English manual and the others are in docs/i18n. A section without a translation is given in Korean, the original. */
+/** The manuals are in docs/i18n, beside the README that names the folder of the app. A section without a translation is given in Korean, the original. */
 export function readManual(readme: string, locale: AppLocale = 'ko'): string {
   const load = (code: AppLocale) => {
-    const file = code === 'en' ? readme : join(dirname(readme), 'docs', 'i18n', code + '.md');
-    try { return manualSections(readFileSync(file, 'utf8'), code); } catch { return new Map<string,string>(); }
+    try { return manualSections(readFileSync(join(dirname(readme), 'docs', 'i18n', code + '.md'), 'utf8'), code); } catch { return new Map<string,string>(); }
   };
   const sections = load('ko');
   if (isAppLocale(locale) && locale !== 'ko') for (const [title,body] of load(locale)) sections.set(title,body);

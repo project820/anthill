@@ -59,6 +59,7 @@ import { FileStore, shownAs } from './files.ts';
 import { pickFolder } from './folders.ts';
 import { pdfOf } from './pdf.ts';
 import { isTrial, type Updates } from './updates.ts';
+import { isStarAnswer, Star, type StarRun } from './star.ts';
 import { SMALL, engineState, type Painters } from './images.ts';
 import { programHomes } from './homes.ts';
 
@@ -130,6 +131,8 @@ interface Options {
   pushFetch?: typeof fetch;
   /** Newer versions of this app. main.ts gives it for the background service only. */
   updates?: Updates;
+  /** Stands in for GitHub's own program on this Mac. */
+  starRun?: StarRun;
   /** Where Tailscale on this Mac shows the board to the person's other devices. No one else gets in by it. */
   tailnetOrigin?: string;
   /** Who gets in that way, by the name they are signed in with. Without it everyone in the tailnet does. */
@@ -1112,6 +1115,12 @@ export function createApp(options: Options = {}) {
     return update();
   }, 'board');
   if (!laboratory) {
+    const star = new Star(store, now, options.starRun);
+    route('GET', /^\/star$/, () => star.state(), true);
+    route('POST', /^\/star$/, ({ body }) => {
+      if (!isStarAnswer(body.answer)) throw new ApiError(400, '스타 요청에 대한 답이 올바르지 않습니다.');
+      return star.answer(body.answer);
+    }, true);
     route('POST', /^\/pdf$/, async ({ body, signal }) => {
       const side = (value: unknown, or: number) => typeof value === 'number' && value >= 100 && value <= 4000 ? value : or;
       return new Picture('application/pdf', await pdfOf(text(body.html, 'html'), { width: side(body.width, 595), height: side(body.height, 842), margin: body.margin === 0 ? 0 : 44 }, signal), false);

@@ -306,6 +306,8 @@ export function makeApi(identity: Identity, unauthorized?: () => void) {
     update: () => request<UpdateState>('/update', 'GET', undefined, true),
     checkUpdate: () => request<UpdateState>('/update/check', 'POST', {}, true),
     restartForUpdate: (commit: string, stop_runs: boolean) => request<UpdateState>('/update/restart', 'POST', { commit, stop_runs }, true),
+    star: () => request<import('@aflow/core').StarAsked>('/star', 'GET', undefined, true),
+    answerStar: (answer: import('@aflow/core').StarAnswer) => request<import('@aflow/core').StarReply>('/star', 'POST', { answer }, true),
     engines: () => request<{ grok: { installed: boolean; ready: boolean } }>('/engines'),
     connections: (again = false) => request<import('@aflow/core').Connections>('/connections' + (again ? '?again=1' : ''), 'GET', undefined, true),
     connectTools: (agent: 'codex' | 'claude' | 'grok') => request<import('@aflow/core').Connections>('/connections', 'POST', { agent }, true),
