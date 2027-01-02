@@ -11,18 +11,17 @@
 
 *El diálogo de la demostración está preparado de antemano.*
 
-[Última versión, 1.10.0](#novedades-de-la-versión-1100) · [Presentación](#qué-puedes-hacer-con-anthill) · [Inicio rápido](#inicio-rápido) · [Submarine](#submarine) · [Ver un tablero junto con un chat](#ver-un-tablero-junto-con-un-chat) · [Ejecutar en otro Mac](#ejecutar-tableros-en-otro-mac) · [Inicio y configuración](#inicio-y-configuración) · [Iniciar sesión](#iniciar-sesión)
+[Última versión, 1.10.1](#novedades-de-la-versión-1101) · [Presentación](#qué-puedes-hacer-con-anthill) · [Inicio rápido](#inicio-rápido) · [Submarine](#submarine) · [Ver un tablero junto con un chat](#ver-un-tablero-junto-con-un-chat) · [Ejecutar en otro Mac](#ejecutar-tableros-en-otro-mac) · [Inicio y configuración](#inicio-y-configuración) · [Iniciar sesión](#iniciar-sesión)
 
-## Novedades de la versión 1.10.0
-<!-- section: 최신 릴리스 1.10.0 -->
+## Novedades de la versión 1.10.1
+<!-- section: 최신 릴리스 1.10.1 -->
 
-Anthill ya es de código abierto y se instala pegando una línea en Terminal.
+Submarine muestra antes la vista previa de los cambios que propone la IA.
 
-- **Anthill pasa a la licencia AGPL-3.0.** Puedes usarlo en el trabajo, modificarlo y distribuirlo. Si distribuyes una versión modificada o dejas que otros la usen a través de una red, ofréceles su código.
-- **Se instala pegando una línea en Terminal.** Ejecútala otra vez para pasar a la versión más reciente. Tus tableros no cambian. Las ejecuciones en curso se interrumpen, así que espera a que terminen.
-- **Tras tres ejecuciones correctas, Anthill te pide una estrella en GitHub.** Hasta que pulses un botón, no se envía nada a GitHub sobre la estrella.
+- **En Submarine, la vista previa de lo que propone la IA aparece al instante, sin esperar al puntero de Submarine.** Antes podía tardar hasta unos 0,6 segundos mientras el puntero se movía. La vista previa de Deshacer y de otros cambios que no pasan por la IA sigue apareciendo cuando llega el puntero.
+- **Lo que empieces a decir en los 0,5 segundos siguientes a la aparición de una nueva propuesta de la IA no la guarda.** Así, lo que dijiste sobre la propuesta anterior no guarda la nueva. Cancelar con la voz sigue siendo inmediato.
 
-[Notas completas de 1.10.0](es/releases/v1.10.0.md) · [Todas las versiones](https://github.com/project820/anthill/releases)
+[Notas completas de 1.10.1](es/releases/v1.10.1.md) · [Todas las versiones](https://github.com/project820/anthill/releases)
 
 ## Qué puedes hacer con Anthill
 <!-- section: 제품 소개 -->

@@ -53,7 +53,7 @@ curl -fsSL https://raw.githubusercontent.com/project820/anthill/main/install.sh 
 ## More
 
 - [Full guide](docs/i18n/en.md)
-- [What’s new in 1.10.0](docs/i18n/en/releases/v1.10.0.md) and [all releases](https://github.com/project820/anthill/releases)
+- [What’s new in 1.10.1](docs/i18n/en/releases/v1.10.1.md) and [all releases](https://github.com/project820/anthill/releases)
 - [Report a bug or share an idea](https://github.com/project820/anthill/issues)
 
 ## License

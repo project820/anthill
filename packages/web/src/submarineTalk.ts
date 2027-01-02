@@ -1,6 +1,6 @@
 import { buildSubmarineGraph, foldsAway, holdsBack, isHidden, mayAgree, parseAgentCommand, shared, stopsOnly, TALK_LIMITS, worded, type AppLocale, type AgentCommand, type AgentProposal, type FlowDoc, type TalkEvent, type TalkOffer, type TalkPoint } from '@aflow/core';
 import { shownLayout, SubmarineError, type SubmarineApi, type SubmarineLayout, type SubmarineRequestLanguage } from './submarineApi.ts';
-import type { Card } from './submarineCard.ts';
+import { READ, type Card } from './submarineCard.ts';
 import type { Consent } from './submarineConsent.ts';
 import { PRE_CONSENT_NOTICE } from './submarineConversation.ts';
 import { parseIntent, pointingWords } from './submarineIntent.ts';
@@ -18,7 +18,7 @@ export type TalkParts = Omit<SessionParts, 'api'> & {
   api: Pick<SubmarineApi, 'status' | 'start' | 'propose' | 'confirm' | 'withdraw' | 'interrupt' | 'stop' | 'talkOpen' | 'talkSay' | 'talkAlive' | 'talkClose'>;
   consent: Consent;
 };
-/** How long the pointer may take to its place before the preview covers it, and how long the user's own work may take to be saved. */
+/** How long the pointer may take to its place before the preview of an edit worked out here covers it, and how long the user's own work may take to be saved. */
 const TRAVEL = 900, SAVING = 4000, POLL = 60, KEPT = 60;
 /** How often the server hears that this window is still there, and how soon a consent that could not be taken back is tried again. */
 const ALIVE = 10_000, AGAIN = 2000;
@@ -369,6 +369,8 @@ export function createTalkSession({ api, consent, voice: openVoice, lock, board,
   /** One finished sentence, spoken or typed. instead: the better model did not hear it, so only a clear order saves. */
   function hear(words: Utterance, from: Known | undefined, input: Input, instead = false) {
     const { text, locale } = words, intent = parseIntent(text, locale), { kind } = intent, shown = up(), seen = shown && words.from >= shown.at;
+    /** As with the button, a card of the model has to be there for a moment before words can agree to it. */
+    const read = shown && words.from >= shown.at + (shown.round ? READ : 0);
     if (!on || closing || input.voice !== undefined && input.voice !== generation || !permitted()) return;
     if (words.from < since) { approved = undefined; return tell(PRE_CONSENT_NOTICE); }
     if (olderRequest(input)) { saveNext(); return draw(); }
@@ -463,8 +465,8 @@ export function createTalkSession({ api, consent, voice: openVoice, lock, board,
     const saves = foreign ? kind === 'affirm' && !!intent.explicit : savesOnly(text) || !agrees && kind === 'affirm' && /확정|적용|저장/.test(text);
     // It is being saved already.
     if (saving && saves) return draw();
-    if (card && !seen && saves) return tell(UNSEEN);
-    if (seen && (saves || agrees && (!foreign && getAppLocale() === 'ko' && asked() !== 'else'))) {
+    if (card && !read && saves) return tell(UNSEEN);
+    if (read && (saves || agrees && (!foreign && getAppLocale() === 'ko' && asked() !== 'else'))) {
       if (instead && !saves) return tell(MISHEARD);
       const chosen: Approval = { card: shown, input };
       if (!saves) chosen.or = () => { if (asked() === 'else') send(words, from, input); else void store(chosen); };
@@ -495,7 +497,7 @@ export function createTalkSession({ api, consent, voice: openVoice, lock, board,
       if (pointingWords(text, locale).length > 1) return tell('어디서 어디로 이을지 두 노드의 이름을 말해 주세요.');
     }
     // A free-form utterance can only stand in for approval in the legacy Korean grammar.
-    send(words, from, input, !foreign && getAppLocale() === 'ko' && seen && !instead && !rounds.size && mayAgree(text) ? shown.proposal.proposal_id : undefined);
+    send(words, from, input, !foreign && getAppLocale() === 'ko' && read && !instead && !rounds.size && mayAgree(text) ? shown.proposal.proposal_id : undefined);
   }
   function send(words: Utterance, from: Known | undefined, input: Input, shown?: string) {
     if (!on || closing || input.voice !== undefined && input.voice !== generation) return;
@@ -601,7 +603,7 @@ export function createTalkSession({ api, consent, voice: openVoice, lock, board,
     work = { nodes: nodes.filter((id) => graph().nodes.has(id)), free: !busyHands() };
   }
 
-  /** The pointer goes there first, and then the preview takes the board. */
+  /** The preview of a model opens at once, while the pointer is on its way. For an edit worked out here the pointer goes first. */
   async function show(proposal: AgentProposal, origin: TalkRequest, command?: AgentCommand, layout?: SubmarineLayout, round?: Round) {
     const mine: ShownCard = card = { proposal, command, layout, round, request: origin, seen: false, at: Infinity }, current = () => on && card === mine;
     const there = new Promise<void>((done) => { arrive = done; });
@@ -611,7 +613,7 @@ export function createTalkSession({ api, consent, voice: openVoice, lock, board,
     if (note === HANDS) note = '';
     if (work) work.free = true;
     draw();
-    if (work?.nodes.length) await Promise.race([there, wait(TRAVEL)]);
+    if (!round && work?.nodes.length) await Promise.race([there, wait(TRAVEL)]);
     if (!current()) return;
     if (board().rev > proposal.base_rev) return outdated();
     work = undefined;

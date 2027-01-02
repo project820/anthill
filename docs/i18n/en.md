@@ -11,18 +11,17 @@
 
 *This demo uses scripted requests and responses.*
 
-[Latest release 1.10.0](#latest-release-1100) · [What you can do](#what-you-can-do) · [Quick start](#quick-start) · [Submarine](#submarine) · [Work on a board with a chat](#work-on-a-board-with-a-chat) · [Run on another Mac](#run-boards-on-another-mac) · [Start Anthill](#start-anthill) · [Sign in](#sign-in)
+[Latest release 1.10.1](#latest-release-1101) · [What you can do](#what-you-can-do) · [Quick start](#quick-start) · [Submarine](#submarine) · [Work on a board with a chat](#work-on-a-board-with-a-chat) · [Run on another Mac](#run-boards-on-another-mac) · [Start Anthill](#start-anthill) · [Sign in](#sign-in)
 
-## Latest release 1.10.0
-<!-- section: 최신 릴리스 1.10.0 -->
+## Latest release 1.10.1
+<!-- section: 최신 릴리스 1.10.1 -->
 
-Anthill is now open source, and you can install it with one line in Terminal.
+Submarine now shows you the AI’s proposed changes sooner.
 
-- **Anthill is now licensed under AGPL-3.0.** You can use it at work, change it, and share it. If you share a changed version or let others use it over a network, offer them its source.
-- **Install it with one line in Terminal.** Run the line again to get the newest version. Your boards stay as they are. Runs in progress are interrupted, so wait until they finish.
-- **After three successful runs, Anthill asks for a GitHub star.** Nothing about stars goes to GitHub until you select a button.
+- **Previews of the AI’s proposals in Submarine appear right away, without waiting for Submarine’s pointer.** They used to show up to about 0.6 seconds late while the pointer was still moving. Previews of edits that don’t go through the AI, such as Undo, still appear after the pointer arrives.
+- **Anything you start saying within 0.5 seconds of a new AI proposal appearing won’t save it.** This keeps words meant for the previous proposal from saving the new one. You can still cancel by voice right away.
 
-[Full 1.10.0 release notes](en/releases/v1.10.0.md) · [All releases](https://github.com/project820/anthill/releases)
+[Full 1.10.1 release notes](en/releases/v1.10.1.md) · [All releases](https://github.com/project820/anthill/releases)
 
 ## What you can do
 <!-- section: 제품 소개 -->

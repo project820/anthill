@@ -11,18 +11,17 @@
 
 *Cette démonstration utilise un dialogue préparé.*
 
-[Dernière version 1.10.0](#dernière-version-1100) · [Présentation](#présentation) · [Démarrage rapide](#démarrage-rapide) · [Submarine](#submarine) · [Suivre un tableau avec une discussion](#suivre-un-tableau-avec-une-discussion) · [Exécution sur un autre Mac](#exécuter-un-tableau-sur-un-autre-mac) · [Installation et démarrage](#installation-et-démarrage) · [Se connecter](#se-connecter)
+[Dernière version 1.10.1](#dernière-version-1101) · [Présentation](#présentation) · [Démarrage rapide](#démarrage-rapide) · [Submarine](#submarine) · [Suivre un tableau avec une discussion](#suivre-un-tableau-avec-une-discussion) · [Exécution sur un autre Mac](#exécuter-un-tableau-sur-un-autre-mac) · [Installation et démarrage](#installation-et-démarrage) · [Se connecter](#se-connecter)
 
-## Dernière version 1.10.0
-<!-- section: 최신 릴리스 1.10.0 -->
+## Dernière version 1.10.1
+<!-- section: 최신 릴리스 1.10.1 -->
 
-Anthill est désormais open source et s’installe en collant une ligne dans le terminal.
+Submarine affiche plus vite l’aperçu des modifications proposées par l’IA.
 
-- **Anthill passe à la licence AGPL-3.0.** Vous pouvez l’utiliser au travail, le modifier et le distribuer. Si vous distribuez une version modifiée ou laissez d’autres personnes l’utiliser via un réseau, proposez-leur son code source.
-- **L’installation se fait en collant une ligne dans le terminal.** Relancez-la pour passer à la dernière version. Vos tableaux sont conservés. Les exécutions en cours sont interrompues, attendez donc qu’elles se terminent.
-- **Après trois exécutions réussies, Anthill vous demande une étoile sur GitHub.** Tant que vous n’avez choisi aucun bouton, rien n’est envoyé à GitHub au sujet de l’étoile.
+- **Dans Submarine, l’aperçu des propositions de l’IA s’affiche immédiatement, sans attendre le curseur de Submarine.** Auparavant, il pouvait apparaître avec un retard allant jusqu’à 0,6 seconde environ, le temps que le curseur se déplace. L’aperçu des modifications qui ne passent pas par l’IA, comme l’annulation de la dernière modification, s’affiche comme avant une fois le curseur arrivé.
+- **Ce que vous commencez à dire moins de 0,5 seconde après l’apparition d’une nouvelle proposition de l’IA ne l’enregistre pas.** Une parole qui visait la proposition précédente n’enregistre donc pas la nouvelle. L’annulation d’une proposition à la voix reste immédiate.
 
-[Notes complètes de la version 1.10.0](fr/releases/v1.10.0.md) · [Toutes les versions](https://github.com/project820/anthill/releases)
+[Notes complètes de la version 1.10.1](fr/releases/v1.10.1.md) · [Toutes les versions](https://github.com/project820/anthill/releases)
 
 ## Présentation
 <!-- section: 제품 소개 -->

@@ -7,6 +7,7 @@ import { mayAgree, speechLanguage, type SpeechLocale, normalizeNode, type AgentC
 import { getAppLocale, getSpeechChoice, getSpeechLocale, setAppLocale, setSpeechLocale } from './i18n.ts';
 import { watchSubmarineLanguage } from './useSubmarine.ts';
 import { SubmarineError } from './submarineApi.ts';
+import { READ } from './submarineCard.ts';
 import { keepConsent } from './submarineConsent.ts';
 import type { SessionBoard } from './submarineSession.ts';
 import { besideOf, wipedOut } from './submarineSide.ts';
@@ -72,7 +73,7 @@ function made({ board: change, writing, hand, inputLocale, textLocale, api: othe
     confirming: () => confirming!, lines: () => session.view().luna!.lines.map(({ role, text }) => (role === 'user' ? '나: ' : '너: ') + text),
     async on() { await session.start(); await settle(); session.luna(true, model); await settle(); },
     /** The model shows an edit. */
-    async card(id: string, i = said.length - 1) { said[i].on({ type: 'working', nodes: ['a'] }); said[i].on({ type: 'proposal', request: {}, proposal: proposal(id) }); await pass(); },
+    async card(id: string, i = said.length - 1) { said[i].on({ type: 'working', nodes: ['a'] }); said[i].on({ type: 'proposal', request: {}, proposal: proposal(id) }); await pass(); clock += READ; },
     async done(i = said.length - 1) { said[i].on({ type: 'done' }); said[i].done(); await settle(); },
   };
 }
@@ -253,7 +254,7 @@ test('답은 글자가 오는 대로 이어지고, 다시 연결되면 처음부
   assert.equal(t.lines().length, 4, 'what was said before stays');
 });
 
-test('제안은 자리를 짚은 뒤 뜨고, 새 제안이 앞 제안을 바꾼다', async () => {
+test('모델의 제안은 커서를 기다리지 않고 뜨고, 새 제안이 앞 제안을 바꾼다', async () => {
   const t = made();
   await t.on();
   await t.mic.whole(1, '넣어 줘');
@@ -261,11 +262,11 @@ test('제안은 자리를 짚은 뒤 뜨고, 새 제안이 앞 제안을 바꾼�
   assert.deepEqual([t.view().phase, t.view().aim, t.locks.at(-1)], ['working', 'c', 'working']);
   t.said[0].on({ type: 'proposal', request: {}, proposal: proposal('p1') });
   await settle();
-  assert.equal(t.view().proposal, undefined, 'the pointer is still on its way');
-  t.session.arrived(t.view().turn);
+  const before = t.view();
+  assert.deepEqual([before.phase, before.proposal?.id, before.shown?.rev, t.locks.at(-1)], ['confirm', 'p1', 3, 'ask']);
+  t.session.arrived(before.turn);
   await settle();
-  assert.deepEqual([t.view().phase, t.view().proposal?.id, t.view().shown?.rev], ['confirm', 'p1', 3]);
-  assert.notEqual(t.locks.at(-1), 'idle');
+  assert.deepEqual(t.view(), before, 'a pointer that arrives later changes nothing');
   await t.done();
   const old = t.view().proposal!;
   await t.mic.whole(2, '아니 그거 말고 포장 뒤에');
@@ -715,6 +716,76 @@ test('저장만 부탁하는 말은 모델 없이 바로 저장하고, 다른 �
 });
 
 const saves = (t: ReturnType<typeof made>) => t.log.filter((one) => one.startsWith('confirm'));
+
+test('모델의 카드는 뜬 지 500 ms 뒤에 시작한 말로만 저장된다', async () => {
+  for (const after of [0, READ - 1, READ]) for (const text of ['저장해', '네', '좋네 그걸로 가자']) {
+    const t = made(), read = after >= READ;
+    await t.on();
+    await t.mic.whole(1, '넣어 줘');
+    t.at(2000);
+    await t.card('p1'); await t.done();
+    t.at(2000 + after);
+    await t.mic.whole(2, text);
+    const mixed = text === '좋네 그걸로 가자';
+    assert.deepEqual(saves(t), read && !mixed ? ['confirm p1'] : [], after + ' ' + text);
+    if (mixed) assert.equal(t.said[1].card, read ? 'p1' : undefined);
+    if (text === '저장해' && !read) assert.match(t.view().say, /방금 뜬 제안/);
+  }
+});
+
+test('앞 카드를 보고 시작한 저장 말은 막 바뀐 카드를 저장하지 않는다', async () => {
+  for (const startedAt of [2900, 3200]) {
+    const t = await shown(), onOldCard = startedAt < 3000;
+    await t.mic.whole(2, '아니 그거 말고 포장 뒤에');
+    if (onOldCard) {
+      t.at(startedAt);
+      assert.equal(t.view().proposal?.id, 'p1');
+      t.mic.begin(3); t.mic.so(3, '저장');
+    }
+    t.at(3000);
+    await t.card('p2'); await t.done();
+    if (onOldCard) {
+      t.at(3300);
+      t.mic.end(3);
+      t.at(3000 + READ + 1);
+      t.mic.heard(3, '저장해', [], startedAt, { endedAt: 3300 });
+      await settle();
+    } else {
+      t.at(startedAt);
+      await t.mic.whole(3, '저장해');
+    }
+    assert.deepEqual([saves(t), t.view().proposal?.id], [[], 'p2'], String(startedAt));
+    assert.match(t.view().say, /방금 뜬 제안/);
+    if (!onOldCard) t.at(3000 + READ);
+    await t.mic.whole(4, '저장해');
+    assert.deepEqual(saves(t), ['confirm p2']);
+  }
+});
+
+test('막 뜬 모델 카드도 취소는 바로 된다', async () => {
+  const t = made();
+  await t.on();
+  await t.mic.whole(1, '넣어 줘');
+  t.at(2000);
+  await t.card('p1'); await t.done();
+  t.at(2100);
+  await t.mic.whole(2, '취소해 줘');
+  assert.deepEqual([t.view().proposal, t.log.includes('withdraw p1')], [undefined, true]);
+});
+
+test('되돌리기 카드는 지금처럼 커서가 도착한 뒤 뜨고 바로 저장할 수 있다', async () => {
+  const t = made();
+  await t.on();
+  t.session.undo();
+  await settle();
+  assert.deepEqual([t.view().phase, t.view().proposal], ['working', undefined]);
+  t.session.arrived(t.view().turn);
+  await settle();
+  assert.equal(t.view().proposal?.id, 'u');
+  t.session.send('저장해');
+  await settle();
+  assert.deepEqual(saves(t), ['confirm u']);
+});
 
 test('마지막 답이 다른 것을 물었으면 맞장구는 그 물음의 답이고, 저장할지를 물었으면 저장이다', async () => {
   for (const [answer, text, own] of [['넣었어요. 이름도 바꿀까요?', '응', false], ['넣었어요. 이름도 바꿀까요', '네', false], ['넣었어요. 이름도 바꿀까요?', '저장해', true], ['넣었어요. 이대로 저장할까요?', '응', true], ['이름을 바꿀까요? 우선 넣었어요.', '응', false]] as const) {
